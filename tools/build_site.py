@@ -11,7 +11,7 @@ BOOK_SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "book")
 SITE = "https://nivos.co.in"
 REPO = "https://github.com/karanmehta1595/Niv-Lang"
 NAV = [("Install", "install.html"), ("Learn", "learn.html"), ("Playground", "playground.html"),
-       ("Tools", "tools.html"), ("Governance", "governance.html")]
+       ("Tools", "tools.html"), ("Software", "software.html"), ("Governance", "governance.html")]
 
 CSS = """:root{color-scheme:dark;--bg:#121213;--card:#1b1b1d;--line:#2c2c2f;--text:#f2f2f3;--dim:#9a9aa0;--acc:#ff9100}
 *{box-sizing:border-box}
