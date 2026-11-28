@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 22 - UI ka chhota parichay: window, Panel, Button | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 22 - UI ka chhota parichay: window, Panel, Button. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/22_ui.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 22 - UI ka chhota parichay: window, Panel, Button | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 22 - UI ka chhota parichay: window, Panel, Button. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/22_ui.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 22 - UI ka chhota parichay: window, Panel, Button</h1>
+<p>Ab tak tumhare programs <strong>terminal</strong> (kaali screen) mein chalte the. Is chapter mein hum <strong>window</strong> (asli app jaisi) ki shuruaat dekhenge: title, hisse (<strong>Panel</strong>), aur <strong>Button</strong>.</p>
+<p><strong>Zaroori baat pehle:</strong> UI abhi Niv mein ban raha hai. Is chapter mein sirf wahi hai jo Niv ke apne UI tests mein pakka hai. Window ki kitaab-style poori jaankari abhi baaki hai (<code>selfhost/UI_WORDS.md</code> aur <code>selfhost/UI_MAP.md</code> dekhna). Aur: asli window sirf <strong>Mac</strong> par khulti hai.</p>
+<h2>Bina window khole dekhna: <code>NV_WIN_DUMP=1</code></h2>
+<p>Window khole bina Niv bata sakta hai ki wo kya banayega. Terminal mein command ke aage ye likho:</p>
+<pre><code>NV_WIN_DUMP=1 niv run app.niv
+</code></pre>
+<p>Tab window nahi khulti, bas text mein likha aata hai ki window mein kya-kya hoga. (Is kitaab ke saare UI example isi tarah jaanche gaye hain, aur sirf zaroori lines dikhayi hain.) Asli window dekhne ke liye bas <code>niv run app.niv</code> (Mac par).</p>
+<h2>Window: <code>window { }</code></h2>
+<pre><code class="language-niv-ui">window {
+    title &quot;Meri pehli window&quot;
+    size 400 300
+}
+</code></pre>
+<pre><code class="language-text">window 1
+title: &quot;Meri pehli window&quot;
+size: 400 x 300
+</code></pre>
+<ul>
+<li><code>window { ... }</code> ek window banata hai.</li>
+<li><code>title "..."</code>: upar likha naam.</li>
+<li><code>size 400 300</code>: chaudai 400, unchai 300 (pixel mein).</li>
+</ul>
+<h2>Panel: window ke hisse</h2>
+<p>Window ko hisson mein baantte hain. Har hissa ek <strong>Panel</strong> hai. Hissa kis taraf hai ye pehle likhte ho: <code>left</code> (baayein), <code>right</code>, <code>top</code>, <code>bottom</code>, ya <code>center</code> (jo bacha).</p>
+<pre><code class="language-niv-ui">window {
+    title &quot;Do hisse&quot;
+    size 500 300
+}
+nivui {
+    Panel(left, fixed size 140, color default, stroke 1)
+    Panel(center)
+}
+</code></pre>
+<pre><code class="language-text">panels: 2  (laid out in an area of 500 x 300)
+panel 1: panel left, claim
+rect: 0 0 140 300
+panel 2: panel center, claim
+rect: 140 0 360 300
+</code></pre>
+<ul>
+<li><code>nivui { ... }</code> UI ka hissa hai (window ke andar kya dikhega).</li>
+<li><code>Panel(left, fixed size 140, ...)</code>: baayein taraf 140 pixel chauda hissa.</li>
+<li><code>Panel(center)</code>: jo jagah bachi (500 - 140 = 360) wo is hisse ko mili.</li>
+<li><code>rect: 0 0 140 300</code> ka matlab: x=0, y=0, chaudai 140, unchai 300.</li>
+</ul>
+<h2>Button: Panel ke andar</h2>
+<p>Button ko Panel ke <code>.show { }</code> ke andar likhte hain. Ye Niv ke tests wale tareeke se hai.</p>
+<pre><code class="language-niv-ui">window {
+    title &quot;Do hisse&quot;
+    size 500 300
+}
+nivui {
+    let clicks = 0
+    Panel(left, fixed size 140, color default, stroke 1).show {
+        let hello = Button(size (120, 36), text(Text(&quot;Namaste&quot;)))
+        let bye = Button(size (120, 36), stroke 1.2, radius 10, text(Text(&quot;Alvida&quot;)))
+        if hello.clicked {
+            clicks += 1
+            print(&quot;namaste dabaya {clicks}&quot;)
+        }
+        if bye.clicked {
+            print(&quot;alvida dabaya&quot;)
+        }
+    }
+    Panel(center)
+}
+</code></pre>
+<pre><code class="language-text">widgets: 2 buttons
+button 1 in panel 1: rect 0 0 120 36
+text: &quot;Namaste&quot;, color default
+button 2 in panel 1: rect 0 36 120 36
+stroke: top 1.20 left 1.20 bottom 1.20 right 1.20
+radius: tl 10 tr 10 bl 10 br 10
+text: &quot;Alvida&quot;, color default
+</code></pre>
+<ul>
+<li><code>Button(size (120, 36), text(Text("Namaste")))</code>: 120 chauda, 36 unchaa, uspar likha <code>Namaste</code>.</li>
+<li><code>stroke 1.2</code> = kinaare ki lakeer ki motai. <code>radius 10</code> = gol kone.</li>
+<li>Dono button ek ke neeche ek rakhe gaye (<code>rect: 0 0 ..</code> aur <code>rect: 0 36 ..</code>): Niv khud inhe upar se neeche lagata hai.</li>
+<li><code>hello.clicked</code> = "ye button dabaya gaya?" Dabane par <code>if</code> ke andar ka kaam chalta hai. (<code>NV_WIN_DUMP</code> mein koi click nahi karta, to wo <code>print</code> yahan nahi chhapte. Asli window mein click karoge to Terminal mein likha aayega.)</li>
+</ul>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>window { }</code> window ka naam, size, waghera tay karta hai. <code>nivui { }</code> mein Panel aur Button.</li>
+<li>Pehle Panel ki <strong>dishayein</strong> (<code>left</code>, <code>top</code>...), aakhir mein <code>center</code> jo bachi hui jagah le leta hai.</li>
+<li>Button ko <code>Panel(..).show { }</code> ke andar rakho.</li>
+<li>Mac par asli window ka dikhna (rang, shishe jaisa effect, click) Karan ne abhi nahi dekha. Is chapter ke saare output window ke "naqshe" (dump) se jaanche gaye hain.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li>Pehle <code>window</code> example mein title <code>"Hello"</code> aur size <code>300 200</code> karke <code>NV_WIN_DUMP=1 niv run</code> chalao. Dump mein kya badla?</li>
+<li>Do-hisse wale example mein <code>Panel(top, fixed size 44)</code> bhi jodo (Panel(left) se pehle). Kaun sa Panel kitni jagah lega, dump se dekho.</li>
+<li><code>Button</code> wale example mein ek teesra button <code>"Wapas"</code> jodo.</li>
+<li>Sach ya jhooth: "<code>Panel(center)</code> ko <code>fixed size</code> dena zaroori hai." Kyun?</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv-ui">window {
+    title &quot;Hello&quot;
+    size 300 200
+}
+</code></pre>
+<pre><code class="language-text">title: &quot;Hello&quot;
+size: 300 x 200
+</code></pre>
+<p>Dump mein <code>title:</code> aur <code>size:</code> ki lines badal gayi.</p>
+<p><strong>2.</strong> <code>top</code> Panel ne upar ki 44 pixel li, <code>left</code> ne baayein ki 140, aur <code>center</code> ko baaki mila.</p>
+<pre><code class="language-niv-ui">window {
+    title &quot;Teen hisse&quot;
+    size 500 300
+}
+nivui {
+    Panel(top, fixed size 44, color default)
+    Panel(left, fixed size 140, color default, stroke 1)
+    Panel(center)
+}
+</code></pre>
+<pre><code class="language-text">panels: 3  (laid out in an area of 500 x 300)
+panel 1: panel top, claim
+rect: 0 0 500 44
+panel 2: panel left, claim
+rect: 0 44 140 256
+panel 3: panel center, claim
+rect: 140 44 360 256
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv-ui">window {
+    title &quot;Teen button&quot;
+    size 500 300
+}
+nivui {
+    Panel(left, fixed size 140, color default, stroke 1).show {
+        let a = Button(size (120, 36), text(Text(&quot;Namaste&quot;)))
+        let b = Button(size (120, 36), text(Text(&quot;Alvida&quot;)))
+        let c = Button(size (120, 36), text(Text(&quot;Wapas&quot;)))
+        if a.clicked { print(&quot;a&quot;) }
+        if b.clicked { print(&quot;b&quot;) }
+        if c.clicked { print(&quot;c&quot;) }
+    }
+    Panel(center)
+}
+</code></pre>
+<pre><code class="language-text">widgets: 3 buttons
+button 3 in panel 1: rect 0 72 120 36
+text: &quot;Wapas&quot;, color default
+</code></pre>
+<p><strong>4.</strong> Jhooth. <code>center</code> hamesha <strong>bachi hui jagah</strong> leta hai, isliye uska size likhne ki zarurat nahi. <code>fixed size</code> left, right, top, bottom ke liye hai.</p><div class="pager"><span><a href="21_db.html">&larr; Chapter 21 - db: ek chhota database (file mein)</a></span><a href="index.html">Contents</a><span></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

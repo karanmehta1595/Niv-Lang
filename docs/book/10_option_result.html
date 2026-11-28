@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/10_option_result.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/10_option_result.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 10 - "Shayad" wale jawab: Option aur Result</h1>
+<p>Kuch sawalon ka jawab hamesha nahi milta. "Is list mein 100 se bada number hai?" - ho sakta hai na ho. Aise jawab ke liye Niv do cheezein deta hai.</p>
+<h2>Option: kuch hai ya kuch nahi</h2>
+<ul>
+<li><code>some(5)</code> - "haan, ye raha: 5".</li>
+<li><code>none</code> - "kuch nahi mila".</li>
+</ul>
+<pre><code class="language-niv">fn safe_div(a: Int, b: Int) -&gt; Option of Int {
+    if b == 0 {
+        none
+    } else {
+        some(a / b)
+    }
+}
+print(safe_div(10, 2))
+print(safe_div(1, 0))
+</code></pre>
+<pre><code class="language-text">some(5)
+none
+</code></pre>
+<p><code>-&gt; Option of Int</code> ka matlab: "ya to Int milega (<code>some</code>), ya kuch nahi (<code>none</code>)".</p>
+<h2>Option kholna</h2>
+<p><strong>Tareeka 1: <code>.otherwise(default)</code></strong> - kuch nahi mila to ye le lo.</p>
+<pre><code class="language-niv">fn safe_div(a: Int, b: Int) -&gt; Option of Int {
+    if b == 0 { none } else { some(a / b) }
+}
+print(safe_div(10, 2).otherwise(0))
+print(safe_div(1, 0).otherwise(-1))
+</code></pre>
+<pre><code class="language-text">5
+-1
+</code></pre>
+<p><strong>Tareeka 2: <code>match</code></strong> - dono haalat alag sambhalo.</p>
+<pre><code class="language-niv">fn safe_div(a: Int, b: Int) -&gt; Option of Int {
+    if b == 0 { none } else { some(a / b) }
+}
+match safe_div(9, 3) {
+    some v { print(&quot;mila:&quot;, v) }
+    none { print(&quot;nahi mila&quot;) }
+}
+match safe_div(9, 0) {
+    some v { print(&quot;mila:&quot;, v) }
+    none { print(&quot;nahi mila&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">mila: 3
+nahi mila
+</code></pre>
+<p><strong>Tareeka 3: sawal poochna.</strong></p>
+<pre><code class="language-niv">let x = [1, 2, 3].find(n =&gt; n &gt; 5)
+print(x.is_none(), x.is_some())
+</code></pre>
+<pre><code class="language-text">true false
+</code></pre>
+<h2>Result: kaam hua ya nahi (aur kyun nahi)</h2>
+<p>Option sirf "mila ya nahi" batata hai. <strong>Result</strong> kaam fail hone ka <em>kaaran</em> bhi batata hai.</p>
+<ul>
+<li><code>ok(42)</code> - kaam hua, jawab 42.</li>
+<li><code>fail("kaaran")</code> - kaam nahi hua, ye wajah hai.</li>
+</ul>
+<pre><code class="language-niv">fn umar_check(n: Int) -&gt; Result of Int {
+    if n &lt; 0 {
+        fail(&quot;umar ulti nahi ho sakti&quot;)
+    } else {
+        ok(n)
+    }
+}
+print(umar_check(12))
+print(umar_check(-1))
+</code></pre>
+<pre><code class="language-text">ok(12)
+fail(&quot;umar ulti nahi ho sakti&quot;)
+</code></pre>
+<p>Kholna <code>match</code> se (<code>ok v</code>, <code>fail why</code>) ya <code>.otherwise</code>:</p>
+<pre><code class="language-niv">fn umar_check(n: Int) -&gt; Result of Int {
+    if n &lt; 0 { fail(&quot;umar ulti nahi ho sakti&quot;) } else { ok(n) }
+}
+match umar_check(-5) {
+    ok v { print(&quot;theek:&quot;, v) }
+    fail why { print(&quot;galti:&quot;, why) }
+}
+print(umar_check(-5).otherwise(0))
+print(umar_check(7).is_ok(), umar_check(-5).is_fail())
+print(umar_check(-5).message())
+</code></pre>
+<pre><code class="language-text">galti: umar ulti nahi ho sakti
+0
+true true
+umar ulti nahi ho sakti
+</code></pre>
+<h2>Text se number</h2>
+<p>Text ko number banana fail ho sakta hai, isliye <code>parse_int</code> Result deta hai.</p>
+<pre><code class="language-niv">print(&quot;12&quot;.parse_int())
+print(&quot;abc&quot;.parse_int())
+print(&quot;12&quot;.parse_int().otherwise(0) + 1)
+print(&quot;abc&quot;.parse_int().otherwise(0) + 1)
+print(&quot;2.5&quot;.parse_float())
+</code></pre>
+<pre><code class="language-text">ok(12)
+fail(&quot;'abc' is not a whole number&quot;)
+13
+1
+ok(2.5)
+</code></pre>
+<h2><code>?</code> - fail ho to wahin ruk jao</h2>
+<p>Kai kaam line se karne hon aur koi bhi fail ho to baaki chhod dena ho, to <code>?</code> lagao. Ye sirf aise function mein chalta hai jo khud <code>Result</code> ya <code>Option</code> deta ho.</p>
+<pre><code class="language-niv">fn jodo(a: String, b: String) -&gt; Result of Int {
+    let x = a.parse_int()?
+    let y = b.parse_int()?
+    ok(x + y)
+}
+print(jodo(&quot;3&quot;, &quot;4&quot;))
+print(jodo(&quot;3&quot;, &quot;oops&quot;))
+</code></pre>
+<pre><code class="language-text">ok(7)
+fail(&quot;'oops' is not a whole number&quot;)
+</code></pre>
+<p><code>?</code> ka matlab: "agar yahan fail hua to function turant wahi <code>fail</code> wapas de de, warna andar ki value le lo."</p>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>some(x)</code>/<code>none</code> -&gt; <code>Option</code>. <code>ok(x)</code>/<code>fail(kaaran)</code> -&gt; <code>Result</code>.</li>
+<li><code>.otherwise(default)</code> sabse aasaan tareeka hai.</li>
+<li>Jis cheez ka jawab "shayad" ho (<code>find</code>, <code>get</code>, <code>pop</code>, <code>parse_int</code>, files padhna), use hamesha in tareeko se kholo.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>pehla_bada(list, n)</code> banao jo list ka pehla number de jo <code>n</code> se bada ho, <code>Option of Int</code> mein. (<code>find</code> use karo.) <code>[1, 5, 9]</code> aur <code>n = 3</code> try karo.</li>
+<li><code>"7"</code> aur <code>"x"</code> ko <code>.otherwise(-1)</code> se number banakar print karo.</li>
+<li><code>bhaag(a, b)</code> ko <code>Result of Int</code> banao: <code>b == 0</code> ho to <code>fail("zero se bhaag nahi")</code>. Dono haalat <code>match</code> se print karo.</li>
+<li><code>teen_jod(a, b, c)</code> jisme teeno <code>String</code> hon, <code>?</code> se teeno ko <code>parse_int</code> karke jod de.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">fn pehla_bada(list: List of Int, n: Int) -&gt; Option of Int {
+    list.find(x =&gt; x &gt; n)
+}
+print(pehla_bada([1, 5, 9], 3))
+print(pehla_bada([1, 5, 9], 50))
+</code></pre>
+<pre><code class="language-text">some(5)
+none
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">print(&quot;7&quot;.parse_int().otherwise(-1))
+print(&quot;x&quot;.parse_int().otherwise(-1))
+</code></pre>
+<pre><code class="language-text">7
+-1
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">fn bhaag(a: Int, b: Int) -&gt; Result of Int {
+    if b == 0 {
+        fail(&quot;zero se bhaag nahi&quot;)
+    } else {
+        ok(a / b)
+    }
+}
+match bhaag(8, 2) {
+    ok v { print(&quot;jawab&quot;, v) }
+    fail why { print(&quot;galti:&quot;, why) }
+}
+match bhaag(8, 0) {
+    ok v { print(&quot;jawab&quot;, v) }
+    fail why { print(&quot;galti:&quot;, why) }
+}
+</code></pre>
+<pre><code class="language-text">jawab 4
+galti: zero se bhaag nahi
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">fn teen_jod(a: String, b: String, c: String) -&gt; Result of Int {
+    let x = a.parse_int()?
+    let y = b.parse_int()?
+    let z = c.parse_int()?
+    ok(x + y + z)
+}
+print(teen_jod(&quot;1&quot;, &quot;2&quot;, &quot;3&quot;))
+print(teen_jod(&quot;1&quot;, &quot;dos&quot;, &quot;3&quot;))
+</code></pre>
+<pre><code class="language-text">ok(6)
+fail(&quot;'dos' is not a whole number&quot;)
+</code></pre><div class="pager"><span><a href="09_struct_enum.html">&larr; Chapter 9 - `struct`, `enum` aur `match`</a></span><a href="index.html">Contents</a><span><a href="11_files_input.html">Chapter 11 - Files aur keyboard se poochna &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

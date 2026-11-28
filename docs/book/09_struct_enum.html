@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 9 - `struct`, `enum` aur `match` | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 9 - `struct`, `enum` aur `match`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/09_struct_enum.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 9 - `struct`, `enum` aur `match` | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 9 - `struct`, `enum` aur `match`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/09_struct_enum.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 9 - <code>struct</code>, <code>enum</code> aur <code>match</code></h1>
+<p>Ab tak cheezein alag-alag dibbon mein thi. <strong>struct</strong> kai cheezein ek naam ke neeche jodta hai, jaise ek student ka naam aur marks.</p>
+<h2>struct banana</h2>
+<pre><code class="language-niv">struct Student {
+    name
+    marks
+}
+
+let s = Student(&quot;Asha&quot;, 80)
+print(s)
+print(s.name)
+print(s.marks)
+</code></pre>
+<pre><code class="language-text">Student { name: &quot;Asha&quot;, marks: 80 }
+Asha
+80
+</code></pre>
+<ul>
+<li><code>struct Student { ... }</code> ek naya "type" banata hai. Naam bade akshar se shuru karte hain.</li>
+<li><code>Student("Asha", 80)</code> ek student banata hai (field ke order mein).</li>
+<li><code>s.name</code> se ek hissa padho.</li>
+</ul>
+<p>Badalna aur compare karna:</p>
+<pre><code class="language-niv">struct Point { x: Int, y: Int }
+
+let p = Point(1, 2)
+p.x += 10
+print(p)
+print(p == Point(11, 2))
+</code></pre>
+<pre><code class="language-text">Point { x: 11, y: 2 }
+true
+</code></pre>
+<p>Ek line mein bhi likh sakte ho (comma se), aur kind bhi likh sakte ho (<code>x: Int</code>). <code>==</code> har hissa milata hai.</p>
+<h2>struct ke andar function</h2>
+<p>Struct ke andar <code>fn</code> likho. Wo struct ke hisson ko seedha naam se use kar sakta hai.</p>
+<pre><code class="language-niv">struct Bank {
+    balance: Int
+
+    fn deposit(n: Int) {
+        balance += n
+    }
+
+    fn show() {
+        print(&quot;balance&quot;, balance)
+    }
+}
+
+let b = Bank(100)
+b.deposit(50)
+b.show()
+</code></pre>
+<pre><code class="language-text">balance 150
+</code></pre>
+<h2>Shuruaati value (<code>is</code>)</h2>
+<pre><code class="language-niv">struct Cat {
+    lives: Int is 9
+
+    fn speak() {
+        print(&quot;meow! meri {lives} jaanein hain&quot;)
+    }
+}
+
+Cat().speak()
+</code></pre>
+<pre><code class="language-text">meow! meri 9 jaanein hain
+</code></pre>
+<h2>enum - kuch fixed options</h2>
+<p><strong>enum</strong> ek aisa type hai jo sirf kuch tay options mein se ek hota hai.</p>
+<pre><code class="language-niv">enum Light { Red Green Yellow }
+
+let l = Light.Green
+match l {
+    Red { print(&quot;ruko&quot;) }
+    Green { print(&quot;chalo&quot;) }
+    Yellow { print(&quot;dheere&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">chalo
+</code></pre>
+<h2>enum ke options mein value</h2>
+<p>Har option apne saath value le sakta hai.</p>
+<pre><code class="language-niv">enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+    Empty
+}
+
+fn area(s: Shape) -&gt; Float {
+    match s {
+        Circle(r) { 3.14 * r * r }
+        Rect(w, h) { w * h }
+        Empty { 0.0 }
+    }
+}
+
+print(area(Circle(2.0)))
+print(area(Rect(2.0, 3.0)))
+print(area(Empty))
+</code></pre>
+<pre><code class="language-text">12.56
+6.0
+0.0
+</code></pre>
+<p><code>match</code> option ko kholkar uski value ko naam deta hai (<code>Circle(r)</code> mein <code>r</code>).</p>
+<h2><code>if x is ...</code></h2>
+<p>Sirf ek option dekhna ho to:</p>
+<pre><code class="language-niv">enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+}
+let sh = Rect(1.0, 2.0)
+if sh is Rect(w, h) {
+    print(&quot;rect&quot;, w, h)
+} else {
+    print(&quot;rect nahi hai&quot;)
+}
+</code></pre>
+<pre><code class="language-text">rect 1.0 2.0
+</code></pre>
+<h2><code>match</code> ke aur tareeke</h2>
+<p>Guard (<code>if</code>) aur do values ek saath:</p>
+<pre><code class="language-niv">fn kaisa(n: Int) -&gt; String {
+    match n {
+        0 { &quot;zero&quot; }
+        v if v &lt; 0 { &quot;ulta&quot; }
+        1..9 { &quot;chhota&quot; }
+        err { &quot;bada&quot; }
+    }
+}
+print(kaisa(0), kaisa(-4), kaisa(5), kaisa(50))
+</code></pre>
+<pre><code class="language-text">zero ulta chhota bada
+</code></pre>
+<pre><code class="language-niv">let jodi = (&quot;Raj&quot;, 5)
+match jodi {
+    (&quot;Raj&quot;, n) { print(&quot;Raj ke paas&quot;, n) }
+    err { print(&quot;koi aur&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">Raj ke paas 5
+</code></pre>
+<h2>Apna print</h2>
+<p>Bina kuch likhe <code>print(struct)</code> poora dikhata hai. Aur apna dikhana chaho to struct ke andar <code>fn text()</code> likho:</p>
+<pre><code class="language-niv">struct Dost {
+    naam: String
+    umar: Int
+
+    fn text() -&gt; String {
+        &quot;{naam} ({umar})&quot;
+    }
+}
+print(Dost(&quot;Ravi&quot;, 12))
+</code></pre>
+<pre><code class="language-text">Ravi (12)
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>struct</code> aur <code>enum</code> sirf file ke upar (top level) likhe jate hain.</li>
+<li>struct ke andar function mein hisse ke naam seedha likho (<code>balance</code>, <code>self.</code> ki zaroorat nahi).</li>
+<li>Kuch badalne wale kaam ko <code>b.deposit(50)</code> jaise bulao.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>struct Kitaab</code> banao: <code>naam</code> aur <code>pages</code>. Ek kitaab banao aur print karo.</li>
+<li><code>Rectangle</code> struct banao (<code>w</code>, <code>h</code>) jisme <code>fn area()</code> ho. <code>Rectangle(3, 4).area()</code> print karo.</li>
+<li><code>enum Din { Somvar Mangalvar Budhvar }</code> banao. <code>match</code> se: Somvar ho to "shuru", baaki "aage".</li>
+<li><code>Counter</code> struct banao jisme <code>n: Int is 0</code>, <code>fn badhao()</code> (n += 1), aur <code>fn dikhao()</code>. Teen baar badhao aur dikhao.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">struct Kitaab { naam: String, pages: Int }
+let k = Kitaab(&quot;Niv seekho&quot;, 120)
+print(k)
+</code></pre>
+<pre><code class="language-text">Kitaab { naam: &quot;Niv seekho&quot;, pages: 120 }
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">struct Rectangle {
+    w: Int
+    h: Int
+
+    fn area() -&gt; Int {
+        w * h
+    }
+}
+print(Rectangle(3, 4).area())
+</code></pre>
+<pre><code class="language-text">12
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">enum Din { Somvar Mangalvar Budhvar }
+let aaj = Din.Somvar
+match aaj {
+    Somvar { print(&quot;shuru&quot;) }
+    err { print(&quot;aage&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">shuru
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">struct Counter {
+    n: Int is 0
+
+    fn badhao() {
+        n += 1
+    }
+
+    fn dikhao() {
+        print(&quot;n =&quot;, n)
+    }
+}
+let c = Counter()
+c.badhao()
+c.badhao()
+c.badhao()
+c.dikhao()
+</code></pre>
+<pre><code class="language-text">n = 3
+</code></pre><div class="pager"><span><a href="08_list_map.html">&larr; Chapter 8 - List, Map aur Set</a></span><a href="index.html">Contents</a><span><a href="10_option_result.html">Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

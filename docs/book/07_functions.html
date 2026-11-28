@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 7 - Functions: apne kaam ke naam | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 7 - Functions: apne kaam ke naam. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/07_functions.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 7 - Functions: apne kaam ke naam | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 7 - Functions: apne kaam ke naam. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/07_functions.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 7 - Functions: apne kaam ke naam</h1>
+<p><strong>Function</strong> ek chhota machine hai. Ek baar banao, baar-baar use karo. Kuch cheez andar daalo (input), kuch wapas pao (jawab).</p>
+<h2>Pehla function</h2>
+<pre><code class="language-niv">fn double(x) -&gt; x * 2
+
+print(double(21))
+print(double(5))
+</code></pre>
+<pre><code class="language-text">42
+10
+</code></pre>
+<ul>
+<li><code>fn</code> = function banao. <code>double</code> uska naam. <code>(x)</code> input. <code>-&gt; x * 2</code> ka matlab "jawab ye hai".</li>
+<li>Function ko bulane ke liye <code>double(21)</code> likhte hain.</li>
+</ul>
+<h2>Kai lines wala function</h2>
+<p>Jab kaam bada ho to <code>{ }</code> mein likho. <strong>Aakhri line ki value</strong> wapas aati hai.</p>
+<pre><code class="language-niv">fn area(w, h) {
+    let a = w * h
+    a
+}
+print(area(3, 4))
+</code></pre>
+<pre><code class="language-text">12
+</code></pre>
+<p><code>return</code> bhi likh sakte ho; wo kahin bhi function ko rok ke jawab de deta hai:</p>
+<pre><code class="language-niv">fn pehla_bada(a, b) {
+    if a &gt; b {
+        return a
+    }
+    return b
+}
+print(pehla_bada(3, 9))
+</code></pre>
+<pre><code class="language-text">9
+</code></pre>
+<h2>Kind likhna (zaroori nahi, par saaf)</h2>
+<pre><code class="language-niv">fn circle(r: Float) -&gt; Float {
+    3.14 * r * r
+}
+fn greet(name: String) {
+    print(&quot;Namaste {name}!&quot;)
+}
+print(circle(2.0))
+greet(&quot;Asha&quot;)
+</code></pre>
+<pre><code class="language-text">12.56
+Namaste Asha!
+</code></pre>
+<p><code>r: Float</code> = input ka kind. <code>-&gt; Float</code> = jawab ka kind. <code>greet</code> kuch wapas nahi deta, sirf kaam karta hai.</p>
+<h2>Ek function, kai kinds</h2>
+<p>Bina kind likhe function har kind par chalta hai:</p>
+<pre><code class="language-niv">fn twice(x) {
+    x + x
+}
+print(twice(21))
+print(twice(2.5))
+print(twice(&quot;ab&quot;))
+</code></pre>
+<pre><code class="language-text">42
+5.0
+abab
+</code></pre>
+<h2>if ki value wapas dena</h2>
+<pre><code class="language-niv">fn bada(a, b) {
+    if a &gt; b { a } else { b }
+}
+print(bada(3, 9))
+</code></pre>
+<pre><code class="language-text">9
+</code></pre>
+<h2>Function apne ko bula sakta hai (recursion)</h2>
+<p>5 ka factorial = 5 x 4 x 3 x 2 x 1.</p>
+<pre><code class="language-niv">fn fact(n: Int) -&gt; Int {
+    if n &lt;= 1 {
+        1
+    } else {
+        n * fact(n - 1)
+    }
+}
+print(fact(5))
+print(fact(10))
+</code></pre>
+<pre><code class="language-text">120
+3628800
+</code></pre>
+<h2>Do cheezein wapas dena (tuple)</h2>
+<pre><code class="language-niv">fn chhota_bada(a: Int, b: Int) -&gt; (Int, Int) {
+    (min(a, b), max(a, b))
+}
+let (lo, hi) = chhota_bada(9, 2)
+print(lo, hi)
+</code></pre>
+<pre><code class="language-text">2 9
+</code></pre>
+<h2>Bahar ka variable badalna: <code>&amp;</code></h2>
+<p>Normal function ko value ki <strong>copy</strong> milti hai, isliye bahar ka variable nahi badalta. Badalna ho to input se pehle <code>&amp;</code> likho, aur bulate waqt bhi <code>&amp;</code> likho.</p>
+<pre><code class="language-niv">fn ek_badhao(&amp;n: Int) {
+    n += 1
+}
+let c = 5
+ek_badhao(&amp;c)
+print(c)
+</code></pre>
+<pre><code class="language-text">6
+</code></pre>
+<h2>Chhota function variable mein (closure)</h2>
+<pre><code class="language-niv">let sq = x =&gt; x * x
+let jod = (a, b) =&gt; a + b
+print(sq(7), jod(2, 3))
+</code></pre>
+<pre><code class="language-text">49 5
+</code></pre>
+<p><code>x =&gt; x * x</code> ka matlab "x do, x * x lo". Ye aage list ke saath bahut kaam aata hai (chapter 8).</p>
+<h2>Function kahin bhi likho</h2>
+<p>Function pehle likho ya baad mein, Niv dono jagah dhoondh leta hai:</p>
+<pre><code class="language-niv">print(salam(&quot;Ravi&quot;))
+
+fn salam(naam: String) -&gt; String {
+    &quot;Salam, {naam}&quot;
+}
+</code></pre>
+<pre><code class="language-text">Salam, Ravi
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li>Function sirf file ke upar (top level) likhte hain, kisi <code>{ }</code> ke andar nahi.</li>
+<li>Input ki ginti galat ho to error: <code>f needs 1 input(s) but gets 2</code>.</li>
+</ul>
+<pre><code class="language-niv">fn f(a) -&gt; a
+print(f(1, 2))
+</code></pre>
+<pre><code class="language-error">f needs 1 input(s) but gets 2
+</code></pre>
+<h2>Abhyas</h2>
+<ol>
+<li><code>teen_guna(x)</code> banao jo x ka teen guna de. <code>teen_guna(7)</code> print karo.</li>
+<li><code>even(n)</code> banao jo <code>true</code> de agar n jod ho, warna <code>false</code>. <code>even(4)</code> aur <code>even(7)</code> try karo.</li>
+<li><code>jod_tak(n)</code> banao jo 1 se n tak ka jod de. <code>jod_tak(10)</code> = 55.</li>
+<li><code>batao(naam, umar)</code> banao jo <code>"Karan 26 saal ka hai"</code> jaisa kuch print kare.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">fn teen_guna(x) -&gt; x * 3
+print(teen_guna(7))
+</code></pre>
+<pre><code class="language-text">21
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">fn even(n: Int) -&gt; Bool {
+    n % 2 == 0
+}
+print(even(4), even(7))
+</code></pre>
+<pre><code class="language-text">true false
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">fn jod_tak(n: Int) -&gt; Int {
+    let total = 0
+    for i in 1..=n {
+        total += i
+    }
+    total
+}
+print(jod_tak(10))
+</code></pre>
+<pre><code class="language-text">55
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">fn batao(naam: String, umar: Int) {
+    print(&quot;{naam} {umar} saal ka hai&quot;)
+}
+batao(&quot;Karan&quot;, 26)
+</code></pre>
+<pre><code class="language-text">Karan 26 saal ka hai
+</code></pre><div class="pager"><span><a href="06_loops.html">&larr; Chapter 6 - Loops: kaam baar-baar karna</a></span><a href="index.html">Contents</a><span><a href="08_list_map.html">Chapter 8 - List, Map aur Set &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 5 - Faisle: `if`, `elif`, `else`, `match` | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 5 - Faisle: `if`, `elif`, `else`, `match`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/05_if.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 5 - Faisle: `if`, `elif`, `else`, `match` | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 5 - Faisle: `if`, `elif`, `else`, `match`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/05_if.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 5 - Faisle: <code>if</code>, <code>elif</code>, <code>else</code>, <code>match</code></h1>
+<p>Program ko faisla lena sikhana hai: "agar ye ho to wo karo, warna dusra karo."</p>
+<h2>Bool: <code>true</code> ya <code>false</code></h2>
+<p>Sawal ka jawab sirf haan ya na hota hai. Niv mein usse <strong>Bool</strong> kehte hain: <code>true</code> ya <code>false</code>.</p>
+<pre><code class="language-niv">print(3 &gt; 2)
+print(3 == 4)
+print(3 != 4)
+print(5 &gt;= 5)
+print(5 &lt;= 4)
+</code></pre>
+<pre><code class="language-text">true
+false
+true
+true
+false
+</code></pre>
+<p><code>==</code> ka matlab "barabar hai?" (do barabar). <code>!=</code> matlab "barabar nahi hai". <code>=</code> akela naya value rakhne ke liye hai (chapter 2).</p>
+<h2><code>if</code> aur <code>else</code></h2>
+<pre><code class="language-niv">let age = 15
+if age &gt;= 18 {
+    print(&quot;Vote de sakte ho&quot;)
+} else {
+    print(&quot;Abhi thoda ruko&quot;)
+}
+</code></pre>
+<pre><code class="language-text">Abhi thoda ruko
+</code></pre>
+<p>Condition <code>true</code> ho to pehla <code>{ }</code> chalta hai, warna <code>else</code> wala.</p>
+<h2><code>elif</code> - kai raaste</h2>
+<pre><code class="language-niv">let marks = 75
+if marks &gt;= 90 {
+    print(&quot;A&quot;)
+} elif marks &gt;= 60 {
+    print(&quot;B&quot;)
+} else {
+    print(&quot;C&quot;)
+}
+</code></pre>
+<pre><code class="language-text">B
+</code></pre>
+<p>Niv upar se neeche check karta hai. Jo pehle <code>true</code> mile, bas wahi chalta hai.</p>
+<h2><code>and</code>, <code>or</code>, <code>not</code></h2>
+<pre><code class="language-niv">let age = 20
+let student = true
+if age &gt;= 18 and student {
+    print(&quot;Bada vidyarthi&quot;)
+}
+if age &lt; 10 or age &gt; 60 {
+    print(&quot;Chhoot milegi&quot;)
+} else {
+    print(&quot;Poora ticket&quot;)
+}
+if not (age &gt; 60) {
+    print(&quot;Abhi jawan ho&quot;)
+}
+</code></pre>
+<pre><code class="language-text">Bada vidyarthi
+Poora ticket
+Abhi jawan ho
+</code></pre>
+<ul>
+<li><code>and</code> - dono sach hone chahiye.</li>
+<li><code>or</code> - koi ek sach ho.</li>
+<li><code>not</code> - ulta.</li>
+</ul>
+<h2><code>if</code> ek value bhi de sakta hai</h2>
+<pre><code class="language-niv">let marks = 55
+let result = if marks &gt;= 33 { &quot;pass&quot; } else { &quot;fail&quot; }
+print(result)
+</code></pre>
+<pre><code class="language-text">pass
+</code></pre>
+<p>Aisa tab, jab dono taraf ek hi kind ki value ho. Aur <code>else</code> zaroori hai.</p>
+<h2>Condition Bool hi honi chahiye</h2>
+<pre><code class="language-niv">if 5 {
+    print(&quot;x&quot;)
+}
+</code></pre>
+<pre><code class="language-error">a condition must be true or false (Bool)
+</code></pre>
+<h2><code>match</code> - kai options mein se chunna</h2>
+<p>Jab ek value ko kai cheezon se milana ho, <code>match</code> sundar hai.</p>
+<pre><code class="language-niv">let din = 3
+match din {
+    1 { print(&quot;Somvar&quot;) }
+    2 { print(&quot;Mangalvar&quot;) }
+    3 { print(&quot;Budhvar&quot;) }
+    err { print(&quot;Kuch aur din&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">Budhvar
+</code></pre>
+<p><code>err { }</code> ka matlab "baaki sab". Wo hamesha <strong>sabse aakhir</strong> mein likhte hain.</p>
+<p>Range (se tak) bhi chalti hai, aur <code>match</code> bhi value de sakta hai:</p>
+<pre><code class="language-niv">let m = 85
+let grade = match m {
+    90..100 { &quot;A&quot; }
+    80..89 { &quot;B&quot; }
+    err { &quot;C&quot; }
+}
+print(grade)
+</code></pre>
+<pre><code class="language-text">B
+</code></pre>
+<p><code>90..100</code> mein dono sire (90 aur 100) shamil hain. <code>or</code> se kai values ek saath:</p>
+<pre><code class="language-niv">let n = 20
+match n {
+    10 or 20 or 30 { print(&quot;gol number&quot;) }
+    err { print(&quot;aam number&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">gol number
+</code></pre>
+<p>Text par bhi <code>match</code>:</p>
+<pre><code class="language-niv">let phal = &quot;kela&quot;
+match phal {
+    &quot;aam&quot; { print(&quot;meetha&quot;) }
+    &quot;kela&quot; { print(&quot;peela&quot;) }
+    err { print(&quot;pata nahi&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">peela
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>==</code> se compare karo, <code>=</code> se rakho. Condition mein hamesha <code>if x == 3</code> likho.</li>
+<li>Har <code>if</code>, <code>else</code> ka kaam <code>{ }</code> mein likhte hain.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li>Ek <code>number = 7</code>. Print karo ki wo <strong>even</strong> (jod) hai ya <strong>odd</strong> (taak). (<code>%</code> yaad karo.)</li>
+<li><code>age</code> se bataiye: 0-12 "bachcha", 13-19 "kishore", 20 ya upar "bada". (<code>elif</code> se.)</li>
+<li><code>match</code> se: <code>signal = "red"</code> ho to "ruko", <code>"green"</code> ho to "chalo", baaki "dhyan se".</li>
+<li>Teen numbers <code>a = 4</code>, <code>b = 9</code>, <code>c = 6</code> mein se sabse bada <code>if</code> se dhoondho aur print karo.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">let number = 7
+if number % 2 == 0 {
+    print(&quot;even&quot;)
+} else {
+    print(&quot;odd&quot;)
+}
+</code></pre>
+<pre><code class="language-text">odd
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">let age = 15
+if age &lt;= 12 {
+    print(&quot;bachcha&quot;)
+} elif age &lt;= 19 {
+    print(&quot;kishore&quot;)
+} else {
+    print(&quot;bada&quot;)
+}
+</code></pre>
+<pre><code class="language-text">kishore
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">let signal = &quot;red&quot;
+match signal {
+    &quot;red&quot; { print(&quot;ruko&quot;) }
+    &quot;green&quot; { print(&quot;chalo&quot;) }
+    err { print(&quot;dhyan se&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">ruko
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">let a = 4
+let b = 9
+let c = 6
+let bada = a
+if b &gt; bada {
+    bada = b
+}
+if c &gt; bada {
+    bada = c
+}
+print(&quot;sabse bada&quot;, bada)
+</code></pre>
+<pre><code class="language-text">sabse bada 9
+</code></pre>
+<p>(Seedha <code>max(a, max(b, c))</code> bhi chalta hai!)</p><div class="pager"><span><a href="04_text.html">&larr; Chapter 4 - Text (String) aur Char</a></span><a href="index.html">Contents</a><span><a href="06_loops.html">Chapter 6 - Loops: kaam baar-baar karna &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 17 - Threads: kai kaam ek saath | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 17 - Threads: kai kaam ek saath. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/17_threads.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 17 - Threads: kai kaam ek saath | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 17 - Threads: kai kaam ek saath. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/17_threads.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 17 - Threads: kai kaam ek saath</h1>
+<p>Ek bawarchi ek saath sabzi bhi kaatta hai aur dal bhi chadhata hai? Nahi, par agar <strong>do bawarchi</strong> ho to ek sabzi kaate aur doosra dal banaye, kaam aadha waqt leta hai.</p>
+<p>Computer mein ye <strong>thread</strong> (ya "job") se hota hai. Tum ek function ko alag job mein shuru kar dete ho, aur baaki program aage badhta rehta hai.</p>
+<p>Shuru mein likho: <code>import { threads }</code>. (Neeche kuch examples mein <code>time</code> bhi lagta hai.)</p>
+<h2><code>spawn</code>: ek function ko alag job mein chalao</h2>
+<pre><code class="language-niv">import { threads, time }
+
+fn slow_square(n: Int) -&gt; Int {
+    time.sleep(0.2)
+    return n * n
+}
+
+let a = threads.spawn(slow_square, 6)
+let b = threads.spawn(slow_square, 7)
+print(&quot;dono job chal rahe hain...&quot;)
+print(a.wait(), b.wait())
+</code></pre>
+<pre><code class="language-text">dono job chal rahe hain...
+ok(36) ok(49)
+</code></pre>
+<ul>
+<li><code>threads.spawn(function, inputs...)</code>: function ka <strong>naam</strong> do (bina <code>()</code> ke), phir uske inputs. Wapas ek <strong>Task</strong> milta hai (jaise kisi ko kaam diya aur parchi mili).</li>
+<li><code>a.wait()</code>: "ruko jab tak ye job khatam na ho." Jawab <code>ok(..)</code> mein aata hai, kyunki job gir bhi sakta hai.</li>
+<li>Dono job ek saath chale, isliye kul waqt lagbhag 0.2 second, 0.4 nahi.</li>
+</ul>
+<h2>Job girne par</h2>
+<p>Agar job ke andar galti ho jaye (jaise zero se bhaag), poora program nahi girta. <code>wait()</code> ek <code>fail(..)</code> deta hai.</p>
+<pre><code class="language-niv">import { threads }
+
+fn bhaag(n: Int) -&gt; Int {
+    return 10 / n
+}
+
+let t = threads.spawn(bhaag, 0)
+print(t.wait())
+let u = threads.spawn(bhaag, 5)
+print(u.wait())
+</code></pre>
+<pre><code class="language-text">fail(&quot;the task crashed: a whole number was divided by zero - check the number before dividing&quot;)
+ok(2)
+</code></pre>
+<h2><code>parallel</code>: list ke har item par ek saath</h2>
+<pre><code class="language-niv">import { threads }
+
+fn shout(s: String) -&gt; String {
+    s + &quot;!&quot;
+}
+
+print(threads.parallel([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;], shout))
+</code></pre>
+<pre><code class="language-text">[&quot;a!&quot;, &quot;b!&quot;, &quot;c!&quot;]
+</code></pre>
+<p><code>threads.parallel(list, function)</code>: function ko list ke har item par chalata hai, sab ek saath, aur jawab ki nayi list deta hai (usi order mein).</p>
+<p>Kitne CPU hain: <code>threads.cpus()</code> (ek number deta hai).</p>
+<pre><code class="language-niv">import { threads }
+print(threads.cpus() &gt; 0)
+</code></pre>
+<pre><code class="language-text">true
+</code></pre>
+<h2><code>Shared</code>: ek value jo sab jobs use karein</h2>
+<p>Agar kai jobs ek hi counter badhayein to gadbad ho sakti hai (do log ek hi saath ek hi page par likhein). <code>Shared</code> iske liye hai: ye ek safe dibba hai.</p>
+<pre><code class="language-niv">import { threads }
+
+fn bump(h: Shared of Int) -&gt; Int {
+    for i in 0..10 {
+        h.add(1)
+    }
+    return 0
+}
+
+let hits = threads.shared(0)
+let jobs = [threads.spawn(bump, hits), threads.spawn(bump, hits), threads.spawn(bump, hits)]
+for j in jobs {
+    j.wait()
+}
+print(hits.get())
+</code></pre>
+<pre><code class="language-text">30
+</code></pre>
+<p>Teen jobs ne 10-10 baar <code>add(1)</code> kiya, to 30. <code>hits.get()</code> se value padhte hain.</p>
+<h2><code>Chan</code>: jobs ke beech daakghar</h2>
+<p><code>Chan</code> ek letterbox hai. Ek job <code>send</code> karta hai, doosra <code>receive</code> karta hai.</p>
+<pre><code class="language-niv">import { threads }
+
+fn adder(box: Chan of Int, total: Shared of Int) {
+    forever {
+        match box.receive() {
+            some n { total.add(n) }
+            none { break }
+        }
+    }
+}
+
+let box: Chan of Int = threads.channel()
+let total = threads.shared(0)
+let workers = [threads.spawn(adder, box, total), threads.spawn(adder, box, total)]
+for i in 1..=100 {
+    box.send(i)
+}
+box.close()
+for w in workers {
+    w.wait()
+}
+print(total.get())
+</code></pre>
+<pre><code class="language-text">5050
+</code></pre>
+<ul>
+<li><code>threads.channel()</code> ke saath kind likhna zaroori hai: <code>let box: Chan of Int = ...</code>.</li>
+<li>Do <code>adder</code> jobs letterbox se number nikaal kar <code>total</code> mein jodte hain.</li>
+<li><code>box.receive()</code> agle number ka intezar karta hai. <code>box.close()</code> ke baad jab dibba khaali ho jaye to <code>none</code> milta hai, aur job <code>break</code> karke ruk jata hai.</li>
+<li>1 se 100 ka jod 5050 hota hai.</li>
+</ul>
+<h2><code>detach</code>: ye thread nahi hai!</h2>
+<p>Naam se dhokha mat khana. <code>detach</code> thread nahi chalata. Ye <strong>package</strong> ka shabd hai: ye batata hai "is file ko package se alag kar do" (chapter 12 yaad karo). Ye sirf <code>src/main.niv</code> mein likhte hain.</p>
+<pre><code class="language-package">--- pack.kind
+name = &quot;demo&quot;
+version = &quot;1.0.0&quot;
+year = &quot;2026&quot;
+--- src/main.niv
+detach { notes }
+print(double(4))
+--- src/helper.niv
+fn double(x: Int) -&gt; Int {
+    x * 2
+}
+--- src/notes.niv
+yahan kuch bhi likha ho, galti bhi, koi dikkat nahi
+</code></pre>
+<pre><code class="language-text">8
+</code></pre>
+<p><code>notes.niv</code> <code>src</code> mein padi rehti hai (tumhare notes ki tarah), par <code>detach</code> ki wajah se Niv usse chalata hi nahi, to uski galtiyan bhi nahi aatin.</p>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>threads.spawn</code> mein function ka naam likho, bina <code>()</code> ke: <code>spawn(slow_square, 6)</code>.</li>
+<li><code>wait()</code> hamesha <code>Result</code> deta hai (<code>ok(..)</code> ya <code>fail(..)</code>).</li>
+<li><code>Shared</code> aur <code>Chan</code> ke saath kind likhna padta hai jab function ke input mein likho: <code>h: Shared of Int</code>, <code>box: Chan of Int</code>.</li>
+<li>Abhi bade threaded programs mein memory saaf karne wala hissa (GC) poori tarah theek nahi hai. Chhote kaam ke liye theek hai, par bade programs mein dhyan se test karna.</li>
+<li><code>detach</code> sirf package ke liye hai (thread se uska koi rishta nahi).</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>cube(n: Int)</code> function likho jo <code>n * n * n</code> de. Usse <code>threads.spawn</code> se <code>3</code> par chalao aur <code>wait()</code> print karo.</li>
+<li><code>threads.parallel</code> se <code>[1, 2, 3, 4]</code> ke har number ko double karo (<code>fn double(n: Int) -&gt; Int</code>).</li>
+<li><code>Shared of Int</code> banao. 4 jobs har ek 5 baar <code>add(1)</code> karein. Aakhir mein total print karo (sochkar bolo kitna aana chahiye).</li>
+<li>Sach ya jhooth: "<code>detach { notes }</code> ek nayi thread shuru karta hai." Kyun?</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">import { threads }
+
+fn cube(n: Int) -&gt; Int {
+    return n * n * n
+}
+
+let t = threads.spawn(cube, 3)
+print(t.wait())
+</code></pre>
+<pre><code class="language-text">ok(27)
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">import { threads }
+
+fn double(n: Int) -&gt; Int {
+    return n * 2
+}
+
+print(threads.parallel([1, 2, 3, 4], double))
+</code></pre>
+<pre><code class="language-text">[2, 4, 6, 8]
+</code></pre>
+<p><strong>3.</strong> 4 jobs x 5 = 20.</p>
+<pre><code class="language-niv">import { threads }
+
+fn bump(h: Shared of Int) -&gt; Int {
+    for i in 0..5 {
+        h.add(1)
+    }
+    return 0
+}
+
+let hits = threads.shared(0)
+let jobs = [threads.spawn(bump, hits), threads.spawn(bump, hits), threads.spawn(bump, hits), threads.spawn(bump, hits)]
+for j in jobs {
+    j.wait()
+}
+print(hits.get())
+</code></pre>
+<pre><code class="language-text">20
+</code></pre>
+<p><strong>4.</strong> Jhooth. <code>detach</code> package ka shabd hai: wo file ko package se bahar rakhta hai, koi thread shuru nahi karta. Thread ke liye <code>threads.spawn</code> hai.</p><div class="pager"><span><a href="16_generics.html">&larr; Chapter 16 - Generics: ek code, kai kinds</a></span><a href="index.html">Contents</a><span><a href="18_json.html">Chapter 18 - JSON, hash aur base64 &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

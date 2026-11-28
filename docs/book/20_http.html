@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 20 - Network: `http` aur `net` | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 20 - Network: `http` aur `net`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/20_http.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 20 - Network: `http` aur `net` | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 20 - Network: `http` aur `net`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/20_http.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 20 - Network: <code>http</code> aur <code>net</code></h1>
+<p>Jab tum koi website kholte ho, tumhara computer kisi doosre computer (<strong>server</strong>) ko chitthi bhejta hai: "mujhe ye page do." Server jawab bhejta hai. Niv se ye chitthi tum bhi bhej sakte ho.</p>
+<p>Is chapter ke saare examples <strong>tumhare apne computer</strong> par chalte hain. Hum ek chhota server bhi khud banayenge, taaki internet ki zarurat hi na pade.</p>
+<p>Shuru mein: <code>import { http, net }</code>.</p>
+<h2>Pata kaise likhte hain</h2>
+<p><code>127.0.0.1</code> ka matlab hai "mera apna computer". Uske baad <code>:</code> aur <strong>port</strong> (ek number, jaise kamre ka darwaza). Jaise <code>127.0.0.1:9411</code>.</p>
+<h2>Ek chhota server aur uska grahak</h2>
+<p><code>net.listen_once(port, jawab)</code> ek aadmi (grahak) ka <strong>intezar</strong> karta hai, use <code>jawab</code> bhejta hai, aur khatam. Intezar karte-karte program atak jata hai, isliye server ko <strong>alag job</strong> (chapter 17: <code>threads.spawn</code>) mein chalate hain.</p>
+<pre><code class="language-niv">import { threads, net, http, time }
+
+fn server(port: Int) -&gt; String {
+    match net.listen_once(9411, &quot;HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\nnamaste app&quot;) {
+        ok mila { return mila }
+        fail why { return &quot;server fail&quot; }
+    }
+}
+
+let s = threads.spawn(server, 9411)
+time.sleep(0.5)
+
+match http.get(&quot;http://127.0.0.1:9411/hello&quot;) {
+    ok page { print(&quot;page:&quot;, page) }
+    fail why { print(&quot;page nahi mila&quot;) }
+}
+s.wait()
+</code></pre>
+<pre><code class="language-text">page: namaste app
+</code></pre>
+<p>Kya hua:</p>
+<ol>
+<li><code>server</code> ek job mein shuru hua aur port 9411 par intezar karne laga.</li>
+<li><code>time.sleep(0.5)</code>: server ko taiyar hone ka thoda waqt diya.</li>
+<li><code>http.get("http://...")</code> ne server se page maanga. Server ne <code>namaste app</code> bheja.</li>
+<li><code>http.get</code> ek <code>Result</code> deta hai: <code>ok(page)</code> ya <code>fail(kaaran)</code>.</li>
+<li>Aakhir mein <code>s.wait()</code> se server job ke khatam hone tak ruke.</li>
+</ol>
+<h2>Server ne kya dekha?</h2>
+<p><code>listen_once</code> ko grahak ka bheja hua text bhi milta hai. Ek aur server banate hain jo wo text wapas de, aur hum <code>regex</code> (chapter 19) se pehli line dekhte hain.</p>
+<pre><code class="language-niv">import { threads, net, http, time, regex }
+
+fn server(port: Int) -&gt; String {
+    match net.listen_once(9421, &quot;HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok&quot;) {
+        ok mila { return mila }
+        fail why { return &quot;server fail&quot; }
+    }
+}
+
+let s = threads.spawn(server, 9421)
+time.sleep(0.5)
+print(http.get(&quot;http://127.0.0.1:9421/hello&quot;))
+match s.wait() {
+    ok mila { print(regex.find(&quot;GET [a-z/]+&quot;, mila)) }
+    fail why { print(&quot;server fail&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">ok(&quot;ok&quot;)
+some(&quot;GET /hello&quot;)
+</code></pre>
+<p>Grahak ne <code>GET /hello</code> maanga tha, server ne wahi dekha.</p>
+<h2><code>http.post</code>: kuch bhejna</h2>
+<p><code>http.get</code> page <strong>maangta</strong> hai, <code>http.post</code> kuch <strong>bhejta</strong> bhi hai (jaise form).</p>
+<pre><code class="language-niv">import { threads, net, http, time, regex }
+
+fn server(port: Int) -&gt; String {
+    match net.listen_once(9422, &quot;HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok&quot;) {
+        ok mila { return mila }
+        fail why { return &quot;server fail&quot; }
+    }
+}
+
+let s = threads.spawn(server, 9422)
+time.sleep(0.5)
+print(http.post(&quot;http://127.0.0.1:9422/save&quot;, &quot;naam=Karan&quot;))
+match s.wait() {
+    ok mila {
+        print(regex.find(&quot;POST [a-z/]+&quot;, mila))
+        print(regex.find(&quot;naam=[A-Za-z]+&quot;, mila))
+    }
+    fail why { print(&quot;server fail&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">ok(&quot;ok&quot;)
+some(&quot;POST /save&quot;)
+some(&quot;naam=Karan&quot;)
+</code></pre>
+<h2><code>net.send</code>: seedha baat</h2>
+<p><code>http</code> ke bina, sirf text bhejna ho to <code>net.send("pata:port", "text")</code>. Jawab bhi text (<code>Result</code>) mein aata hai.</p>
+<pre><code class="language-niv">import { threads, net, time }
+
+fn listener(n: Int) -&gt; Int {
+    net.listen_once(9412, &quot;hi back&quot;)
+    return n
+}
+
+let s = threads.spawn(listener, 1)
+time.sleep(0.5)
+print(net.send(&quot;127.0.0.1:9412&quot;, &quot;hello&quot;))
+print(s.wait())
+</code></pre>
+<pre><code class="language-text">ok(&quot;hi back&quot;)
+ok(1)
+</code></pre>
+<h2>Jab koi sunne wala na ho</h2>
+<p>Jis port par koi nahi sun raha, wahan bhejoge to <code>fail</code>.</p>
+<pre><code class="language-niv">import { http, net }
+
+print(http.get(&quot;http://127.0.0.1:1/&quot;).is_fail())
+print(net.send(&quot;127.0.0.1:2&quot;, &quot;hello&quot;).is_fail())
+</code></pre>
+<pre><code class="language-text">true
+true
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>http.get</code> / <code>http.post</code> / <code>net.send</code> sab <code>Result</code> dete hain. Hamesha <code>match</code> ya <code>.otherwise(..)</code> se kholo, kyunki network kabhi bhi gir sakta hai.</li>
+<li><code>net.listen_once</code> ek hi grahak ko sambhalta hai aur khatam. Isse program rukta hai, isliye <code>threads.spawn</code> mein chalao.</li>
+<li>Server ko shuru hone ka waqt do (<code>time.sleep(0.5)</code>), warna grahak pehle aa jayega aur <code>fail</code> milega.</li>
+<li>Error ka text (kaaran) computer (Mac, Linux) ke hisaab se alag likha aa sakta hai, isliye usse <code>print</code> karke match mat karo. <code>.is_fail()</code> poochna theek hai.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li>Port 9431 par ek server banao jo <code>"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag"</code> bheje. <code>http.get</code> se page lo aur print karo.</li>
+<li>Ek server banao (port 9432) jo <code>"pong"</code> bheje (seedha <code>net.listen_once(9432, "pong")</code>). <code>net.send("127.0.0.1:9432", "ping")</code> ka jawab print karo.</li>
+<li>Aisi jagah <code>http.get</code> karo jahan koi nahi sun raha (<code>http://127.0.0.1:1/</code>), aur <code>match</code> se "page nahi mila" print karo.</li>
+<li>Pehle example mein <code>time.sleep(0.5)</code> hata do to kya ho sakta hai? Likho (chalane ki zarurat nahi).</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">import { threads, net, http, time }
+
+fn server(port: Int) -&gt; String {
+    match net.listen_once(9431, &quot;HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag&quot;) {
+        ok mila { return mila }
+        fail why { return &quot;server fail&quot; }
+    }
+}
+
+let s = threads.spawn(server, 9431)
+time.sleep(0.5)
+print(http.get(&quot;http://127.0.0.1:9431/&quot;))
+s.wait()
+</code></pre>
+<pre><code class="language-text">ok(&quot;baag&quot;)
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">import { threads, net, time }
+
+fn server(n: Int) -&gt; Int {
+    net.listen_once(9432, &quot;pong&quot;)
+    return n
+}
+
+let s = threads.spawn(server, 1)
+time.sleep(0.5)
+print(net.send(&quot;127.0.0.1:9432&quot;, &quot;ping&quot;))
+s.wait()
+</code></pre>
+<pre><code class="language-text">ok(&quot;pong&quot;)
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">import { http }
+
+match http.get(&quot;http://127.0.0.1:1/&quot;) {
+    ok page { print(page) }
+    fail why { print(&quot;page nahi mila&quot;) }
+}
+</code></pre>
+<pre><code class="language-text">page nahi mila
+</code></pre>
+<p><strong>4.</strong> Grahak server se pehle pahunch sakta hai. Tab server abhi sun hi nahi raha hota, to <code>http.get</code> <code>fail</code> deta hai (page nahi milta). <code>sleep</code> server ko taiyar hone ka waqt deta hai.</p><div class="pager"><span><a href="19_regex.html">&larr; Chapter 19 - Regex aur URL: text mein pattern dhoondhna</a></span><a href="index.html">Contents</a><span><a href="21_db.html">Chapter 21 - db: ek chhota database (file mein) &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

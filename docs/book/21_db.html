@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 21 - db: ek chhota database (file mein) | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 21 - db: ek chhota database (file mein). Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/21_db.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 21 - db: ek chhota database (file mein) | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 21 - db: ek chhota database (file mein). Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/21_db.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 21 - db: ek chhota database (file mein)</h1>
+<p>Dukaan ka <strong>register</strong> socho: ek page par likha hai "doodh - 20", "chai - 10". Jab chaho dekh lo, badal do, kaat do. Program band ho jaye, register wahin rakha rehta hai.</p>
+<p>Niv mein <code>db</code> aisa hi register hai: <strong>ek file</strong>, jisme <code>key</code> (naam) aur <code>value</code> (jo likha hai) ke jode hote hain. Program band hone ke baad bhi file mein sab bacha rehta hai.</p>
+<p>Shuru mein: <code>import { db }</code>.</p>
+<h2>Likho aur padho</h2>
+<pre><code class="language-niv">import { db }
+
+let file = &quot;dukaan.db&quot;
+
+db.set(file, &quot;dukaan&quot;, &quot;Karan Store&quot;)
+db.set(file, &quot;khulta&quot;, &quot;9 se 6&quot;)
+
+print(db.get(file, &quot;dukaan&quot;))
+print(db.get(file, &quot;kuch nahi&quot;))
+
+db.clear(file)
+</code></pre>
+<pre><code class="language-text">some(&quot;Karan Store&quot;)
+none
+</code></pre>
+<ul>
+<li><code>db.set(file, key, value)</code>: likho. Pehla input <strong>file ka naam</strong> hai (agar file nahi hai to ban jati hai).</li>
+<li><code>db.get(file, key)</code>: padho. Jawab <code>Option</code> mein: mila to <code>some(..)</code>, nahi to <code>none</code>.</li>
+<li><code>db.clear(file)</code>: sab saaf kar do (yahan hum example ke aakhir mein file saaf karte hain).</li>
+</ul>
+<h2>Aur kaam</h2>
+<pre><code class="language-niv">import { db }
+
+let file = &quot;dukaan.db&quot;
+
+db.set(file, &quot;khulta&quot;, &quot;9 se 6&quot;)
+db.set(file, &quot;dukaan&quot;, &quot;Karan Store&quot;)
+
+print(db.has(file, &quot;khulta&quot;))
+print(db.keys(file))
+print(db.count(file))
+print(db.all(file))
+
+db.remove(file, &quot;khulta&quot;)
+print(db.has(file, &quot;khulta&quot;))
+print(db.count(file))
+
+db.clear(file)
+</code></pre>
+<pre><code class="language-text">true
+[&quot;dukaan&quot;, &quot;khulta&quot;]
+2
+{&quot;dukaan&quot;: &quot;Karan Store&quot;, &quot;khulta&quot;: &quot;9 se 6&quot;}
+false
+1
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Kaam</th>
+<th>Matlab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>db.has(file, key)</code></td>
+<td>ye key hai? (<code>true</code>/<code>false</code>)</td>
+</tr>
+<tr>
+<td><code>db.keys(file)</code></td>
+<td>saari keys ki list</td>
+</tr>
+<tr>
+<td><code>db.count(file)</code></td>
+<td>kitni keys hain</td>
+</tr>
+<tr>
+<td><code>db.all(file)</code></td>
+<td>sab kuch, ek Map mein</td>
+</tr>
+<tr>
+<td><code>db.remove(file, key)</code></td>
+<td>ek key hata do</td>
+</tr>
+<tr>
+<td><code>db.clear(file)</code></td>
+<td>poori file saaf</td>
+</tr>
+</tbody>
+</table>
+<h2>Number rakhna: text se Int</h2>
+<p><code>db</code> mein har value <strong>text</strong> hoti hai. Number rakhna ho to text banakar rakho, aur padhne par <code>parse_int()</code> (chapter 10) se number banao.</p>
+<pre><code class="language-niv">import { db }
+
+fn gino(file: String) -&gt; Int {
+    let purana = db.get(file, &quot;baar&quot;).otherwise(&quot;0&quot;).parse_int().otherwise(0)
+    let naya = purana + 1
+    db.set(file, &quot;baar&quot;, &quot;{naya}&quot;)
+    return naya
+}
+
+print(gino(&quot;gina.db&quot;))
+print(gino(&quot;gina.db&quot;))
+print(gino(&quot;gina.db&quot;))
+
+db.clear(&quot;gina.db&quot;)
+</code></pre>
+<pre><code class="language-text">1
+2
+3
+</code></pre>
+<p>Har baar <code>gino(..)</code> file se purana number padhta hai (pehli baar kuch nahi tha to <code>"0"</code>), 1 jodta hai, wapas likh deta hai. Agar tum <code>db.clear(file)</code> wali line hata do, to <strong>agli baar program chalane par</strong> ginti 4, 5, 6 se aage badhegi, kyunki file bacha ke rakhti hai.</p>
+<h2>Dhyan do</h2>
+<ul>
+<li>Har value text hoti hai. Number ke liye <code>"{x}"</code> se text banao aur <code>parse_int()</code> / <code>parse_float()</code> se wapas.</li>
+<li><code>get</code> <code>Option</code> deta hai: <code>.otherwise(..)</code> se default do.</li>
+<li>File usi <strong>folder</strong> mein banti hai jahan se tum program chalate ho. Chaho to <code>db.clear</code> karke saaf kar do ya file delete kar do.</li>
+<li>Ye ek chhota register hai (sab key aur value ek file mein). Bahut bade data ke liye nahi.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>"naam.db"</code> mein <code>"naam"</code> = <code>"Neha"</code> likho, phir padhkar print karo. Aakhir mein <code>db.clear</code> karo.</li>
+<li><code>"khel.db"</code> mein 3 chizein likho (<code>"a"</code>, <code>"b"</code>, <code>"c"</code> keys, kuch bhi value). <code>db.count</code> print karo.</li>
+<li>Ek key likho, <code>db.has</code> print karo, <code>db.remove</code> karo, phir dobara <code>db.has</code> print karo.</li>
+<li><code>"score.db"</code> mein <code>"score"</code> = <code>"10"</code> rakho. Ise padho, 5 jodo aur naya score <code>db.set</code> karo. Phir padhkar print karo (chalane ka output: <code>15</code>).</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">import { db }
+
+db.set(&quot;naam.db&quot;, &quot;naam&quot;, &quot;Neha&quot;)
+print(db.get(&quot;naam.db&quot;, &quot;naam&quot;))
+db.clear(&quot;naam.db&quot;)
+</code></pre>
+<pre><code class="language-text">some(&quot;Neha&quot;)
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">import { db }
+
+let f = &quot;khel.db&quot;
+db.set(f, &quot;a&quot;, &quot;1&quot;)
+db.set(f, &quot;b&quot;, &quot;2&quot;)
+db.set(f, &quot;c&quot;, &quot;3&quot;)
+print(db.count(f))
+db.clear(f)
+</code></pre>
+<pre><code class="language-text">3
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">import { db }
+
+let f = &quot;ek.db&quot;
+db.set(f, &quot;k&quot;, &quot;v&quot;)
+print(db.has(f, &quot;k&quot;))
+db.remove(f, &quot;k&quot;)
+print(db.has(f, &quot;k&quot;))
+db.clear(f)
+</code></pre>
+<pre><code class="language-text">true
+false
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">import { db }
+
+let f = &quot;score.db&quot;
+db.set(f, &quot;score&quot;, &quot;10&quot;)
+let s = db.get(f, &quot;score&quot;).otherwise(&quot;0&quot;).parse_int().otherwise(0)
+db.set(f, &quot;score&quot;, &quot;{s + 5}&quot;)
+print(db.get(f, &quot;score&quot;).otherwise(&quot;?&quot;).parse_int().otherwise(0))
+db.clear(f)
+</code></pre>
+<pre><code class="language-text">15
+</code></pre><div class="pager"><span><a href="20_http.html">&larr; Chapter 20 - Network: `http` aur `net`</a></span><a href="index.html">Contents</a><span><a href="22_ui.html">Chapter 22 - UI ka chhota parichay: window, Panel, Button &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 19 - Regex aur URL: text mein pattern dhoondhna | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 19 - Regex aur URL: text mein pattern dhoondhna. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/19_regex.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 19 - Regex aur URL: text mein pattern dhoondhna | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 19 - Regex aur URL: text mein pattern dhoondhna. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/19_regex.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 19 - Regex aur URL: text mein pattern dhoondhna</h1>
+<p>Maan lo tumhe ek lambe text mein se saare <strong>phone number</strong> nikalne hain. Har number alag dikhta hai, par sabme <strong>digits</strong> hote hain. Aise "dikhne ke tareeke" ko <strong>pattern</strong> kehte hain, aur pattern se text dhoondhne ko <strong>regex</strong>.</p>
+<p>Shuru mein: <code>import { regex }</code>.</p>
+<h2>Pattern ke akshar</h2>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Matlab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[0-9]</code> ya <code>\d</code></td>
+<td>ek digit</td>
+</tr>
+<tr>
+<td><code>[a-z]</code></td>
+<td>a se z tak ka ek chhota akshar</td>
+</tr>
+<tr>
+<td><code>\w</code></td>
+<td>ek akshar, digit ya <code>_</code></td>
+</tr>
+<tr>
+<td><code>\s</code></td>
+<td>ek khaali jagah (space)</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>koi bhi ek akshar</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>pichla hissa <strong>ek ya zyada</strong> baar</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>pichla hissa <strong>zero ya zyada</strong> baar</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>pichla hissa <strong>ho bhi sakta hai, nahi bhi</strong></td>
+</tr>
+<tr>
+<td><code>( )</code></td>
+<td>group (ek hissa alag pakadna)</td>
+</tr>
+<tr>
+<td><code>\|</code></td>
+<td>ya</td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td>text ki shuruaat</td>
+</tr>
+<tr>
+<td><code>$</code></td>
+<td>text ka ant</td>
+</tr>
+</tbody>
+</table>
+<p>Pattern ke andar <code>.</code> (bindu) ko sach-much bindu banana ho to <code>\.</code> likho.</p>
+<h2><code>matches</code>: poora text pattern jaisa hai?</h2>
+<pre><code class="language-niv">import { regex }
+
+print(regex.matches(&quot;^[a-z]+@[a-z]+\.com$&quot;, &quot;karan@mail.com&quot;))
+print(regex.matches(&quot;^[a-z]+@[a-z]+\.com$&quot;, &quot;karan@mail&quot;))
+print(regex.matches(&quot;^[0-9]+$&quot;, &quot;12345&quot;))
+print(regex.matches(&quot;^[0-9]+$&quot;, &quot;123a5&quot;))
+</code></pre>
+<pre><code class="language-text">true
+false
+true
+false
+</code></pre>
+<p><code>^</code> aur <code>$</code> lagane se "poora text" jaanchta hai. Bina inke "text ke andar kahin bhi".</p>
+<h2><code>find</code> aur <code>find_all</code>: dhoondho</h2>
+<pre><code class="language-niv">import { regex }
+
+print(regex.find(&quot;[0-9]+&quot;, &quot;kamra 42 aur 7&quot;))
+print(regex.find_all(&quot;[0-9]+&quot;, &quot;kamra 42 aur 7&quot;))
+print(regex.find(&quot;[0-9]+&quot;, &quot;koi number nahi&quot;))
+</code></pre>
+<pre><code class="language-text">some(&quot;42&quot;)
+[&quot;42&quot;, &quot;7&quot;]
+none
+</code></pre>
+<p><code>find</code> pehla milne wala deta hai (<code>Option</code>), <code>find_all</code> sab ki list.</p>
+<h2><code>groups</code>: bracket ke andar ka hissa</h2>
+<pre><code class="language-niv">import { regex }
+
+print(regex.groups(&quot;(\w+)@(\w+)\.com&quot;, &quot;mail karan@site.com&quot;))
+print(regex.groups(&quot;(\w+)@(\w+)\.com&quot;, &quot;kuch nahi&quot;))
+</code></pre>
+<pre><code class="language-text">some([&quot;karan&quot;, &quot;site&quot;])
+none
+</code></pre>
+<p>Har <code>( )</code> ek group hai. Pehle group mein <code>karan</code>, doosre mein <code>site</code>.</p>
+<h2><code>replace</code> aur <code>split</code></h2>
+<pre><code class="language-niv">import { regex }
+
+print(regex.replace(&quot;(\d+)-(\d+)&quot;, &quot;phone 98-76&quot;, &quot;$2/$1&quot;))
+print(regex.split(&quot;,\s*&quot;, &quot;a, b,c&quot;))
+</code></pre>
+<pre><code class="language-text">phone 76/98
+[&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]
+</code></pre>
+<ul>
+<li><code>replace(pattern, text, naya)</code>: milne wale hissa ko <code>naya</code> se badalta hai. <code>$1</code>, <code>$2</code> group ke hissa hain.</li>
+<li><code>split(pattern, text)</code>: pattern par text ko kaatkar list banata hai. <code>,\s*</code> = "comma, phir koi bhi space".</li>
+</ul>
+<h2>Ginti wale braces</h2>
+<p>Pattern mein "kitni baar" ke liye <code>a{2,3}</code> likhte hain. Niv text mein braces ko <code>\{</code> aur <code>\}</code> likhna padta hai.</p>
+<pre><code class="language-niv">import { regex }
+
+print(regex.matches(&quot;^a\{2,3\}$&quot;, &quot;aa&quot;))
+print(regex.matches(&quot;^a\{2,3\}$&quot;, &quot;aaaa&quot;))
+</code></pre>
+<pre><code class="language-text">true
+false
+</code></pre>
+<h2>URL: website ka pata todna</h2>
+<p>URL jaise <code>https://site.com:8080/a/b?x=1#top</code> mein kai hisse hote hain. Shuru mein: <code>import { url }</code>.</p>
+<pre><code class="language-niv">import { url }
+
+match url.parts(&quot;https://site.com:8080/a/b?x=1#top&quot;) {
+    ok p {
+        print(p.get(&quot;host&quot;), p.get(&quot;port&quot;))
+        print(p.get(&quot;path&quot;))
+    }
+    fail why {
+        print(why)
+    }
+}
+print(url.query(&quot;naam=Karan&amp;sheher=Indore&quot;))
+print(url.encode(&quot;a b&amp;c&quot;))
+print(url.decode(&quot;a%20b&quot;))
+</code></pre>
+<pre><code class="language-text">some(&quot;site.com&quot;) some(&quot;8080&quot;)
+some(&quot;/a/b&quot;)
+{&quot;naam&quot;: &quot;Karan&quot;, &quot;sheher&quot;: &quot;Indore&quot;}
+a%20b%26c
+ok(&quot;a b&quot;)
+</code></pre>
+<ul>
+<li><code>url.parts(..)</code> ek <code>Result</code> deta hai, usme <code>scheme</code>, <code>host</code>, <code>port</code>, <code>path</code>, <code>query</code>, <code>fragment</code> hote hain.</li>
+<li><code>url.query("x=1&amp;y=2")</code> <code>?</code> ke baad wala hissa Map bana deta hai.</li>
+<li><code>url.encode</code> space aur khaas akshar ko <code>%20</code>-type code mein badalta hai (taaki URL mein safe jaye), <code>url.decode</code> wapas karta hai (<code>Result</code>).</li>
+</ul>
+<h2>Dhyan do</h2>
+<ul>
+<li>Pattern text mein <code>\d</code>, <code>\w</code>, <code>\s</code>, <code>\.</code> seedhe likh sakte ho (ek backslash).</li>
+<li>Braces ke liye <code>\{</code> <code>\}</code>.</li>
+<li><code>find</code>, <code>groups</code> jaise sawal <code>Option</code> dete hain: na mile to <code>none</code>.</li>
+<li>Chhote kaam ke liye <code>matches</code> aur <code>find_all</code> sabse kaam ke hain.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>"tel 98765 aur 12345 ya 777"</code> mein se saare numbers <code>find_all</code> se nikalo.</li>
+<li><code>regex.matches</code> se jaanchlo ki <code>"ab12"</code> mein sirf letters aur digits hain (<code>^[a-z0-9]+$</code>). Phir <code>"ab 12"</code> par.</li>
+<li><code>"a1b22c333"</code> ko digits par <code>split</code> karo (<code>[0-9]+</code>).</li>
+<li><code>url.query("naam=Neha&amp;umar=12")</code> mein se <code>"umar"</code> nikalo.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">import { regex }
+print(regex.find_all(&quot;[0-9]+&quot;, &quot;tel 98765 aur 12345 ya 777&quot;))
+</code></pre>
+<pre><code class="language-text">[&quot;98765&quot;, &quot;12345&quot;, &quot;777&quot;]
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">import { regex }
+print(regex.matches(&quot;^[a-z0-9]+$&quot;, &quot;ab12&quot;))
+print(regex.matches(&quot;^[a-z0-9]+$&quot;, &quot;ab 12&quot;))
+</code></pre>
+<pre><code class="language-text">true
+false
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">import { regex }
+print(regex.split(&quot;[0-9]+&quot;, &quot;a1b22c333&quot;))
+</code></pre>
+<pre><code class="language-text">[&quot;a&quot;, &quot;b&quot;, &quot;c&quot;, &quot;&quot;]
+</code></pre>
+<p>(Aakhir mein <code>333</code> ke baad kuch nahi bacha, isliye ek khaali text <code>""</code> milta hai.)</p>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">import { url }
+print(url.query(&quot;naam=Neha&amp;umar=12&quot;).get(&quot;umar&quot;))
+</code></pre>
+<pre><code class="language-text">some(&quot;12&quot;)
+</code></pre><div class="pager"><span><a href="18_json.html">&larr; Chapter 18 - JSON, hash aur base64</a></span><a href="index.html">Contents</a><span><a href="20_http.html">Chapter 20 - Network: `http` aur `net` &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

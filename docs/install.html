@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Niv-Lang on macOS</title>
+<meta name="description" content="How to install Niv-Lang on macOS: clone the repository, run the install scripts, add niv to your PATH.">
+<link rel="canonical" href="https://nivos.co.in/install.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Install Niv-Lang on macOS">
+<meta property="og:description" content="How to install Niv-Lang on macOS: clone the repository, run the install scripts, add niv to your PATH.">
+<meta property="og:url" content="https://nivos.co.in/install.html">
+<link rel="stylesheet" href="site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="index.html">Niv-Lang</a><nav><a href="install.html" class="on">Install</a><a href="learn.html">Learn</a><a href="playground.html">Playground</a><a href="tools.html">Tools</a><a href="governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Install Niv-Lang</h1>
+<p class="lead">Niv-Lang runs on macOS for now. Windows and Linux are planned.</p>
+<h2>macOS</h2>
+<p>You need the Xcode command line tools. If you do not have them, run <code>xcode-select --install</code> first.</p>
+<pre><code>git clone https://github.com/karanmehta1595/Niv-Lang ~/niv
+bash ~/niv/selfhost/pkg/install.sh
+bash ~/niv/selfhost/pkg/tools/build_os.sh
+export PATH="$HOME/.niv:$PATH"</code></pre>
+<p>Add the last line (<code>export PATH=...</code>) to your <code>~/.zshrc</code> so it stays after you close the terminal.</p>
+<h3>Check that it works</h3>
+<pre><code>echo 'print("Hello from Niv!")' &gt; hello.niv
+nivc run hello.niv</code></pre>
+<p>You should see <code>Hello from Niv!</code></p>
+<blockquote><p><b>Honest note:</b> these install steps are still being tested on a clean machine. If something fails, please <a href="https://github.com/karanmehta1595/Niv-Lang/issues/new">open an issue</a> and paste the exact error text.</p></blockquote>
+<h2>Windows and Linux</h2>
+<p>Not available yet. They are planned.</p>
+<h2>Next</h2>
+<p><a class="btn" href="book/index.html">Start the Book</a> <a class="btn ghost" href="playground.html">Try it</a></p>
+
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="guide.html">Guide for AI</a><a href="llms.txt">llms.txt</a><a href="index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

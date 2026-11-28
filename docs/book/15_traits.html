@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot; | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot;. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/15_traits.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot; | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot;. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/15_traits.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 15 - Trait: "jo ye kaam kar sake"</h1>
+<p>Socho school mein ek khel hai: "Jo bhi <strong>bol</strong> sakta hai, haath uthao!" Billi haath uthati hai, tota bhi, kutta bhi. Khel ko parwah nahi ki tum kaun ho. Bas ek sawal: <em>bol sakte ho?</em></p>
+<p>Niv mein is khel ka naam hai <strong>trait</strong>. Trait sirf ek <strong>list</strong> hai: "jo bhi ye function rakhta hai, wo meri team mein hai."</p>
+<h2>Pehla trait</h2>
+<pre><code class="language-niv">trait Shape {
+    fn area() -&gt; Float
+    fn name() -&gt; String
+}
+
+struct Circle {
+    r: Float is 0.0
+    fn area() -&gt; Float { 3.0 * r * r }
+    fn name() -&gt; String { &quot;circle&quot; }
+}
+
+struct Square {
+    side: Float is 0.0
+    fn area() -&gt; Float { side * side }
+    fn name() -&gt; String { &quot;square&quot; }
+}
+
+fn describe(x: Shape) {
+    print(&quot;{x.name()} ka area {x.area()}&quot;)
+}
+
+describe(Circle(2.0))
+describe(Square(3.0))
+</code></pre>
+<pre><code class="language-text">circle ka area 12.0
+square ka area 9.0
+</code></pre>
+<p>Kya hua?</p>
+<ul>
+<li><code>trait Shape { ... }</code> ne sirf <strong>naam</strong> likhe: <code>area()</code> aur <code>name()</code>. Andar koi kaam nahi likha, sirf "ye functions chahiye".</li>
+<li><code>Circle</code> aur <code>Square</code> ne apne-apne <code>area()</code> aur <code>name()</code> likhe. Kahin "implements" ya "Shape hai" likhna nahi pada. Niv khud dekh leta hai ki functions maujood hain.</li>
+<li><code>describe(x: Shape)</code> ka matlab: "mujhe koi bhi struct do, bas wo <code>Shape</code> wale functions rakhta ho."</li>
+</ul>
+<p>Ek hi <code>describe</code> dono ke liye chala. Yahi trait ki taakat hai: <strong>ek code, kai tarah ke struct</strong>.</p>
+<h2>Trait mein extra bhi ho sakta hai</h2>
+<p>Struct trait se zyada functions rakh sakta hai. Trait sirf wahi maangta hai jo uski list mein hai.</p>
+<pre><code class="language-niv">trait Animal {
+    fn speak() -&gt; String
+    fn legs() -&gt; Int
+}
+
+struct Cat {
+    name: String is &quot;Mini&quot;
+    fn speak() -&gt; String { &quot;meow&quot; }
+    fn legs() -&gt; Int { 4 }
+    fn purr() -&gt; String { &quot;{name} purrs&quot; }
+}
+
+struct Bird {
+    fn speak() -&gt; String { &quot;tweet&quot; }
+    fn legs() -&gt; Int { 2 }
+}
+
+fn intro(a: Animal) {
+    print(&quot;main bolta hoon {a.speak()}, mere {a.legs()} pair hain&quot;)
+}
+
+intro(Cat())
+intro(Bird())
+print(Cat().purr())
+</code></pre>
+<pre><code class="language-text">main bolta hoon meow, mere 4 pair hain
+main bolta hoon tweet, mere 2 pair hain
+Mini purrs
+</code></pre>
+<p><code>purr()</code> <code>Animal</code> ki list mein nahi tha, par <code>Cat</code> ke paas hai, to <code>Cat().purr()</code> seedha chalta hai. Lekin <code>intro</code> ke andar <code>a.purr()</code> nahi likh sakte: <code>intro</code> ko sirf itna pata hai ki <code>a</code> ek <code>Animal</code> hai.</p>
+<h2>Trait ka function input bhi le sakta hai</h2>
+<pre><code class="language-niv">trait Greeter {
+    fn greet(who: String) -&gt; String
+}
+
+struct Hindi {
+    fn greet(who: String) -&gt; String { &quot;Namaste {who}!&quot; }
+}
+
+struct English {
+    fn greet(who: String) -&gt; String { &quot;Hello {who}!&quot; }
+}
+
+fn welcome(g: Greeter) {
+    print(g.greet(&quot;Karan&quot;))
+}
+
+welcome(Hindi())
+welcome(English())
+</code></pre>
+<pre><code class="language-text">Namaste Karan!
+Hello Karan!
+</code></pre>
+<h2>Alag struct, same naam ka function (bina trait ke)</h2>
+<p>Trait ke bina bhi do struct mein ek hi naam ka function ho sakta hai. Niv sahi wala chun leta hai.</p>
+<pre><code class="language-niv">struct Cat {
+    fn speak() { print(&quot;meow&quot;) }
+}
+struct Dog {
+    fn speak() { print(&quot;woof&quot;) }
+}
+Cat().speak()
+Dog().speak()
+</code></pre>
+<pre><code class="language-text">meow
+woof
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li>Trait mein sirf function ke <strong>naam, inputs aur jawab ka kind</strong> likhte hain, andar ka kaam nahi.</li>
+<li>Struct ko bolna nahi padta ki wo kaun sa trait hai. Functions hone chahiye, bas.</li>
+<li>Agar struct mein trait ka koi function nahi hai, to program nahi banta. Tab seedhe dekho: trait ki list mein kaun sa function hai jo struct mein likhna reh gaya.</li>
+<li>Trait ko function ke input mein likhte hain: <code>fn describe(x: Shape)</code>.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>trait Speaker</code> banao jisme <code>fn say() -&gt; String</code> ho. <code>Robot</code> aur <code>Parrot</code> struct banao, dono ka alag <code>say()</code>. Ek function <code>listen(s: Speaker)</code> likho jo <code>s.say()</code> print kare.</li>
+<li><code>trait Counter</code> banao: <code>fn count() -&gt; Int</code>. <code>Pair</code> struct (2 numbers rakhe) aur <code>Trio</code> struct (3 numbers) banao, dono ka <code>count()</code> unke numbers ki ginti de. <code>show(c: Counter)</code> se dono print karo.</li>
+<li><code>Square</code> aur <code>Circle</code> wale <code>Shape</code> example mein ek aur struct <code>Rect</code> jodo (<code>w</code>, <code>h</code>, <code>area()</code>, <code>name()</code>). <code>describe(Rect(2.0, 5.0))</code> chalao.</li>
+<li><code>Cat</code> mein ek extra function <code>purr()</code> hai. Kya <code>intro(a: Animal)</code> ke andar <code>a.purr()</code> likh sakte ho? Jawab sochkar likho (chalao mat, sirf soch ke bolo kyun).</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">trait Speaker {
+    fn say() -&gt; String
+}
+struct Robot {
+    fn say() -&gt; String { &quot;beep boop&quot; }
+}
+struct Parrot {
+    fn say() -&gt; String { &quot;polly wants a cracker&quot; }
+}
+fn listen(s: Speaker) {
+    print(s.say())
+}
+listen(Robot())
+listen(Parrot())
+</code></pre>
+<pre><code class="language-text">beep boop
+polly wants a cracker
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">trait Counter {
+    fn count() -&gt; Int
+}
+struct Pair {
+    a: Int is 0
+    b: Int is 0
+    fn count() -&gt; Int { 2 }
+}
+struct Trio {
+    a: Int is 0
+    b: Int is 0
+    c: Int is 0
+    fn count() -&gt; Int { 3 }
+}
+fn show(c: Counter) {
+    print(&quot;ginti:&quot;, c.count())
+}
+show(Pair(1, 2))
+show(Trio(1, 2, 3))
+</code></pre>
+<pre><code class="language-text">ginti: 2
+ginti: 3
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">trait Shape {
+    fn area() -&gt; Float
+    fn name() -&gt; String
+}
+struct Rect {
+    w: Float is 0.0
+    h: Float is 0.0
+    fn area() -&gt; Float { w * h }
+    fn name() -&gt; String { &quot;rect&quot; }
+}
+fn describe(x: Shape) {
+    print(&quot;{x.name()} ka area {x.area()}&quot;)
+}
+describe(Rect(2.0, 5.0))
+</code></pre>
+<pre><code class="language-text">rect ka area 10.0
+</code></pre>
+<p><strong>4.</strong> Nahi. <code>intro</code> ko sirf itna pata hai ki <code>a</code> ek <code>Animal</code> hai, aur <code>Animal</code> ki list mein <code>speak()</code> aur <code>legs()</code> hain, <code>purr()</code> nahi. Aur socho: <code>intro(Bird())</code> bhi chalta hai, aur <code>Bird</code> ke paas <code>purr()</code> hai hi nahi! Isliye <code>intro</code> ke andar sirf trait wale functions hi bulaye ja sakte hain.</p><div class="pager"><span><a href="14_project.html">&larr; Chapter 14 - Chhota project: kaksha ka report</a></span><a href="index.html">Contents</a><span><a href="16_generics.html">Chapter 16 - Generics: ek code, kai kinds &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

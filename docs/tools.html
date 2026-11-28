@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niv-Lang tools: run, check, fmt, test, doc, repl, bench</title>
+<meta name="description" content="The niv command: run, check, fmt, test, doc, repl, bench, profile, trace and lsp.">
+<link rel="canonical" href="https://nivos.co.in/tools.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Niv-Lang tools: run, check, fmt, test, doc, repl, bench">
+<meta property="og:description" content="The niv command: run, check, fmt, test, doc, repl, bench, profile, trace and lsp.">
+<meta property="og:url" content="https://nivos.co.in/tools.html">
+<link rel="stylesheet" href="site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="index.html">Niv-Lang</a><nav><a href="install.html">Install</a><a href="learn.html">Learn</a><a href="playground.html">Playground</a><a href="tools.html" class="on">Tools</a><a href="governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Tools</h1>
+<p class="lead">Everything comes with the <code>niv</code> command. No extra installs.</p>
+<table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>niv run</code></td><td>Build and run the package in the current folder (<code>nivc run file.niv</code> runs a single file).</td></tr>
+<tr><td><code>niv check file.niv</code></td><td>Looks for mistakes, builds nothing, very fast.</td></tr>
+<tr><td><code>niv fmt file.niv</code></td><td>Tidies the layout (indent, empty lines). The meaning never changes. The old file is saved as <code>file.niv.old</code>.</td></tr>
+<tr><td><code>niv test</code></td><td>Runs the <code>test "name" { assert ... }</code> blocks.</td></tr>
+<tr><td><code>niv doc file.niv &gt; HELP.md</code></td><td>Makes a help page from the <code>#</code> notes above your functions. Add <code>--html</code> for a web page.</td></tr>
+<tr><td><code>niv repl</code></td><td>Type a line, see the answer.</td></tr>
+<tr><td><code>niv bench file.niv</code></td><td>How fast: quickest, average and slowest of 5 runs.</td></tr>
+<tr><td><code>niv profile file.niv</code></td><td>Which function took the time.</td></tr>
+<tr><td><code>niv trace file.niv</code></td><td>Every function call, in and out.</td></tr>
+<tr><td><code>niv lsp</code></td><td>The language server, for editor suggestions.</td></tr>
+</table>
+<p class="note">These come from the lessons in <a href="https://github.com/karanmehta1595/Niv-Lang/tree/main/examples/lessons">examples/lessons</a> (35 to 39). Packages and <code>niv new</code> are in <a href="book/12_package.html">Book chapter 12</a>, tests in <a href="book/13_galtiyan.html">chapter 13</a>.</p>
+
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="guide.html">Guide for AI</a><a href="llms.txt">llms.txt</a><a href="index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

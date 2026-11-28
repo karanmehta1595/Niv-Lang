@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 16 - Generics: ek code, kai kinds | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 16 - Generics: ek code, kai kinds. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/16_generics.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 16 - Generics: ek code, kai kinds | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 16 - Generics: ek code, kai kinds. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/16_generics.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 16 - Generics: ek code, kai kinds</h1>
+<p>Soch lo ek <strong>tiffin box</strong>. Usme roti rakho ya chawal, box ko farak nahi padta. Box ek hi hai, cheez badal jaati hai.</p>
+<p>Niv mein bhi aisa ho sakta hai: ek hi function ya struct, alag-alag <strong>kind</strong> (Int, Float, String...) ke saath. Isko <strong>generics</strong> kehte hain.</p>
+<h2>Function jo har kind par chalta hai</h2>
+<p>Function ko kuch khaas likhna nahi padta. Niv har baar dekh leta hai ki tumne kya diya.</p>
+<pre><code class="language-niv">fn twice(x) {
+    x + x
+}
+print(twice(4))
+print(twice(2.5))
+print(twice(&quot;ab&quot;))
+</code></pre>
+<pre><code class="language-text">8
+5.0
+abab
+</code></pre>
+<p><code>4</code> ka double <code>8</code>, <code>2.5</code> ka <code>5.0</code>, aur text ka double wahi text do baar. Ek hi <code>twice</code>.</p>
+<pre><code class="language-niv">fn biggest(a, b) {
+    if a &gt; b { a } else { b }
+}
+print(biggest(3, 8))
+print(biggest(2.5, 1.5))
+print(biggest(&quot;apple&quot;, &quot;banana&quot;))
+</code></pre>
+<pre><code class="language-text">8
+2.5
+banana
+</code></pre>
+<p>Text mein "bada" ka matlab dictionary ke hisaab se baad mein aane wala hai.</p>
+<h2>Struct jo kind baad mein jaanta hai: <code>of T</code></h2>
+<p>Ab ek <strong>Stack</strong> banate hain: pile of plates jaisa. Jo plate sabse baad mein rakhi, wahi sabse pehle uthti hai. Stack mein kya rakhna hai (numbers? naam?) ye baad mein tay hoga. Isliye <code>of T</code> likhte hain. <code>T</code> ek naam hai "kind jo baad mein pata chalega".</p>
+<pre><code class="language-niv">struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn size() -&gt; Int {
+        items.len()
+    }
+    fn top() -&gt; T {
+        items[-1]
+    }
+}
+
+let numbers = Stack of Int()
+numbers.push(5)
+numbers.push(7)
+
+let words = Stack of String()
+words.push(&quot;hi&quot;)
+
+print(numbers.size(), words.size())
+print(numbers.top(), words.top())
+</code></pre>
+<pre><code class="language-text">2 1
+7 hi
+</code></pre>
+<ul>
+<li><code>Stack of Int()</code> = "aisa Stack jisme Int rakhe jayenge".</li>
+<li><code>Stack of String()</code> = "aisa Stack jisme text".</li>
+<li>Code ek hi likha, par dono alag-alag chalte hain. Galti se <code>numbers.push("hi")</code> karoge to Niv rok dega.</li>
+</ul>
+<h2>Stack se nikalna</h2>
+<p><code>pop()</code> ko <code>Option</code> bana do: stack khaali ho to <code>none</code>.</p>
+<pre><code class="language-niv">struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn pop() -&gt; Option of T {
+        if items.len() == 0 {
+            none
+        } else {
+            some(items.remove(items.len() - 1))
+        }
+    }
+    fn size() -&gt; Int {
+        items.len()
+    }
+}
+
+let plates = Stack of String()
+plates.push(&quot;neeli&quot;)
+plates.push(&quot;lal&quot;)
+print(plates.pop(), plates.size())
+print(plates.pop(), plates.pop())
+</code></pre>
+<pre><code class="language-text">some(&quot;lal&quot;) 1
+some(&quot;neeli&quot;) none
+</code></pre>
+<p>Option ka chapter 10 yaad karo: kuch mile to <code>some(..)</code>, nahi to <code>none</code>.</p>
+<h2>Do kinds ek saath: <code>Pair of A to B</code></h2>
+<pre><code class="language-niv">struct Pair of A to B {
+    first: A
+    second: B
+    fn show() {
+        print(&quot;{first} aur {second}&quot;)
+    }
+}
+
+let p = Pair of Int to String()
+p.first = 1
+p.second = &quot;ek&quot;
+p.show()
+
+let q = Pair of String to Float()
+q.first = &quot;pi&quot;
+q.second = 3.14
+q.show()
+</code></pre>
+<pre><code class="language-text">1 aur ek
+pi aur 3.14
+</code></pre>
+<p><code>A</code> aur <code>B</code> do alag kind ho sakte hain (yahan Int aur String).</p>
+<h2>enum bhi</h2>
+<pre><code class="language-niv">enum Maybe of T {
+    Has(value: T)
+    Nothing
+}
+
+fn show_maybe(m: Maybe of Int) {
+    match m {
+        Has(v) { print(&quot;hai {v}&quot;) }
+        Nothing { print(&quot;kuch nahi&quot;) }
+    }
+}
+
+show_maybe(Has(5))
+show_maybe(Nothing)
+</code></pre>
+<pre><code class="language-text">hai 5
+kuch nahi
+</code></pre>
+<p>Abhi ek enum mein ek hi <code>T</code> rakha ja sakta hai.</p>
+<h2>Dhyan do</h2>
+<ul>
+<li><code>of T</code> ka <code>T</code> sirf ek naam hai ("type" ka T). Chaho to <code>of Item</code> bhi likh sakte ho, par <code>T</code> sab jagah chalta hai.</li>
+<li>Jab struct banate ho, kind likhna zaroori hai: <code>Stack of Int()</code>.</li>
+<li>Niv ke apne naam kisi struct ke liye mat lo. Jaise <code>Box</code> Niv ka apna hai: <code>struct Box of T</code> banane par program nahi banta. <code>Stack</code>, <code>Dabba</code>, <code>Line</code> jaise naam theek hain.</li>
+<li>Generic function (jaise <code>twice(x)</code>) sabse aasaan hai: kuch likhna hi nahi padta.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>fn pehla(a, b)</code> likho jo dono mein se <code>a</code> hi wapas de (koi bhi kind). Ise Int aur String dono ke saath chalao.</li>
+<li><code>struct Line of T</code> banao (queue: pehle aane wala pehle jaye). Functions: <code>add(x)</code>, <code>next()</code> (jo <code>Option of T</code> de aur sabse purana item nikaal de), <code>len()</code>. Ise <code>String</code> ke saath chalao: "Amit", "Neha" add karo, do baar <code>next()</code>, phir ek aur baar.</li>
+<li><code>struct Pair of A to B</code> mein ek function <code>swapped()</code> jodo jo <code>"{second} aur {first}"</code> text de. <code>Pair of Int to String</code> banakar chalao.</li>
+<li><code>Stack of Float</code> banao, usme 1.5 aur 2.5 daalo, <code>top()</code> print karo.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">fn pehla(a, b) {
+    a
+}
+print(pehla(1, 2))
+print(pehla(&quot;x&quot;, &quot;y&quot;))
+</code></pre>
+<pre><code class="language-text">1
+x
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">struct Line of T {
+    items: List of T
+    fn add(x: T) {
+        items.add(x)
+    }
+    fn next() -&gt; Option of T {
+        if items.len() == 0 {
+            none
+        } else {
+            some(items.remove(0))
+        }
+    }
+    fn len() -&gt; Int {
+        items.len()
+    }
+}
+let l = Line of String()
+l.add(&quot;Amit&quot;)
+l.add(&quot;Neha&quot;)
+print(l.next(), l.next(), l.next())
+print(l.len())
+</code></pre>
+<pre><code class="language-text">some(&quot;Amit&quot;) some(&quot;Neha&quot;) none
+0
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">struct Pair of A to B {
+    first: A
+    second: B
+    fn swapped() -&gt; String {
+        &quot;{second} aur {first}&quot;
+    }
+}
+let p = Pair of Int to String()
+p.first = 1
+p.second = &quot;ek&quot;
+print(p.swapped())
+</code></pre>
+<pre><code class="language-text">ek aur 1
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn top() -&gt; T {
+        items[-1]
+    }
+}
+let s = Stack of Float()
+s.push(1.5)
+s.push(2.5)
+print(s.top())
+</code></pre>
+<pre><code class="language-text">2.5
+</code></pre><div class="pager"><span><a href="15_traits.html">&larr; Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot;</a></span><a href="index.html">Contents</a><span><a href="17_threads.html">Chapter 17 - Threads: kai kaam ek saath &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 1 - Hello! `print` aur notes | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 1 - Hello! `print` aur notes. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/01_hello.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 1 - Hello! `print` aur notes | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 1 - Hello! `print` aur notes. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/01_hello.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 1 - Hello! <code>print</code> aur notes</h1>
+<h2><code>print</code> - screen par likho</h2>
+<pre><code class="language-niv">print(&quot;Namaste Duniya&quot;)
+print(&quot;Meri umar&quot;, 12)
+print(2 + 3)
+</code></pre>
+<pre><code class="language-text">Namaste Duniya
+Meri umar 12
+5
+</code></pre>
+<ul>
+<li>Text (shabd) ko double quotes <code>" "</code> ke andar likhte hain.</li>
+<li>Number ko quotes ke bina.</li>
+<li><code>print</code> ke andar kai cheezein comma <code>,</code> se alag karke likh sakte ho; beech mein space aa jata hai.</li>
+<li><code>print(2 + 3)</code> pehle jod karta hai, phir 5 likhta hai.</li>
+</ul>
+<h2>Bina nayi line ke: <code>print!</code></h2>
+<p><code>print</code> har baar nayi line par jata hai. Agar nayi line nahi chahiye to <code>print!</code> likho (usme <code>!</code> hai).</p>
+<pre><code class="language-niv">print!(&quot;Ek &quot;)
+print!(&quot;do &quot;)
+print!(&quot;teen&quot;)
+print(&quot;&quot;)
+print(&quot;khatam&quot;)
+</code></pre>
+<pre><code class="language-text">Ek do teen
+khatam
+</code></pre>
+<p><code>print("")</code> khaali line likhta hai, isse agla <code>print</code> nayi line se shuru hota hai.</p>
+<h2>Notes (comments) - apne liye likhi baatein</h2>
+<p>Computer <code>#</code> ke baad ki line ko chhod deta hai. Isse tum apne code mein yaad dilane wali baatein likh sakte ho.</p>
+<pre><code class="language-niv"># Ye ek note hai, computer isse nahi padhta
+print(&quot;Note ke upar wali line nahi chalti&quot;)   # ye bhi note hai
+// Do slash bhi chalte hain
+print(&quot;Bas!&quot;)
+</code></pre>
+<pre><code class="language-text">Note ke upar wali line nahi chalti
+Bas!
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li>Text hamesha quotes ke andar: <code>"Namaste"</code>. Quote band karna mat bhoolna.</li>
+<li><code>print</code> chhota (lowercase) likhte hain, <code>Print</code> nahi.</li>
+<li>Hindi bhi chalti hai text mein: <code>print("नमस्ते")</code>.</li>
+</ul>
+<pre><code class="language-niv">print(&quot;नमस्ते Niv&quot;)
+</code></pre>
+<pre><code class="language-text">नमस्ते Niv
+</code></pre>
+<h2>Abhyas</h2>
+<ol>
+<li>Apna naam <code>print</code> se likho.</li>
+<li>Do alag lines mein apna naam aur apna sheher likho.</li>
+<li><code>print!</code> se "A", "B", "C" ek hi line mein likho (aur phir ek khaali <code>print("")</code>).</li>
+<li><code>print(4 * 5)</code> kya likhega? Pehle socho, phir chalao.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">print(&quot;Karan&quot;)
+</code></pre>
+<pre><code class="language-text">Karan
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">print(&quot;Karan&quot;)
+print(&quot;Indore&quot;)
+</code></pre>
+<pre><code class="language-text">Karan
+Indore
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">print!(&quot;A&quot;)
+print!(&quot;B&quot;)
+print!(&quot;C&quot;)
+print(&quot;&quot;)
+</code></pre>
+<pre><code class="language-text">ABC
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">print(4 * 5)
+</code></pre>
+<pre><code class="language-text">20
+</code></pre>
+<p><code>*</code> ka matlab guna (multiply) hai.</p><div class="pager"><span><a href="00_shuru.html">&larr; Chapter 0 - Shuru karne se pehle</a></span><a href="index.html">Contents</a><span><a href="02_let.html">Chapter 2 - Variable: `let` &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 13 - Galtiyan se dosti, aur test | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 13 - Galtiyan se dosti, aur test. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/13_galtiyan.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 13 - Galtiyan se dosti, aur test | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 13 - Galtiyan se dosti, aur test. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/13_galtiyan.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 13 - Galtiyan se dosti, aur test</h1>
+<p>Galti ko dushman mat samjho. Niv ki galti ka message tumhara dost hai: wo bata deta hai kya, kahan, aur aksar kya karna chahiye. Chalo kuch galtiyan jaan-boojh ke karte hain.</p>
+<p>Do tarah ki galtiyan hoti hain:</p>
+<ol>
+<li><strong>Chalne se pehle</strong> - Niv code padhkar hi bata deta hai ("error: ..."). Program chalta hi nahi.</li>
+<li><strong>Chalte waqt</strong> - program chalte-chalte ruk jata hai ("The program stopped: ...").</li>
+</ol>
+<h2>Error ko padhna</h2>
+<pre><code class="language-niv">let a = 5
+print(b)
+</code></pre>
+<pre><code class="language-error">'b' is not defined
+--&gt; main.niv:2
+</code></pre>
+<p>Error mein teen cheezein dekho: <strong>kya</strong> galti hai (<code>'b' is not defined</code> - <code>b</code> naam kahin bana hi nahi), <strong>kahan</strong> (<code>main.niv:2</code> yaani file ki doosri line), aur neeche us line ki jhalak.</p>
+<h2>Galtiyon ka album</h2>
+<p><strong>1. <code>let</code> bhool gaye</strong></p>
+<pre><code class="language-niv">x = 5
+print(x)
+</code></pre>
+<pre><code class="language-error">'x' is not made yet
+let x = ...
+</code></pre>
+<p><strong>2. Text aur number jodna</strong></p>
+<pre><code class="language-niv">print(&quot;umar &quot; + 5)
+</code></pre>
+<pre><code class="language-error">cannot use '+' between String and Int
+use text(x)
+</code></pre>
+<p>Dawa: <code>"umar " + text(5)</code>.</p>
+<p><strong>3. Condition Bool nahi</strong></p>
+<pre><code class="language-niv">if 5 {
+    print(&quot;x&quot;)
+}
+</code></pre>
+<pre><code class="language-error">a condition must be true or false (Bool)
+</code></pre>
+<p><strong>4. Function ko galat ginti ke input</strong></p>
+<pre><code class="language-niv">fn f(a) -&gt; a
+print(f(1, 2))
+</code></pre>
+<pre><code class="language-error">f needs 1 input(s) but gets 2
+</code></pre>
+<p><strong>5. Function ka naam galat likha</strong></p>
+<pre><code class="language-niv">fn double(x) -&gt; x * 2
+print(duble(2))
+</code></pre>
+<pre><code class="language-error">unknown function 'duble'
+</code></pre>
+<p>Dawa: spelling theek karo: <code>double</code>.</p>
+<p><strong>6. List mein do alag kind</strong></p>
+<pre><code class="language-niv">let a = [1, &quot;x&quot;]
+print(a)
+</code></pre>
+<pre><code class="language-error">a List holds one kind of value
+</code></pre>
+<h2>Chalte waqt ruk jana</h2>
+<p><strong>7. List se bahar ka item</strong></p>
+<pre><code class="language-niv">let l = [1, 2]
+print(l[5])
+</code></pre>
+<pre><code class="language-error">The program stopped
+l has 2 item(s), but you asked for item 5
+</code></pre>
+<p><strong>8. Zero se bhaag</strong></p>
+<pre><code class="language-niv">let n = 0
+print(100 / n)
+</code></pre>
+<pre><code class="language-error">The program stopped
+divided by zero
+</code></pre>
+<p><strong>9. Number ke size se bahar</strong></p>
+<pre><code class="language-niv">let a: u8 = 250
+a += 10
+print(a)
+</code></pre>
+<pre><code class="language-error">The program stopped
+too big or too small for its size
+</code></pre>
+<p><strong>10. Map mein wo chaabi jo hai hi nahi</strong></p>
+<pre><code class="language-niv">let m = {&quot;a&quot;: 1}
+print(m[&quot;z&quot;])
+</code></pre>
+<pre><code class="language-error">The program stopped
+no key
+</code></pre>
+<p>Ye sab "program ruk gaya" wali galtiyan bachne ke liye pehle check karo (<code>if</code>), ya aise kaam ke liye <code>Option</code>/<code>Result</code> wale tareeke (chapter 10) use karo, jaise <code>m.get("z")</code>.</p>
+<h2>Warning: galti nahi, ishara</h2>
+<p>Kabhi Niv program chalata hai par ek <em>warning</em> (chetavani) deta hai. Jaise koi variable bana kar kabhi padha hi nahi:</p>
+<pre><code class="language-niv">let khali = 5
+print(&quot;hello&quot;)
+</code></pre>
+<pre><code class="language-error">variable `khali` is never used
+_khali
+the program still runs
+</code></pre>
+<p>Agar jaan-boojh kar chhodna ho to naam <code>_</code> se shuru karo (<code>_khali</code>), warning nahi aayegi.</p>
+<h2>Test: apne code ki jaanch</h2>
+<p>Kuch bade program banane par tum chahoge ki function sahi kaam kar raha hai ya nahi. Uske liye <strong>test</strong> likhte hain.</p>
+<pre><code class="language-niv-test">fn double(x) -&gt; x * 2
+
+test &quot;double 4 ka 8 hota hai&quot; {
+    assert double(4) == 8
+}
+
+test &quot;double 0 ka 0 hota hai&quot; {
+    assert double(0) == 0
+}
+
+test &quot;text ko upar karna&quot; {
+    assert &quot;ab&quot;.upper() == &quot;AB&quot;, &quot;upper galat chal raha hai&quot;
+}
+</code></pre>
+<pre><code class="language-text">  ok      double 4 ka 8 hota hai
+  ok      double 0 ka 0 hota hai
+  ok      text ko upar karna
+
+all 3 test(s) passed
+</code></pre>
+<ul>
+<li><code>test "naam" { ... }</code> ek jaanch hai.</li>
+<li><code>assert shart</code> ka matlab "ye sach hona chahiye". Galat nikla to test fail.</li>
+<li><code>assert shart, "message"</code> mein fail hone par ye message dikhta hai.</li>
+<li>Tests <code>niv test file.niv</code> se chalte hain. <code>niv run</code> mein ye chhod diye jate hain.</li>
+</ul>
+<p>Ek test jaan-boojh ke fail karke dekho:</p>
+<pre><code class="language-niv-test">fn double(x) -&gt; x * 2
+
+test &quot;galat umeed&quot; {
+    assert double(4) == 9
+}
+</code></pre>
+<pre><code class="language-error">galat umeed
+FAIL
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li>Error ka pehla hissa padho, wahi kaam ka hai.</li>
+<li>"error" = chalne se pehle, "The program stopped" = chalte waqt.</li>
+<li>Galti theek karke dobara chalao. Ek baar mein sab galtiyan nahi milti, ek-ek karke theek karo.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li>Bina <code>let</code> ke <code>naam = "Ravi"</code> likh kar error dekho. Phir theek karo.</li>
+<li><code>print("total: " + 10)</code> ka error padho. Phir <code>text(10)</code> se theek karo.</li>
+<li>List <code>[1, 2, 3]</code> ka <code>[3]</code> print karo. Kaun sa message aaya? Phir <code>l[-1]</code> se aakhri cheez print karo.</li>
+<li><code>fn teen(x) -&gt; x * 3</code> ke liye do test likho (<code>teen(2) == 6</code>, <code>teen(0) == 0</code>) aur <code>niv test</code> se chalao.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">naam = &quot;Ravi&quot;
+print(naam)
+</code></pre>
+<pre><code class="language-error">'naam' is not made yet
+</code></pre>
+<p>Theek:</p>
+<pre><code class="language-niv">let naam = &quot;Ravi&quot;
+print(naam)
+</code></pre>
+<pre><code class="language-text">Ravi
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">print(&quot;total: &quot; + 10)
+</code></pre>
+<pre><code class="language-error">cannot use '+' between String and Int
+</code></pre>
+<p>Theek:</p>
+<pre><code class="language-niv">print(&quot;total: &quot; + text(10))
+</code></pre>
+<pre><code class="language-text">total: 10
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">let l = [1, 2, 3]
+print(l[3])
+</code></pre>
+<pre><code class="language-error">l has 3 item(s), but you asked for item 3
+</code></pre>
+<p>Ginti 0 se hoti hai, isliye 3 item ki list mein index 0, 1, 2 hi hain. Aakhri cheez:</p>
+<pre><code class="language-niv">let l = [1, 2, 3]
+print(l[-1])
+</code></pre>
+<pre><code class="language-text">3
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv-test">fn teen(x) -&gt; x * 3
+
+test &quot;teen 2 ka 6&quot; {
+    assert teen(2) == 6
+}
+
+test &quot;teen 0 ka 0&quot; {
+    assert teen(0) == 0
+}
+</code></pre>
+<pre><code class="language-text">  ok      teen 2 ka 6
+  ok      teen 0 ka 0
+
+all 2 test(s) passed
+</code></pre><div class="pager"><span><a href="12_package.html">&larr; Chapter 12 - Package: kai files ka program</a></span><a href="index.html">Contents</a><span><a href="14_project.html">Chapter 14 - Chhota project: kaksha ka report &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

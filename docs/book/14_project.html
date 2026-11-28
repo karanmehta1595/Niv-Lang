@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 14 - Chhota project: kaksha ka report | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 14 - Chhota project: kaksha ka report. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/14_project.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 14 - Chhota project: kaksha ka report | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 14 - Chhota project: kaksha ka report. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/14_project.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 14 - Chhota project: kaksha ka report</h1>
+<p>Ab tak ke sab tukde jodte hain. Ek chhota package banate hain jo:</p>
+<ul>
+<li>kuch students ke marks rakhta hai (<code>struct</code>, list),</li>
+<li>har student ka grade batata hai (<code>match</code>),</li>
+<li>average aur topper nikalta hai (loop, function),</li>
+<li>report ek file mein likhta hai aur wapas padhkar dikhata hai (files, Result).</li>
+</ul>
+<h2>Naksha</h2>
+<pre><code>kaksha/
+    pack.kind
+    src/
+        main.niv      &lt;- sab ko jodta hai
+        student.niv   &lt;- Student struct aur grade
+        report.niv    &lt;- hisaab ke functions
+</code></pre>
+<h2>Poora code</h2>
+<pre><code class="language-package">--- pack.kind
+name = &quot;kaksha&quot;
+version = &quot;1.0.0&quot;
+year = &quot;2026&quot;
+--- src/student.niv
+struct Student {
+    naam: String
+    marks: Int
+
+    fn grade() -&gt; String {
+        match marks {
+            90..100 { &quot;A&quot; }
+            75..89 { &quot;B&quot; }
+            50..74 { &quot;C&quot; }
+            err { &quot;D&quot; }
+        }
+    }
+
+    fn line() -&gt; String {
+        &quot;{naam}: {marks} ({self.grade()})&quot;
+    }
+}
+--- src/report.niv
+fn average_marks(list: List of Student) -&gt; Float {
+    let total = 0
+    for s in list {
+        total += s.marks
+    }
+    float(total) / float(len(list))
+}
+
+fn topper(list: List of Student) -&gt; Student {
+    let best = list[0]
+    for s in list {
+        if s.marks &gt; best.marks {
+            best = s
+        }
+    }
+    best
+}
+
+fn pass_count(list: List of Student) -&gt; Int {
+    list.filter(s =&gt; s.marks &gt;= 33).len()
+}
+--- src/main.niv
+import { files }
+
+let class: List of Student = []
+class.add(Student(&quot;Asha&quot;, 92))
+class.add(Student(&quot;Ravi&quot;, 68))
+class.add(Student(&quot;Meena&quot;, 81))
+class.add(Student(&quot;Karan&quot;, 30))
+
+print(&quot;--- Kaksha ka report ---&quot;)
+let report = &quot;&quot;
+for s in class {
+    print(s.line())
+    report += s.line() + &quot;\n&quot;
+}
+
+let best = topper(class)
+print(&quot;Topper:&quot;, best.naam)
+print(&quot;Average: {average_marks(class):.1}&quot;)
+print(&quot;Pass:&quot;, pass_count(class), &quot;/&quot;, len(class))
+
+let _w = files.write(&quot;report.txt&quot;, report)
+let back = files.read(&quot;report.txt&quot;).otherwise(&quot;&quot;)
+print(&quot;File mein&quot;, len(back.split(&quot;\n&quot;)) - 1, &quot;lines likhi gayi&quot;)
+let _d = files.delete(&quot;report.txt&quot;)
+</code></pre>
+<pre><code class="language-text">--- Kaksha ka report ---
+Asha: 92 (A)
+Ravi: 68 (C)
+Meena: 81 (B)
+Karan: 30 (D)
+Topper: Asha
+Average: 67.8
+Pass: 3 / 4
+File mein 4 lines likhi gayi
+</code></pre>
+<h2>Isme kya-kya use hua</h2>
+<ul>
+<li><strong>struct</strong> <code>Student</code>, uske andar <code>grade()</code> (jisme <code>match</code> aur range) aur <code>line()</code>.</li>
+<li><strong>Package</strong>: teen files; <code>main.niv</code> mein sab function bina import ke mile.</li>
+<li><strong>List</strong>: <code>class.add(...)</code>, <code>for s in class</code>.</li>
+<li><strong>Loop</strong>: total jodna, sabse bada dhoondhna.</li>
+<li><strong>Closure</strong>: <code>list.filter(s =&gt; s.marks &gt;= 33)</code>.</li>
+<li><strong>Files</strong>: report likhi, wapas padhi, mita di (<code>Result</code> ko <code>.otherwise</code> se khola).</li>
+<li><strong>Text sajana</strong>: <code>{average_marks(class):.1}</code> (ek digit point ke baad).</li>
+</ul>
+<h2>Aage kya?</h2>
+<p>Is project ko khud badlo. Yehi asli seekhna hai:</p>
+<ol>
+<li>Naya student jodo, ya marks badlo. Output kaise badla?</li>
+<li><code>ask</code> aur <code>ask_int</code> se students ko keyboard se poochkar jodo (chapter 11).</li>
+<li>Sabse kam marks wale (<code>lowest</code>) ka function banao.</li>
+<li>Grade ke hisaab se kitne A, B, C, D hain, ek <code>Map</code> mein ginti rakho.</li>
+</ol>
+<h2>Abhyas</h2>
+<ol>
+<li><code>topper</code> jaisa <code>lowest</code> function banao jo sabse kam marks wala student de. Chalakar dekho.</li>
+<li>Ek <code>fn grade_count(list: List of Student, g: String) -&gt; Int</code> banao jo batae kitne students ko grade <code>g</code> mila.</li>
+<li>Report mein sabse upar <code>"=== Report ==="</code> line bhi file mein likho.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1 aur 2.</strong></p>
+<pre><code class="language-package">--- pack.kind
+name = &quot;kaksha2&quot;
+version = &quot;1.0.0&quot;
+year = &quot;2026&quot;
+--- src/student.niv
+struct Student {
+    naam: String
+    marks: Int
+
+    fn grade() -&gt; String {
+        match marks {
+            90..100 { &quot;A&quot; }
+            75..89 { &quot;B&quot; }
+            50..74 { &quot;C&quot; }
+            err { &quot;D&quot; }
+        }
+    }
+}
+--- src/report.niv
+fn lowest(list: List of Student) -&gt; Student {
+    let low = list[0]
+    for s in list {
+        if s.marks &lt; low.marks {
+            low = s
+        }
+    }
+    low
+}
+
+fn grade_count(list: List of Student, g: String) -&gt; Int {
+    let n = 0
+    for s in list {
+        if s.grade() == g {
+            n += 1
+        }
+    }
+    n
+}
+--- src/main.niv
+let class: List of Student = []
+class.add(Student(&quot;Asha&quot;, 92))
+class.add(Student(&quot;Ravi&quot;, 68))
+class.add(Student(&quot;Meena&quot;, 81))
+class.add(Student(&quot;Karan&quot;, 30))
+print(&quot;Sabse kam:&quot;, lowest(class).naam)
+print(&quot;A:&quot;, grade_count(class, &quot;A&quot;), &quot;B:&quot;, grade_count(class, &quot;B&quot;), &quot;D:&quot;, grade_count(class, &quot;D&quot;))
+</code></pre>
+<pre><code class="language-text">Sabse kam: Karan
+A: 1 B: 1 D: 1
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">import { files }
+
+let report = &quot;=== Report ===\n&quot;
+report += &quot;Asha: 92\n&quot;
+let _w = files.write(&quot;report.txt&quot;, report)
+print(files.read(&quot;report.txt&quot;).otherwise(&quot;&quot;))
+let _d = files.delete(&quot;report.txt&quot;)
+</code></pre>
+<pre><code class="language-text">=== Report ===
+Asha: 92
+</code></pre><div class="pager"><span><a href="13_galtiyan.html">&larr; Chapter 13 - Galtiyan se dosti, aur test</a></span><a href="index.html">Contents</a><span><a href="15_traits.html">Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot; &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

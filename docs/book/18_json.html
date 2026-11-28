@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 18 - JSON, hash aur base64 | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 18 - JSON, hash aur base64. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/18_json.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 18 - JSON, hash aur base64 | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 18 - JSON, hash aur base64. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/18_json.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 18 - JSON, hash aur base64</h1>
+<p><strong>JSON</strong> ek aisa text hai jisme computer apas mein cheezein bhejte hain. Dekhne mein aisa:</p>
+<p><code>{"naam": "Karan", "umar": 30}</code></p>
+<p>Isme naam aur value ke jode hote hain. Websites, apps, files, sab JSON istemal karte hain. Niv ke paas JSON padhne aur likhne ka khud ka tareeka hai.</p>
+<p>Shuru mein: <code>import { json }</code>.</p>
+<h2>Ek zaroori baat: braces ka escape</h2>
+<p>Niv ke text mein <code>{ }</code> ka matlab hai "yahan variable ki value rakho" (chapter 4: <code>"{x}"</code>). Isliye JSON text ke apne braces ko <code>\{</code> aur <code>\}</code> likhte hain. Aur text ke andar ke quote ko <code>\"</code>.</p>
+<h2>JSON padhna: <code>json.parse</code></h2>
+<pre><code class="language-niv">import { json }
+
+let text = &quot;\{\&quot;naam\&quot;: \&quot;Karan\&quot;, \&quot;umar\&quot;: 30, \&quot;ghar\&quot;: \{\&quot;sheher\&quot;: \&quot;Indore\&quot;\}, \&quot;bhasha\&quot;: [\&quot;hindi\&quot;, \&quot;english\&quot;]\}&quot;
+
+match json.parse(text) {
+    ok j {
+        print(j.get_text(&quot;naam&quot;), j.get_int(&quot;umar&quot;))
+        print(j.get_text(&quot;ghar.sheher&quot;))
+        print(j.get_text(&quot;bhasha.1&quot;))
+        print(j.get_text(&quot;kuch nahi&quot;))
+    }
+    fail why {
+        print(&quot;JSON galat hai:&quot;, why)
+    }
+}
+</code></pre>
+<pre><code class="language-text">some(&quot;Karan&quot;) some(30)
+some(&quot;Indore&quot;)
+some(&quot;english&quot;)
+none
+</code></pre>
+<ul>
+<li><code>json.parse(text)</code> ek <code>Result</code> deta hai: <code>ok(JSON)</code> ya <code>fail(kaaran)</code>.</li>
+<li><code>j.get_text("naam")</code>, <code>j.get_int("umar")</code>, <code>j.get_float(..)</code>, <code>j.get_bool(..)</code>: naam do, aur <code>Option</code> milta hai (<code>some(..)</code> ya <code>none</code> agar wo cheez nahi hai).</li>
+<li>Andar ki cheez ke liye naam <strong>bindu (.) se jodo</strong>: <code>"ghar.sheher"</code>. List ke item ke liye number: <code>"bhasha.1"</code> (ginti 0 se shuru hoti hai, to <code>1</code> doosra item hai).</li>
+</ul>
+<h2>Chhoti-badi cheezein</h2>
+<pre><code class="language-niv">import { json }
+
+match json.parse(&quot;\{\&quot;ok\&quot;: true, \&quot;pi\&quot;: 3.5, \&quot;a\&quot;: [10, 20, 30]\}&quot;) {
+    ok j {
+        print(j.get_bool(&quot;ok&quot;), j.get_float(&quot;pi&quot;), j.get_int(&quot;a.2&quot;))
+        print(j.keys())
+        print(j.get(&quot;a&quot;))
+    }
+    fail why {
+        print(why)
+    }
+}
+</code></pre>
+<pre><code class="language-text">some(true) some(3.5) some(30)
+[&quot;ok&quot;, &quot;pi&quot;, &quot;a&quot;]
+some([10,20,30])
+</code></pre>
+<p><code>j.keys()</code> saare naam deta hai (jis order mein likhe the). <code>j.get("a")</code> poori cheez deta hai.</p>
+<h2>List ke upar ghoomna: <code>dig</code>, <code>items</code></h2>
+<pre><code class="language-niv">import { json }
+
+match json.parse(&quot;\{\&quot;bhasha\&quot;: [\&quot;hindi\&quot;, \&quot;english\&quot;, \&quot;gujarati\&quot;]\}&quot;) {
+    ok j {
+        for item in j.dig(&quot;bhasha&quot;).otherwise(json.null()).items() {
+            print(&quot;bhasha:&quot;, item.as_text().otherwise(&quot;?&quot;))
+        }
+    }
+    fail why {
+        print(why)
+    }
+}
+</code></pre>
+<pre><code class="language-text">bhasha: hindi
+bhasha: english
+bhasha: gujarati
+</code></pre>
+<ul>
+<li><code>j.dig("bhasha")</code> bhi ek <code>Option</code> hai: wo cheez mile to <code>some</code>, na mile to <code>none</code>.</li>
+<li><code>.otherwise(json.null())</code>: na mile to khaali JSON le lo (tab loop mein kuch nahi chalega).</li>
+<li><code>.items()</code> list ke saare item deta hai. <code>item.as_text()</code> har item ko text banata hai (<code>Option</code>, isliye <code>.otherwise("?")</code>).</li>
+</ul>
+<h2>Sundar roop: <code>pretty</code></h2>
+<pre><code class="language-niv">import { json }
+
+match json.parse(&quot;\{\&quot;a\&quot;: 1, \&quot;b\&quot;: [2, 3]\}&quot;) {
+    ok j { print(j.pretty()) }
+    fail why { print(why) }
+}
+</code></pre>
+<pre><code class="language-text">{
+  &quot;a&quot;: 1,
+  &quot;b&quot;: [
+    2,
+    3
+  ]
+}
+</code></pre>
+<h2>Galat JSON</h2>
+<pre><code class="language-niv">import { json }
+print(json.parse(&quot;[1, 2,&quot;))
+</code></pre>
+<pre><code class="language-text">fail(&quot;not valid json at line 1, column 7: the text ended too early&quot;)
+</code></pre>
+<h2>JSON likhna: <code>json.write</code></h2>
+<p>Apni cheezein (struct, list, map) ko JSON text mein badlo.</p>
+<pre><code class="language-niv">import { json }
+
+struct Person {
+    name
+    langs: List of String
+    score: Option of Float
+}
+
+let p = Person(&quot;Neha&quot;, [&quot;hindi&quot;, &quot;english&quot;], some(9.5))
+print(json.write(p))
+print(json.write([1, 2, 3]))
+print(json.write({&quot;a&quot;: 1, &quot;b&quot;: 2}))
+</code></pre>
+<pre><code class="language-text">{&quot;name&quot;:&quot;Neha&quot;,&quot;langs&quot;:[&quot;hindi&quot;,&quot;english&quot;],&quot;score&quot;:9.5}
+[1,2,3]
+{&quot;a&quot;:1,&quot;b&quot;:2}
+</code></pre>
+<h2>Hash aur base64 (chhote bhai)</h2>
+<pre><code class="language-niv">import { hash, base64 }
+
+print(hash.sha256(&quot;abc&quot;))
+print(hash.md5(&quot;abc&quot;))
+
+let code = base64.encode(&quot;Hello, Niv!&quot;)
+print(code)
+print(base64.decode(code))
+</code></pre>
+<pre><code class="language-text">ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+900150983cd24fb0d6963f7d28e17f72
+SGVsbG8sIE5pdiE=
+ok(&quot;Hello, Niv!&quot;)
+</code></pre>
+<ul>
+<li><strong>hash</strong>: text ka ek "fingerprint" (ungli ka nishaan). Same text ka hamesha same code, text badla to code poora badal jata hai. Isse pata chalta hai file/text badli ya nahi.</li>
+<li><strong>base64</strong>: text ko aise akshron mein badalna jo kahin bhi safe bheje ja sakein, aur wapas badal sakein. <code>decode</code> ek <code>Result</code> deta hai.</li>
+</ul>
+<h2>Dhyan do</h2>
+<ul>
+<li>JSON text mein braces <code>\{ \}</code> aur quote <code>\"</code> likhna mat bhoolna.</li>
+<li><code>get_text</code>, <code>get_int</code>... sab <code>Option</code> dete hain: <code>.otherwise(..)</code> ya <code>match</code> se kholo.</li>
+<li><code>json.parse</code> <code>Result</code> deta hai: <code>match ... { ok j { } fail why { } }</code>.</li>
+<li><code>hash</code> koi tala-chaabi (encryption) nahi hai, sirf fingerprint hai. <code>base64</code> bhi chhupata nahi, sirf roop badalta hai.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li><code>{"x": 5, "y": 7}</code> ko parse karo aur <code>x + y</code> print karo (<code>get_int(..).otherwise(0)</code> use karo).</li>
+<li><code>{"naam": "Neha"}</code> mein <code>"umar"</code> dhoondo aur na milne par <code>-1</code> print karo (<code>.otherwise(-1)</code>).</li>
+<li>Ek Map <code>{"a": 1, "b": 2, "c": 3}</code> ko <code>json.write</code> se text banao aur print karo.</li>
+<li><code>"Niv"</code> ka base64 banao, phir wapas decode karke print karo.</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">import { json }
+
+match json.parse(&quot;\{\&quot;x\&quot;: 5, \&quot;y\&quot;: 7\}&quot;) {
+    ok j {
+        print(j.get_int(&quot;x&quot;).otherwise(0) + j.get_int(&quot;y&quot;).otherwise(0))
+    }
+    fail why {
+        print(why)
+    }
+}
+</code></pre>
+<pre><code class="language-text">12
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">import { json }
+
+match json.parse(&quot;\{\&quot;naam\&quot;: \&quot;Neha\&quot;\}&quot;) {
+    ok j {
+        print(j.get_int(&quot;umar&quot;).otherwise(-1))
+    }
+    fail why {
+        print(why)
+    }
+}
+</code></pre>
+<pre><code class="language-text">-1
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">import { json }
+print(json.write({&quot;a&quot;: 1, &quot;b&quot;: 2, &quot;c&quot;: 3}))
+</code></pre>
+<pre><code class="language-text">{&quot;a&quot;:1,&quot;b&quot;:2,&quot;c&quot;:3}
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">import { base64 }
+
+let code = base64.encode(&quot;Niv&quot;)
+print(code)
+print(base64.decode(code))
+</code></pre>
+<pre><code class="language-text">Tml2
+ok(&quot;Niv&quot;)
+</code></pre><div class="pager"><span><a href="17_threads.html">&larr; Chapter 17 - Threads: kai kaam ek saath</a></span><a href="index.html">Contents</a><span><a href="19_regex.html">Chapter 19 - Regex aur URL: text mein pattern dhoondhna &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>

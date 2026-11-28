@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 2 - Variable: `let` | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 2 - Variable: `let`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<link rel="canonical" href="https://nivos.co.in/book/02_let.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Niv-Lang">
+<meta property="og:title" content="Chapter 2 - Variable: `let` | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 2 - Variable: `let`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:url" content="https://nivos.co.in/book/02_let.html">
+<link rel="stylesheet" href="../site.css">
+
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../governance.html">Governance</a></nav></div></header>
+<main>
+<h1>Chapter 2 - Variable: <code>let</code></h1>
+<p>Variable ek <strong>dibba</strong> hai jisme tum koi cheez rakhte ho aur use naam dete ho. Naya dibba banane ke liye <code>let</code> likhte hain.</p>
+<pre><code class="language-niv">let naam = &quot;Karan&quot;
+let umar = 26
+print(naam, umar)
+</code></pre>
+<pre><code class="language-text">Karan 26
+</code></pre>
+<p><code>let naam = "Karan"</code> ka matlab: "ek naya dibba bana, uska naam <code>naam</code>, usme <code>"Karan"</code> rakh."</p>
+<h2>Dibbe ki cheez badalna</h2>
+<p>Naya dibba <code>let</code> se banta hai. Jab dibba pehle se bana ho aur sirf uski cheez badalni ho, to <code>let</code> <strong>nahi</strong> likhte.</p>
+<pre><code class="language-niv">let umar = 26
+umar = 27
+print(umar)
+umar += 1
+print(umar)
+umar -= 3
+print(umar)
+</code></pre>
+<pre><code class="language-text">27
+28
+25
+</code></pre>
+<ul>
+<li><code>umar = 27</code> - dibbe mein 27 rakh do.</li>
+<li><code>umar += 1</code> - dibbe mein 1 jod do (<code>umar = umar + 1</code> ka chhota roop).</li>
+<li>Aise hi <code>-=</code> (ghatao), <code>*=</code> (guna), <code>/=</code> (bhaag).</li>
+</ul>
+<p>Kyun <code>let</code> aur bina <code>let</code> alag hain? Bade program mein ek nazar mein pata chalta hai: <code>let</code> dikha to "yahan naya dibba bana", <code>let</code> nahi dikha to "yahan sirf badla".</p>
+<h2>Galti: <code>let</code> bhoole to?</h2>
+<pre><code class="language-niv">x = 5
+print(x)
+</code></pre>
+<pre><code class="language-error">'x' is not made yet
+a new variable is made with let
+</code></pre>
+<p>Niv saaf bolta hai: naya variable <code>let</code> se banta hai.</p>
+<h2>Naye dibbe se purana chhup jata hai</h2>
+<p>Same naam se dobara <code>let</code> likho to naya dibba banta hai, purana chhup jata hai (ise <em>shadowing</em> kehte hain). Naye dibbe mein dusre type ki cheez bhi rakh sakte ho.</p>
+<pre><code class="language-niv">let x = 5
+print(x)
+let x = &quot;paanch&quot;
+print(x)
+</code></pre>
+<pre><code class="language-text">5
+paanch
+</code></pre>
+<h2>Naam mein space</h2>
+<p>Niv mein naam mein space bhi chalta hai! Poora hissa ek hi naam hota hai.</p>
+<pre><code class="language-niv">let total marks = 450
+let pass marks = 33
+print(total marks, pass marks)
+print(total marks - pass marks)
+</code></pre>
+<pre><code class="language-text">450 33
+417
+</code></pre>
+<h2>Ek line mein do dibbe</h2>
+<pre><code class="language-niv">let a, b = 1, 2
+print(a, b)
+let (x, y) = (10, 20)
+print(x + y)
+</code></pre>
+<pre><code class="language-text">1 2
+30
+</code></pre>
+<p>Comma se alag-alag naam, aur barabar ginti ki values. Bracket <code>( )</code> wali values ek <strong>tuple</strong> hai (do cheezein ek saath); <code>let (x, y) = (10, 20)</code> use khol deta hai.</p>
+<h2><code>const</code> - jo kabhi nahi badalta</h2>
+<p>Kuch cheezein pakki hoti hain, jaise pi. Unke liye <code>const</code>, file ke sabse upar (kisi <code>{ }</code> ke bahar).</p>
+<pre><code class="language-niv">const PI = 3.14
+let r = 2.0
+print(PI * r * r)
+</code></pre>
+<pre><code class="language-text">12.56
+</code></pre>
+<h2>Kisme kya rakh sakte ho?</h2>
+<p>Har cheez ka ek <em>kind</em> hota hai: <code>Int</code> (poora number), <code>Float</code> (point wala number), <code>String</code> (text), <code>Bool</code> (<code>true</code>/<code>false</code>). Niv khud pehchan leta hai, par tum likh bhi sakte ho:</p>
+<pre><code class="language-niv">let umar: Int = 12
+let height: Float = 4.5
+let naam: String = &quot;Asha&quot;
+let khush: Bool = true
+print(umar, height, naam, khush)
+</code></pre>
+<pre><code class="language-text">12 4.5 Asha true
+</code></pre>
+<p>Dusre kind ki cheez rakhne ki koshish karo to error:</p>
+<pre><code class="language-niv">let umar = 12
+umar = &quot;bara&quot;
+print(umar)
+</code></pre>
+<pre><code class="language-error">'umar' holds Int but this value is String
+</code></pre>
+<h2>Dhyan do</h2>
+<ul>
+<li>Naya = <code>let</code>. Badalna = bina <code>let</code>.</li>
+<li>Jis variable ko kabhi padha hi nahi, uske liye Niv warning deta hai. Agar jaan-boojh ke chhodna ho to naam <code>_</code> se shuru karo, jaise <code>_kaam</code>.</li>
+<li>Variable ka naam kaam batane wala rakho: <code>umar</code>, <code>total marks</code>.</li>
+</ul>
+<h2>Abhyas</h2>
+<ol>
+<li>Apna naam aur umar variable mein rakho aur <code>print</code> karo.</li>
+<li>Ek variable <code>score = 10</code> banao, usme 5 jodo, phir 2 se guna karo (<code>*=</code>), aur print karo.</li>
+<li>Do variable <code>a = 7</code> aur <code>b = 3</code> banao. Unka jod, ghatav aur guna ek hi <code>print</code> mein likho.</li>
+<li><code>let x = 1</code>, phir <code>let x = x + 1</code> do baar likho. Aakhir mein x kitna hai?</li>
+</ol>
+<h3>Jawab</h3>
+<p><strong>1.</strong></p>
+<pre><code class="language-niv">let naam = &quot;Karan&quot;
+let umar = 26
+print(naam, umar)
+</code></pre>
+<pre><code class="language-text">Karan 26
+</code></pre>
+<p><strong>2.</strong></p>
+<pre><code class="language-niv">let score = 10
+score += 5
+score *= 2
+print(score)
+</code></pre>
+<pre><code class="language-text">30
+</code></pre>
+<p><strong>3.</strong></p>
+<pre><code class="language-niv">let a = 7
+let b = 3
+print(a + b, a - b, a * b)
+</code></pre>
+<pre><code class="language-text">10 4 21
+</code></pre>
+<p><strong>4.</strong></p>
+<pre><code class="language-niv">let x = 1
+let x = x + 1
+let x = x + 1
+print(x)
+</code></pre>
+<pre><code class="language-text">3
+</code></pre>
+<p>Har <code>let x</code> naya dibba banata hai, aur naya dibba purane x se shuru hota hai.</p><div class="pager"><span><a href="01_hello.html">&larr; Chapter 1 - Hello! `print` aur notes</a></span><a href="index.html">Contents</a><span><a href="03_numbers.html">Chapter 3 - Numbers &rarr;</a></span></div>
+</main>
+<footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
+</body>
+</html>
