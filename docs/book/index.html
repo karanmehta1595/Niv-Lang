@@ -4,39 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Niv-Lang Book: learn Niv-Lang step by step</title>
-<meta name="description" content="The Niv-Lang Book: 23 chapters from your first program to threads, JSON, http and UI. Small examples with real output and exercises with answers.">
+<meta name="description" content="The Niv-Lang Book: 23 chapters from your first program to threads, JSON, http and UI. Small examples with real output and exercises with answers, in simple English.">
 <link rel="canonical" href="https://nivos.co.in/book/index.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
 <meta property="og:title" content="The Niv-Lang Book: learn Niv-Lang step by step">
-<meta property="og:description" content="The Niv-Lang Book: 23 chapters from your first program to threads, JSON, http and UI. Small examples with real output and exercises with answers.">
+<meta property="og:description" content="The Niv-Lang Book: 23 chapters from your first program to threads, JSON, http and UI. Small examples with real output and exercises with answers, in simple English.">
 <meta property="og:url" content="https://nivos.co.in/book/index.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<p class="note"><a href="../learn.html">&larr; Learn</a></p><h1>Niv seekho - kitaab</h1>
-<p>Ye kitaab Niv programming language sikhane ke liye hai. Simple Hinglish, ek-ek kadam, practice ke saath. Rust ki "The Book" jaisi soch: padho, likho, chalao, badlo. </p>
-<p>Har chapter mein chhote example (code + asli output), "Dhyan do", aur 3-4 <strong>Abhyas</strong> hain jinke <strong>Jawab</strong> saath mein diye hain. Pehle khud karo, phir jawab dekho.</p>
-<p><strong>Pakka wada:</strong> is kitaab ka har example (chapters 0-14 ke 176 aur chapters 15-22 ke 69 code ke tukde) asli <code>nivc</code> se sach-much chalaya gaya, aur jo output likha hai wahi aaya. Jo cheez Niv mein abhi chalti nahi, wo kitaab mein nahi likhi.</p>
-<h2>Fehrist (chapters)</h2>
+<p class="note"><a href="../learn.html">&larr; Learn</a></p><h1>Learn Niv-Lang: the Book</h1>
+<p>This book teaches the Niv programming language in simple English, one small step at a time, with practice. The idea is the same as Rust's "The Book": read, write, run, change. (The first version was written in Hinglish; that copy is in <code>book-hinglish/</code> in the repository.)</p>
+<p>Every chapter has small examples (code plus the real output), a "Note" section, and 3-4 <strong>Exercises</strong> with <strong>Answers</strong>. Try the exercise first, then look at the answer.</p>
+<p><strong>Promise:</strong> every example in this book was really run with the real <code>nivc</code> compiler (176 code pieces in chapters 0-14 and 69 in chapters 15-22), and the output shown is what came out. If something does not work in Niv yet, it is not written in the book. The explanations are in English; the sample programs still print some Hindi/Hinglish words such as "Namaste", because the output was copied exactly from the real runs.</p>
+<h2>Contents</h2>
 <table>
 <thead>
 <tr>
 <th>#</th>
 <th>Chapter</th>
-<th>Kya seekhoge</th>
+<th>What you will learn</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>0</td>
-<td><a href="00_shuru.html">Shuru karne se pehle</a></td>
-<td>Niv kya hai, <code>niv run</code>, kitaab kaise padhein</td>
+<td><a href="00_shuru.html">Before you start</a></td>
+<td>What Niv is, <code>niv run</code>, how to read the book</td>
 </tr>
 <tr>
 <td>1</td>
@@ -45,22 +45,22 @@
 </tr>
 <tr>
 <td>2</td>
-<td><a href="02_let.html">Variable: <code>let</code></a></td>
-<td><code>let</code>, badalna, <code>const</code>, kinds</td>
+<td><a href="02_let.html">Variables: <code>let</code></a></td>
+<td><code>let</code>, changing values, <code>const</code>, kinds</td>
 </tr>
 <tr>
 <td>3</td>
 <td><a href="03_numbers.html">Numbers</a></td>
-<td>Int, Float, hisaab, <code>math</code>, sizes</td>
+<td>Int, Float, arithmetic, <code>math</code>, sizes</td>
 </tr>
 <tr>
 <td>4</td>
-<td><a href="04_text.html">Text aur Char</a></td>
-<td>String, <code>{x}</code>, text ke kaam, Char</td>
+<td><a href="04_text.html">Text and Char</a></td>
+<td>String, <code>{x}</code>, text functions, Char</td>
 </tr>
 <tr>
 <td>5</td>
-<td><a href="05_if.html">Faisle</a></td>
+<td><a href="05_if.html">Decisions</a></td>
 <td>Bool, <code>if</code>/<code>elif</code>/<code>else</code>, <code>and</code>/<code>or</code>/<code>not</code>, <code>match</code></td>
 </tr>
 <tr>
@@ -71,47 +71,47 @@
 <tr>
 <td>7</td>
 <td><a href="07_functions.html">Functions</a></td>
-<td><code>fn</code>, <code>return</code>, <code>&amp;</code>, closure <code>x =&gt; ...</code></td>
+<td><code>fn</code>, <code>return</code>, <code>&amp;</code>, closures <code>x =&gt; ...</code></td>
 </tr>
 <tr>
 <td>8</td>
 <td><a href="08_list_map.html">List, Map, Set</a></td>
-<td>list ke kaam, <code>map</code>/<code>filter</code>/<code>fold</code>, Map, Set</td>
+<td>list functions, <code>map</code>/<code>filter</code>/<code>fold</code>, Map, Set</td>
 </tr>
 <tr>
 <td>9</td>
 <td><a href="09_struct_enum.html">struct, enum, match</a></td>
-<td>apne type, struct ke function, enum</td>
+<td>your own types, struct functions, enum</td>
 </tr>
 <tr>
 <td>10</td>
-<td><a href="10_option_result.html">Option aur Result</a></td>
+<td><a href="10_option_result.html">Option and Result</a></td>
 <td><code>some</code>/<code>none</code>, <code>ok</code>/<code>fail</code>, <code>?</code></td>
 </tr>
 <tr>
 <td>11</td>
-<td><a href="11_files_input.html">Files aur keyboard</a></td>
+<td><a href="11_files_input.html">Files and keyboard</a></td>
 <td><code>ask</code>, <code>stdin</code>, <code>files</code>, <code>args</code></td>
 </tr>
 <tr>
 <td>12</td>
-<td><a href="12_package.html">Package</a></td>
-<td>kai files, <code>pack.kind</code>, <code>src/main.niv</code>, <code>niv new</code></td>
+<td><a href="12_package.html">Packages</a></td>
+<td>many files, <code>pack.kind</code>, <code>src/main.niv</code>, <code>niv new</code></td>
 </tr>
 <tr>
 <td>13</td>
-<td><a href="13_galtiyan.html">Galtiyan aur test</a></td>
-<td>errors padhna, <code>test</code>/<code>assert</code>, <code>niv test</code></td>
+<td><a href="13_galtiyan.html">Mistakes and tests</a></td>
+<td>reading errors, <code>test</code>/<code>assert</code>, <code>niv test</code></td>
 </tr>
 <tr>
 <td>14</td>
-<td><a href="14_project.html">Chhota project</a></td>
-<td>sab jodkar "kaksha ka report"</td>
+<td><a href="14_project.html">A small project</a></td>
+<td>put it all together: a class report</td>
 </tr>
 <tr>
 <td>15</td>
-<td><a href="15_traits.html">Trait</a></td>
-<td><code>trait</code>, "jo ye kaam kar sake", ek function kai struct par</td>
+<td><a href="15_traits.html">Traits</a></td>
+<td><code>trait</code>, "anything that can do this", one function for many structs</td>
 </tr>
 <tr>
 <td>16</td>
@@ -121,7 +121,7 @@
 <tr>
 <td>17</td>
 <td><a href="17_threads.html">Threads</a></td>
-<td><code>threads.spawn</code>, <code>wait</code>, <code>parallel</code>, <code>Shared</code>, <code>Chan</code>, aur <code>detach</code> (package ka, thread nahi)</td>
+<td><code>threads.spawn</code>, <code>wait</code>, <code>parallel</code>, <code>Shared</code>, <code>Chan</code>, and <code>detach</code> (of a package, not a thread)</td>
 </tr>
 <tr>
 <td>18</td>
@@ -130,36 +130,36 @@
 </tr>
 <tr>
 <td>19</td>
-<td><a href="19_regex.html">Regex aur URL</a></td>
+<td><a href="19_regex.html">Regex and URL</a></td>
 <td><code>regex.matches/find/find_all/groups/replace/split</code>, <code>url.parts/query/encode/decode</code></td>
 </tr>
 <tr>
 <td>20</td>
 <td><a href="20_http.html">Network: http, net</a></td>
-<td><code>http.get/post</code>, <code>net.listen_once/send</code>, apna chhota server</td>
+<td><code>http.get/post</code>, <code>net.listen_once/send</code>, your own small server</td>
 </tr>
 <tr>
 <td>21</td>
-<td><a href="21_db.html">db: chhota database</a></td>
+<td><a href="21_db.html">db: a small database</a></td>
 <td><code>db.set/get/has/keys/count/all/remove/clear</code></td>
 </tr>
 <tr>
 <td>22</td>
-<td><a href="22_ui.html">UI ka chhota parichay</a></td>
+<td><a href="22_ui.html">A short intro to UI</a></td>
 <td><code>window</code>, <code>Panel</code>, <code>Button</code>, <code>NV_WIN_DUMP=1</code></td>
 </tr>
 </tbody>
 </table>
-<p>Naye ho to chapter 0 se line se padho. Pehle se code aata ho to chapter 7 se bhi shuru kar sakte ho. Chapters 15-22 aage ke (khaas) vishay hain: chapter 14 tak pakka karke hi inhe padho.</p>
-<h2>Kitaab mein abhi kya nahi hai</h2>
+<p>New to programming? Read from chapter 0 in order. If you already know how to code, you can start at chapter 7. Chapters 15-22 are advanced topics: finish chapter 14 first.</p>
+<h2>What the book does not cover yet</h2>
 <ul>
-<li><strong>UI (window) ki poori jaankari</strong>: chapter 22 mein sirf chhota parichay hai (<code>window</code>, <code>Panel</code>, <code>Button</code>). Aur words ke liye <code>selfhost/UI_WORDS.md</code> aur <code>selfhost/UI_MAP.md</code> dekho. Asli window sirf Mac par khulti hai aur Karan ne abhi nahi dekhi, isliye chapter 22 ke output window ke "naqshe" (<code>NV_WIN_DUMP=1</code>) se jaanche gaye hain.</li>
-<li><strong><code>https://</code> (internet) wala <code>http.get</code></strong>: ye bahar ke internet aur program <code>curl</code> par chalta hai, aur yahan jaanch nahi hui, isliye chapter 20 mein sirf apne computer ke andar ka (<code>127.0.0.1</code>) hissa hai.</li>
-<li><code>niv repl</code> aur <code>niv lsp</code> (tools): <code>examples/lessons/36_doc_and_repl.md</code>, <code>38_language_server.md</code>.</li>
-<li>Set / Deque / Heap: <code>examples/lessons/29_set_deque_heap.niv</code>.</li>
+<li><strong>Full UI (windows):</strong> chapter 22 is only a short introduction (<code>window</code>, <code>Panel</code>, <code>Button</code>). The real window opens only on a Mac and has not been seen on screen yet, so the outputs in chapter 22 were checked from the window "map" (<code>NV_WIN_DUMP=1</code>).</li>
+<li><strong><code>http.get</code> for <code>https://</code> (the internet):</strong> this uses the outside internet and the <code>curl</code> program and was not tested here, so chapter 20 only covers your own computer (<code>127.0.0.1</code>).</li>
+<li><code>niv repl</code> and <code>niv lsp</code> (tools): see <code>examples/lessons/36_doc_and_repl.md</code> and <code>38_language_server.md</code>.</li>
+<li>Set / Deque / Heap: see <code>examples/lessons/29_set_deque_heap.niv</code>.</li>
 </ul>
-<h2>Ek chhoti baat</h2>
-<p>Is kitaab mein <code>Master</code> ka matlab Karan hai. Jo bhi seekhe, wo bas "tum" hai. Seekhne ka asli tareeka: <strong>likho, chalao, badlo, tod ke dekho</strong>.</p><p class="note">The same chapters as Markdown files: <a href="https://github.com/karanmehta1595/Niv-Lang/tree/main/book">GitHub</a>. Written in simple Hinglish.</p>
+<h2>One small note</h2>
+<p>In this book, anyone who is learning is simply "you". The real way to learn: <strong>write, run, change, break it and see</strong>.</p><p class="note">The same chapters as Markdown files: <a href="https://github.com/karanmehta1595/Niv-Lang/tree/main/book">GitHub</a>. Written in simple English (a Hinglish copy is in <a href="https://github.com/karanmehta1595/Niv-Lang/tree/main/book-hinglish">book-hinglish</a>).</p>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

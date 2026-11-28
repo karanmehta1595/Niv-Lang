@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 11 - Files aur keyboard se poochna | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 11 - Files aur keyboard se poochna. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 11 - Files and asking from the keyboard | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 11 - Files and asking from the keyboard. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/11_files_input.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 11 - Files aur keyboard se poochna | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 11 - Files aur keyboard se poochna. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 11 - Files and asking from the keyboard | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 11 - Files and asking from the keyboard. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/11_files_input.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 11 - Files aur keyboard se poochna</h1>
-<p>Ab tak program ke saare numbers hum khud likhte the. Is chapter mein program <strong>keyboard se poochega</strong> aur <strong>files</strong> padhega-likhega.</p>
-<h2>Keyboard se poochna: <code>ask</code></h2>
+<h1>Chapter 11 - Files and asking from the keyboard</h1>
+<p>Until now we wrote all the numbers of the program ourselves. In this chapter the program will <strong>ask from the keyboard</strong> and read and write <strong>files</strong>.</p>
+<h2>Asking from the keyboard: <code>ask</code></h2>
 <pre><code class="language-niv">let naam = ask(&quot;Tera naam? &quot;)
 let umar = ask_int(&quot;Umar? &quot;)
 print(&quot;Namaste {naam}, agle saal tum {umar + 1} ke ho jaoge&quot;)
@@ -32,12 +32,12 @@ print(&quot;Namaste {naam}, agle saal tum {umar + 1} ke ho jaoge&quot;)
 <pre><code class="language-text">Tera naam? Umar? Namaste Asha, agle saal tum 13 ke ho jaoge
 </code></pre>
 <ul>
-<li><code>ask("...")</code> text poochta hai.</li>
-<li><code>ask_int("...")</code> Int, <code>ask_float("...")</code> Float. Galat likha to dobara poochta hai.</li>
-<li>Upar "input" wale dibbe mein wo jawab hain jo tum keyboard par type karoge (Asha, 12). Output mein sawal ("Tera naam?") aur uske baad ka natija saath dikhta hai.</li>
+<li><code>ask("...")</code> asks for text.</li>
+<li><code>ask_int("...")</code> asks for an Int, <code>ask_float("...")</code> for a Float. If you type something wrong it asks again.</li>
+<li>The "input" box above holds the answers you will type on the keyboard (Asha, 12). In the output, the questions ("Tera naam?") and the result after them are shown together.</li>
 </ul>
-<h2>Jab tak "stop" na likhe</h2>
-<p><code>ask_int</code> ka doosra input ek "rukne ka shabd" hota hai. Wo shabd likhte hi <code>forever</code> loop ruk jata hai aur program loop ke baad wali line se aage chalta hai.</p>
+<h2>Until you write "stop"</h2>
+<p>The second input of <code>ask_int</code> is a "stop word". When you write that word, the <code>forever</code> loop stops and the program continues after the loop.</p>
 <pre><code class="language-niv">let total = 0
 forever {
     let n = ask_int(&quot;number (rukne ke liye stop): &quot;, &quot;stop&quot;)
@@ -54,9 +54,9 @@ stop
 number (rukne ke liye stop): ab tak 10
 number (rukne ke liye stop): jod 10
 </code></pre>
-<p>(Output mein sawal aur jawab ek hi line mein jud gaye dikhte hain, kyunki yahan tumhare type kiye jawab hum "input" se de rahe hain. Asli terminal mein tum type karte ho to har sawal ke baad nayi line aati hai.)</p>
-<h2><code>stdin</code> - line-line padhna</h2>
-<p><code>stdin.read_line()</code> ek line padhta hai. Line khatam ho gayi to <code>none</code>. (Option yaad hai?)</p>
+<p>(In the output the question and the answer look joined on one line, because here we give your typed answers through "input". In a real terminal, when you type, a new line comes after every question.)</p>
+<h2><code>stdin</code> - reading line by line</h2>
+<p><code>stdin.read_line()</code> reads one line. When the lines are finished it gives <code>none</code>. (Remember Option?)</p>
 <pre><code class="language-niv">import { stdin }
 
 let total = 0
@@ -75,8 +75,8 @@ print(&quot;jod&quot;, total)
 </code></pre>
 <pre><code class="language-text">jod 18
 </code></pre>
-<h2>File likhna aur padhna</h2>
-<p>File ke kaam <code>files</code> library mein hain: <code>import { files }</code>. Ye sab "kaam fail ho sakta hai" wale hain, isliye <strong>Result</strong> dete hain.</p>
+<h2>Writing and reading a file</h2>
+<p>File jobs are in the <code>files</code> library: <code>import { files }</code>. All of them are "this job can fail" kind, so they give a <strong>Result</strong>.</p>
 <pre><code class="language-niv">import { files }
 
 let _w = files.write(&quot;note.txt&quot;, &quot;pehli line\ndusri line\n&quot;)
@@ -89,12 +89,12 @@ pehli line
 dusri line
 </code></pre>
 <ul>
-<li><code>files.write(naam, text)</code> nayi file banata hai (purani ho to mita ke).</li>
-<li><code>files.read(naam)</code> poori file text mein.</li>
-<li><code>files.exists(naam)</code> - hai ya nahi (<code>true</code>/<code>false</code>).</li>
-<li><code>files.size(naam)</code> - file kitne bytes ki hai (ye bhi Result deta hai, jaise <code>ok(13)</code>).</li>
+<li><code>files.write(name, text)</code> makes a new file (and wipes the old one if it exists).</li>
+<li><code>files.read(name)</code> the whole file as text.</li>
+<li><code>files.exists(name)</code> - is it there or not (<code>true</code>/<code>false</code>).</li>
+<li><code>files.size(name)</code> - how many bytes the file is (this also gives a Result, like <code>ok(13)</code>).</li>
 </ul>
-<p>Jodna aur line-line:</p>
+<p>Adding to a file, and going line by line:</p>
 <pre><code class="language-niv">import { files }
 
 let _a = files.write(&quot;list.txt&quot;, &quot;aam\n&quot;)
@@ -116,7 +116,7 @@ print(files.exists(&quot;list.txt&quot;))
 ok(13)
 false
 </code></pre>
-<h2>Jo file nahi hai</h2>
+<h2>A file that is not there</h2>
 <pre><code class="language-niv">import { files }
 
 match files.read(&quot;nahi_hai.txt&quot;) {
@@ -126,9 +126,9 @@ match files.read(&quot;nahi_hai.txt&quot;) {
 </code></pre>
 <pre><code class="language-text">galti: cannot read 'nahi_hai.txt': it does not exist
 </code></pre>
-<p>Program girta nahi, balki <code>fail</code> ke saath wajah deta hai. Tum tay karte ho ki aage kya karna hai.</p>
-<h2>Command line se baatein (<code>args</code>)</h2>
-<p>Program chalate waqt file ke baad kuch shabd likh sakte ho: <code>niv run main.niv one two</code>. Program unhe <code>args</code> se padhta hai.</p>
+<p>The program does not crash, it gives a <code>fail</code> with the reason. You decide what to do next.</p>
+<h2>Talking through the command line (<code>args</code>)</h2>
+<p>When you run the program you can write some words after the file: <code>niv run main.niv one two</code>. The program reads them with <code>args</code>.</p>
 <pre><code class="language-niv">import { args }
 
 print(args.count())
@@ -141,8 +141,8 @@ print(args.get(0))
 [&quot;one&quot;, &quot;two&quot;]
 some(&quot;one&quot;)
 </code></pre>
-<h2>Aur kuch kaam ki libraries</h2>
-<p>Har library ko <code>import { naam }</code> likhna padta hai (file ke sabse upar).</p>
+<h2>More useful libraries</h2>
+<p>Every library needs <code>import { name }</code> (at the very top of the file).</p>
 <pre><code class="language-niv">import { math, env }
 
 print(math.gcd(12, 18))
@@ -151,21 +151,21 @@ print(env.has(&quot;HOME&quot;))
 <pre><code class="language-text">6
 true
 </code></pre>
-<p>Aur bhi hain: <code>time</code> (waqt), <code>random</code> (ittefaq se number), <code>path</code>, <code>json</code>, <code>process</code>... Unki poori list <code>selfhost/STDLIB.md</code> mein hai.</p>
-<h2>Dhyan do</h2>
+<p>There are more: <code>time</code> (time), <code>random</code> (random numbers), <code>path</code>, <code>json</code>, <code>process</code>... Their full list is in <code>selfhost/STDLIB.md</code>.</p>
+<h2>Note</h2>
 <ul>
-<li>Library ke liye hamesha file ke upar <code>import { naam }</code> likho. Isse dikhta hai ki program kaun si libraries use karta hai. (Abhi Niv kuch libraries bina import ke bhi chala deta hai, par achhi aadat import likhna hi hai.)</li>
-<li>Sab file ke kaam Result dete hain: <code>.otherwise(...)</code> ya <code>match</code> se kholo.</li>
-<li>File mein likhne se pehle soch lo: <code>write</code> purani file ko mita deta hai, <code>append</code> nahi.</li>
+<li>For a library, always write <code>import { name }</code> at the top of the file. This shows which libraries the program uses. (Right now Niv runs some libraries even without an import, but the good habit is to write the import.)</li>
+<li>All file jobs give a Result: open them with <code>.otherwise(...)</code> or <code>match</code>.</li>
+<li>Think before writing to a file: <code>write</code> wipes the old file, <code>append</code> does not.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li><code>ask</code> se naam poocho aur <code>"Salam &lt;naam&gt;"</code> print karo.</li>
-<li>Do numbers <code>ask_int</code> se poocho aur unka jod print karo.</li>
-<li>Ek file <code>diary.txt</code> mein do line likho (<code>write</code> aur <code>append</code>), phir <code>lines</code> se padhkar print karo, phir file delete kar do.</li>
-<li><code>stdin</code> se saari lines padho aur batao kitni lines aayi (ek counter se).</li>
+<li>Ask a name with <code>ask</code> and print <code>"Salam &lt;name&gt;"</code>.</li>
+<li>Ask two numbers with <code>ask_int</code> and print their sum.</li>
+<li>Write two lines in a file <code>diary.txt</code> (<code>write</code> and <code>append</code>), then read them with <code>lines</code> and print them, then delete the file.</li>
+<li>Read all lines from <code>stdin</code> and say how many lines came (with a counter).</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">let naam = ask(&quot;Naam? &quot;)
 print(&quot;Salam {naam}&quot;)
@@ -215,7 +215,7 @@ teen
 chaar
 </code></pre>
 <pre><code class="language-text">lines: 4
-</code></pre><div class="pager"><span><a href="10_option_result.html">&larr; Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result</a></span><a href="index.html">Contents</a><span><a href="12_package.html">Chapter 12 - Package: kai files ka program &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="10_option_result.html">&larr; Chapter 10 - &quot;Maybe&quot; answers: Option and Result</a></span><a href="index.html">Contents</a><span><a href="12_package.html">Chapter 12 - Packages: a program made of many files &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

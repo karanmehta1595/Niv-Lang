@@ -4,46 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chapter 3 - Numbers | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 3 - Numbers. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta name="description" content="Niv-Lang book: Chapter 3 - Numbers. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/03_numbers.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
 <meta property="og:title" content="Chapter 3 - Numbers | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 3 - Numbers. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:description" content="Niv-Lang book: Chapter 3 - Numbers. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/03_numbers.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
 <h1>Chapter 3 - Numbers</h1>
-<p>Niv mein do mukhya tarah ke number hain:</p>
+<p>Niv has two main kinds of number:</p>
 <table>
 <thead>
 <tr>
 <th>Kind</th>
-<th>Matlab</th>
+<th>Meaning</th>
 <th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>Int</code></td>
-<td>poora number</td>
+<td>whole number</td>
 <td><code>5</code>, <code>-3</code>, <code>1000</code></td>
 </tr>
 <tr>
 <td><code>Float</code></td>
-<td>point wala number</td>
+<td>number with a point</td>
 <td><code>2.5</code>, <code>0.1</code></td>
 </tr>
 </tbody>
 </table>
-<p>Float mein point ke <strong>baad</strong> digit zaroori hai: <code>2.5</code> theek hai, <code>2.</code> ya <code>.5</code> nahi.</p>
-<h2>Hisaab</h2>
+<p>A Float needs a digit <strong>after</strong> the point: <code>2.5</code> is fine, <code>2.</code> or <code>.5</code> is not.</p>
+<h2>Arithmetic</h2>
 <pre><code class="language-niv">print(5 + 3)
 print(5 - 3)
 print(5 * 3)
@@ -59,10 +59,10 @@ print((2 + 3) * 4)
 20
 </code></pre>
 <ul>
-<li><code>%</code> bacha hua hissa (remainder) batata hai: 7 mein 2 ke 3 tukde, 1 bachta hai.</li>
-<li>Guna (<code>*</code>) aur bhaag (<code>/</code>) jod se pehle hote hain. Bracket <code>( )</code> pehle hote hain.</li>
+<li><code>%</code> gives the remainder: 7 has three 2s, and 1 is left over.</li>
+<li>Multiply (<code>*</code>) and divide (<code>/</code>) happen before add and subtract. Brackets <code>( )</code> happen first.</li>
 </ul>
-<h2>Bhaag: Int aur Float ka farak</h2>
+<h2>Division: the difference between Int and Float</h2>
 <pre><code class="language-niv">print(7 / 2)
 print(7.0 / 2)
 print(10 / 4)
@@ -75,8 +75,8 @@ print(1.5 + 2)
 2.5
 3.5
 </code></pre>
-<p><strong>Bahut zaroori:</strong> <code>Int / Int</code> ka jawab Int hi rehta hai (bacha hissa gir jata hai). <code>7 / 2</code> = 3. Agar point wala jawab chahiye to ek taraf Float likho: <code>7.0 / 2</code> = 3.5. Int aur Float milao to Float aata hai.</p>
-<h2>Number badalna</h2>
+<p><strong>Very important:</strong> the answer of <code>Int / Int</code> stays an Int (the leftover part is dropped). <code>7 / 2</code> = 3. If you want an answer with a point, write one side as a Float: <code>7.0 / 2</code> = 3.5. Mixing Int and Float gives a Float.</p>
+<h2>Changing numbers</h2>
 <pre><code class="language-niv">print(int(3.9))
 print(float(4))
 print(text(5) + &quot;0&quot;)
@@ -86,11 +86,11 @@ print(text(5) + &quot;0&quot;)
 50
 </code></pre>
 <ul>
-<li><code>int(3.9)</code> = 3 (point ke baad ka hissa kat jata hai).</li>
+<li><code>int(3.9)</code> = 3 (the part after the point is cut off).</li>
 <li><code>float(4)</code> = 4.0.</li>
-<li><code>text(5)</code> number ko text banata hai, ab uske saath <code>+</code> text jodta hai: <code>"5" + "0"</code> = <code>"50"</code>.</li>
+<li><code>text(5)</code> turns a number into text, and now <code>+</code> joins text: <code>"5" + "0"</code> = <code>"50"</code>.</li>
 </ul>
-<h2>Kaam ke chhote function</h2>
+<h2>Handy small functions</h2>
 <pre><code class="language-niv">print(abs(-5))
 print(min(3, 9), max(3, 9))
 print(sqrt(16.0))
@@ -108,13 +108,13 @@ print(sum([1, 2, 3, 4]))
 10
 </code></pre>
 <ul>
-<li><code>abs</code> = bina minus ka. <code>min</code>/<code>max</code> = chhota/bada.</li>
-<li><code>sqrt</code> = square root. <code>pow(2, 10)</code> = 2 ki power 10.</li>
-<li><code>floor</code> neeche ka poora number, <code>ceil</code> upar ka.</li>
-<li><code>round(x, 2)</code> = 2 digit point ke baad tak.</li>
+<li><code>abs</code> = without the minus sign. <code>min</code>/<code>max</code> = smaller/bigger.</li>
+<li><code>sqrt</code> = square root. <code>pow(2, 10)</code> = 2 to the power 10.</li>
+<li><code>floor</code> is the whole number below, <code>ceil</code> the one above.</li>
+<li><code>round(x, 2)</code> = up to 2 digits after the point.</li>
 </ul>
-<h2><code>math</code> library</h2>
-<p>Kuch kaam <code>math</code> mein hain. Library ko file ke sabse upar <code>import { math }</code> se bulate hain.</p>
+<h2>The <code>math</code> library</h2>
+<p>Some functions live in <code>math</code>. You bring the library in with <code>import { math }</code> at the very top of the file.</p>
 <pre><code class="language-niv">import { math }
 print(math.pi)
 print(math.gcd(12, 18))
@@ -126,8 +126,8 @@ print(math.is_prime(7), math.is_prime(8))
 120
 true false
 </code></pre>
-<h2>Number ke size</h2>
-<p>Aam kaam ke liye <code>Int</code> kaafi hai. Kabhi-kabhi chhota ya bada size chahiye hota hai: <code>u8</code> (0 se 255), <code>i32</code>, <code>i128</code> (bahut bada), <code>f32</code>.</p>
+<h2>Number sizes</h2>
+<p>For everyday work <code>Int</code> is enough. Sometimes you need a smaller or bigger size: <code>u8</code> (0 to 255), <code>i32</code>, <code>i128</code> (very big), <code>f32</code>.</p>
 <pre><code class="language-niv">let a: u8 = 250
 print(a)
 print(u8(200) + 50)
@@ -138,20 +138,20 @@ print(bada)
 250
 500000000000
 </code></pre>
-<p>Size se bahar gaye to Niv chupke se galat jawab nahi deta, <strong>program ruk jata hai</strong>:</p>
+<p>If you go outside the size, Niv does not quietly give a wrong answer, the <strong>program stops</strong>:</p>
 <pre><code class="language-niv">let a: u8 = 250
 a += 10
 print(a)
 </code></pre>
 <pre><code class="language-error">a number got too big or too small for its size
 </code></pre>
-<h2>Zero se bhaag</h2>
+<h2>Divide by zero</h2>
 <pre><code class="language-niv">let n = 0
 print(100 / n)
 </code></pre>
 <pre><code class="language-error">divided by zero
 </code></pre>
-<h2>Text ke andar number</h2>
+<h2>Numbers inside text</h2>
 <pre><code class="language-niv">let price = 12.5
 let qty = 4
 print(&quot;Total: {price * 4.0}&quot;)
@@ -162,24 +162,24 @@ print(&quot;{qty:05}&quot;)
 pi = 3.14
 00004
 </code></pre>
-<p><code>{ }</code> ke andar kuch bhi hisaab likh sakte ho. <code>:.2</code> ka matlab point ke baad 2 digit, <code>:05</code> ka matlab 5 jagah, aage zero.</p>
-<h2>Dhyan do</h2>
+<p>Inside <code>{ }</code> you can write any calculation. <code>:.2</code> means 2 digits after the point, <code>:05</code> means 5 places, with zeros in front.</p>
+<h2>Note</h2>
 <ul>
 <li><code>7 / 2</code> = 3, <code>7.0 / 2</code> = 3.5.</li>
-<li>Text aur number seedha nahi jodte: <code>"umar " + 5</code> error hai. <code>text(5)</code> use karo.</li>
+<li>Text and numbers are not joined directly: <code>"umar " + 5</code> is an error. Use <code>text(5)</code>.</li>
 </ul>
 <pre><code class="language-niv">print(&quot;umar &quot; + text(5))
 </code></pre>
 <pre><code class="language-text">umar 5
 </code></pre>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li><code>17 / 5</code> aur <code>17 % 5</code> print karo. Dono kya batate hain?</li>
-<li>Ek rectangle 6 lamba, 4 chauda. Uska area aur parimeter (charon taraf ki lambai) print karo.</li>
-<li>Celsius <code>c = 37.0</code> ko Fahrenheit mein badlo: <code>c * 9 / 5 + 32</code>.</li>
-<li><code>x = 7.8</code> ka <code>floor</code>, <code>ceil</code> aur <code>round(x, 0)</code> print karo.</li>
+<li>Print <code>17 / 5</code> and <code>17 % 5</code>. What do the two tell you?</li>
+<li>A rectangle is 6 long and 4 wide. Print its area and its perimeter (the length around all four sides).</li>
+<li>Change Celsius <code>c = 37.0</code> to Fahrenheit: <code>c * 9 / 5 + 32</code>.</li>
+<li>Print <code>floor</code>, <code>ceil</code> and <code>round(x, 0)</code> of <code>x = 7.8</code>.</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">print(17 / 5)
 print(17 % 5)
@@ -187,7 +187,7 @@ print(17 % 5)
 <pre><code class="language-text">3
 2
 </code></pre>
-<p>17 mein 5 teen baar aata hai (<code>/</code>), aur 2 bachta hai (<code>%</code>).</p>
+<p>5 goes into 17 three times (<code>/</code>), and 2 is left over (<code>%</code>).</p>
 <p><strong>2.</strong></p>
 <pre><code class="language-niv">let lamba = 6
 let chauda = 4
@@ -209,7 +209,7 @@ print(f)
 print(floor(x), ceil(x), round(x, 0))
 </code></pre>
 <pre><code class="language-text">7 8 8.0
-</code></pre><div class="pager"><span><a href="02_let.html">&larr; Chapter 2 - Variable: `let`</a></span><a href="index.html">Contents</a><span><a href="04_text.html">Chapter 4 - Text (String) aur Char &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="02_let.html">&larr; Chapter 2 - Variables: `let`</a></span><a href="index.html">Contents</a><span><a href="04_text.html">Chapter 4 - Text (String) and Char &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

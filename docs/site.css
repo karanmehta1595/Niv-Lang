@@ -37,7 +37,7 @@ footer.site a{color:var(--dim)}
 textarea.code{width:100%;min-height:260px;background:#000;color:#f2f2f3;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 select,input[type=text]{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
-.tag{display:inline-block;background:rgba(255,145,0,.15);color:var(--acc);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
 @media(prefers-color-scheme:light){:root{--bg:#fff;--card:#f5f5f7;--line:#d8d8dd;--text:#111113;--dim:#5c5c63}
 pre,textarea.code{background:#f5f5f7;color:#111113}:not(pre)>code{background:#ececf0}header.top{background:rgba(255,255,255,.92)}th{background:#f0f0f3}}
 .logo{height:30px;width:auto;vertical-align:middle;margin-right:8px}
+.tag{display:inline-block;background:rgba(255,145,0,.15);color:var(--acc);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}

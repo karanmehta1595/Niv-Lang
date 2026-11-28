@@ -1,12 +1,12 @@
-# Chapter 17 - Threads: kai kaam ek saath
+# Chapter 17 - Threads: many jobs at the same time
 
-Ek bawarchi ek saath sabzi bhi kaatta hai aur dal bhi chadhata hai? Nahi, par agar **do bawarchi** ho to ek sabzi kaate aur doosra dal banaye, kaam aadha waqt leta hai.
+Can one cook chop the vegetables and put the dal on at the same time? No, but if there are **two cooks**, one chops the vegetables and the other makes the dal, and the work takes half the time.
 
-Computer mein ye **thread** (ya "job") se hota hai. Tum ek function ko alag job mein shuru kar dete ho, aur baaki program aage badhta rehta hai.
+In a computer this is done with a **thread** (or a "job"). You start a function in a separate job, and the rest of the program keeps moving on.
 
-Shuru mein likho: `import { threads }`. (Neeche kuch examples mein `time` bhi lagta hai.)
+At the start write: `import { threads }`. (Some examples below also need `time`.)
 
-## `spawn`: ek function ko alag job mein chalao
+## `spawn`: run a function in a separate job
 
 ```niv
 import { threads, time }
@@ -26,13 +26,13 @@ dono job chal rahe hain...
 ok(36) ok(49)
 ```
 
-- `threads.spawn(function, inputs...)`: function ka **naam** do (bina `()` ke), phir uske inputs. Wapas ek **Task** milta hai (jaise kisi ko kaam diya aur parchi mili).
-- `a.wait()`: "ruko jab tak ye job khatam na ho." Jawab `ok(..)` mein aata hai, kyunki job gir bhi sakta hai.
-- Dono job ek saath chale, isliye kul waqt lagbhag 0.2 second, 0.4 nahi.
+- `threads.spawn(function, inputs...)`: give the **name** of the function (without `()`), then its inputs. You get back a **Task** (like giving someone a job and getting a slip).
+- `a.wait()`: "wait until this job is finished." The answer comes in `ok(..)`, because a job can crash too.
+- Both jobs ran at the same time, so the total time was about 0.2 seconds, not 0.4.
 
-## Job girne par
+## When a job crashes
 
-Agar job ke andar galti ho jaye (jaise zero se bhaag), poora program nahi girta. `wait()` ek `fail(..)` deta hai.
+If a mistake happens inside a job (like dividing by zero), the whole program does not crash. `wait()` gives a `fail(..)`.
 
 ```niv
 import { threads }
@@ -51,7 +51,7 @@ fail("the task crashed: a whole number was divided by zero - check the number be
 ok(2)
 ```
 
-## `parallel`: list ke har item par ek saath
+## `parallel`: on every item of a list, at the same time
 
 ```niv
 import { threads }
@@ -66,9 +66,9 @@ print(threads.parallel(["a", "b", "c"], shout))
 ["a!", "b!", "c!"]
 ```
 
-`threads.parallel(list, function)`: function ko list ke har item par chalata hai, sab ek saath, aur jawab ki nayi list deta hai (usi order mein).
+`threads.parallel(list, function)`: runs the function on every item of the list, all at the same time, and gives a new list of the answers (in the same order).
 
-Kitne CPU hain: `threads.cpus()` (ek number deta hai).
+How many CPUs there are: `threads.cpus()` (gives a number).
 
 ```niv
 import { threads }
@@ -78,9 +78,9 @@ print(threads.cpus() > 0)
 true
 ```
 
-## `Shared`: ek value jo sab jobs use karein
+## `Shared`: one value that all jobs can use
 
-Agar kai jobs ek hi counter badhayein to gadbad ho sakti hai (do log ek hi saath ek hi page par likhein). `Shared` iske liye hai: ye ek safe dibba hai.
+If many jobs raise the same counter, things can go wrong (like two people writing on the same page at the same time). `Shared` is for this: it is a safe box.
 
 ```niv
 import { threads }
@@ -103,11 +103,11 @@ print(hits.get())
 30
 ```
 
-Teen jobs ne 10-10 baar `add(1)` kiya, to 30. `hits.get()` se value padhte hain.
+Three jobs did `add(1)` 10 times each, so 30. You read the value with `hits.get()`.
 
-## `Chan`: jobs ke beech daakghar
+## `Chan`: a post office between jobs
 
-`Chan` ek letterbox hai. Ek job `send` karta hai, doosra `receive` karta hai.
+A `Chan` is a letterbox. One job does `send`, another does `receive`.
 
 ```niv
 import { threads }
@@ -137,14 +137,14 @@ print(total.get())
 5050
 ```
 
-- `threads.channel()` ke saath kind likhna zaroori hai: `let box: Chan of Int = ...`.
-- Do `adder` jobs letterbox se number nikaal kar `total` mein jodte hain.
-- `box.receive()` agle number ka intezar karta hai. `box.close()` ke baad jab dibba khaali ho jaye to `none` milta hai, aur job `break` karke ruk jata hai.
-- 1 se 100 ka jod 5050 hota hai.
+- With `threads.channel()` you must write the kind: `let box: Chan of Int = ...`.
+- Two `adder` jobs take numbers out of the letterbox and add them to `total`.
+- `box.receive()` waits for the next number. After `box.close()`, when the box is empty you get `none`, and the job does `break` and stops.
+- The sum of 1 to 100 is 5050.
 
-## `detach`: ye thread nahi hai!
+## `detach`: this is not a thread!
 
-Naam se dhokha mat khana. `detach` thread nahi chalata. Ye **package** ka shabd hai: ye batata hai "is file ko package se alag kar do" (chapter 12 yaad karo). Ye sirf `src/main.niv` mein likhte hain.
+Do not be fooled by the name. `detach` does not run a thread. It is a word for **packages**: it says "keep this file apart from the package" (remember chapter 12). You write it only in `src/main.niv`.
 
 ```package
 --- pack.kind
@@ -165,24 +165,24 @@ yahan kuch bhi likha ho, galti bhi, koi dikkat nahi
 8
 ```
 
-`notes.niv` `src` mein padi rehti hai (tumhare notes ki tarah), par `detach` ki wajah se Niv usse chalata hi nahi, to uski galtiyan bhi nahi aatin.
+`notes.niv` stays lying in `src` (like your own notes), but because of `detach` Niv does not run it at all, so its mistakes do not show up either.
 
-## Dhyan do
+## Note
 
-- `threads.spawn` mein function ka naam likho, bina `()` ke: `spawn(slow_square, 6)`.
-- `wait()` hamesha `Result` deta hai (`ok(..)` ya `fail(..)`).
-- `Shared` aur `Chan` ke saath kind likhna padta hai jab function ke input mein likho: `h: Shared of Int`, `box: Chan of Int`.
-- Abhi bade threaded programs mein memory saaf karne wala hissa (GC) poori tarah theek nahi hai. Chhote kaam ke liye theek hai, par bade programs mein dhyan se test karna.
-- `detach` sirf package ke liye hai (thread se uska koi rishta nahi).
+- In `threads.spawn` write the name of the function, without `()`: `spawn(slow_square, 6)`.
+- `wait()` always gives a `Result` (`ok(..)` or `fail(..)`).
+- With `Shared` and `Chan` you must write the kind when you put them in a function's input: `h: Shared of Int`, `box: Chan of Int`.
+- Right now the part that cleans up memory (GC) is not fully fixed in big threaded programs. It is fine for small jobs, but test carefully in big programs.
+- `detach` is only for packages (it has nothing to do with threads).
 
-## Abhyas
+## Exercises
 
-1. `cube(n: Int)` function likho jo `n * n * n` de. Usse `threads.spawn` se `3` par chalao aur `wait()` print karo.
-2. `threads.parallel` se `[1, 2, 3, 4]` ke har number ko double karo (`fn double(n: Int) -> Int`).
-3. `Shared of Int` banao. 4 jobs har ek 5 baar `add(1)` karein. Aakhir mein total print karo (sochkar bolo kitna aana chahiye).
-4. Sach ya jhooth: "`detach { notes }` ek nayi thread shuru karta hai." Kyun?
+1. Write a function `cube(n: Int)` that gives `n * n * n`. Run it on `3` with `threads.spawn` and print `wait()`.
+2. With `threads.parallel` double every number of `[1, 2, 3, 4]` (`fn double(n: Int) -> Int`).
+3. Make a `Shared of Int`. Let 4 jobs each do `add(1)` 5 times. Print the total at the end (say by thinking what it should be).
+4. True or false: "`detach { notes }` starts a new thread." Why?
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -238,4 +238,4 @@ print(hits.get())
 20
 ```
 
-**4.** Jhooth. `detach` package ka shabd hai: wo file ko package se bahar rakhta hai, koi thread shuru nahi karta. Thread ke liye `threads.spawn` hai.
+**4.** False. `detach` is a word for packages: it keeps the file outside the package, and does not start any thread. For threads there is `threads.spawn`.

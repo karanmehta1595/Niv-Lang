@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 4 - Text (String) aur Char | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 4 - Text (String) aur Char. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 4 - Text (String) and Char | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 4 - Text (String) and Char. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/04_text.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 4 - Text (String) aur Char | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 4 - Text (String) aur Char. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 4 - Text (String) and Char | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 4 - Text (String) and Char. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/04_text.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 4 - Text (String) aur Char</h1>
-<p>Text ko Niv mein <strong>String</strong> kehte hain. Double quotes <code>" "</code> ke andar likhte hain.</p>
+<h1>Chapter 4 - Text (String) and Char</h1>
+<p>Niv calls text a <strong>String</strong>. You write it inside double quotes <code>" "</code>.</p>
 <pre><code class="language-niv">let naam = &quot;Asha&quot;
 print(&quot;Namaste {naam}!&quot;)
 print(&quot;2 + 3 = {2 + 3}&quot;)
@@ -28,8 +28,8 @@ print(&quot;2 + 3 = {2 + 3}&quot;)
 <pre><code class="language-text">Namaste Asha!
 2 + 3 = 5
 </code></pre>
-<p><code>{ }</code> ke andar variable ya hisaab likho, Niv uski value text mein daal deta hai. Asli <code>{</code> ya <code>}</code> chahiye to <code>\{</code> aur <code>\}</code> likho.</p>
-<h2>Text jodna</h2>
+<p>Inside <code>{ }</code> write a variable or a calculation, and Niv puts its value into the text. If you want a real <code>{</code> or <code>}</code>, write <code>\{</code> and <code>\}</code>.</p>
+<h2>Joining text</h2>
 <pre><code class="language-niv">let pehla = &quot;Ram&quot;
 let doosra = &quot;Lal&quot;
 print(pehla + &quot; &quot; + doosra)
@@ -38,7 +38,7 @@ print(&quot;ab&quot; + &quot;cd&quot;)
 <pre><code class="language-text">Ram Lal
 abcd
 </code></pre>
-<h2>Lambai aur badalna</h2>
+<h2>Length and changing</h2>
 <pre><code class="language-niv">let s = &quot;Hello&quot;
 print(len(s))
 print(s.upper())
@@ -54,8 +54,8 @@ olleH
 HelloHello
 gap
 </code></pre>
-<p><code>len(s)</code> text ki lambai batata hai. Baaki "dot" wale kaam (<code>s.upper()</code>) text ko badal kar <strong>nayi</strong> text dete hain; <code>s</code> khud nahi badalta.</p>
-<h2>Dhoondhna, badalna, todna</h2>
+<p><code>len(s)</code> gives the length of the text. The other "dot" functions (<code>s.upper()</code>) change the text and give you a <strong>new</strong> text; <code>s</code> itself does not change.</p>
+<h2>Finding, replacing, splitting</h2>
 <pre><code class="language-niv">let line = &quot;aam, kela, santra&quot;
 print(line.contains(&quot;kela&quot;))
 print(line.starts_with(&quot;aam&quot;))
@@ -74,14 +74,14 @@ aam, seb, santra
 nam
 </code></pre>
 <ul>
-<li><code>contains</code> - kya andar ye hai? (<code>true</code>/<code>false</code>)</li>
-<li><code>replace(purana, naya)</code> - badal do.</li>
-<li><code>split(alag-karne-wala)</code> - todkar <strong>list</strong> banata hai (list chapter 8 mein).</li>
-<li><code>words()</code> - space se tod kar list.</li>
-<li><code>slice(s, a, b)</code> - <code>a</code> se <code>b</code> se <em>pehle</em> tak ka tukda (0 se ginti).</li>
+<li><code>contains</code> - is this inside? (<code>true</code>/<code>false</code>)</li>
+<li><code>replace(old, new)</code> - swap it.</li>
+<li><code>split(separator)</code> - breaks the text into a <strong>list</strong> (lists come in chapter 8).</li>
+<li><code>words()</code> - breaks at spaces into a list.</li>
+<li><code>slice(s, a, b)</code> - the piece from <code>a</code> up to <em>before</em> <code>b</code> (counting starts at 0).</li>
 </ul>
-<h2>Text mein badlav: pop, push, clear (List jaise)</h2>
-<p>Jo shabd List par hain wahi Text par bhi chalte hain. Ye text ko <strong>wahin</strong> badalte hain jahan wo rakha hai, isliye pehle <code>let</code> se naam do.</p>
+<h2>Changing text in place: pop, push, clear (like a List)</h2>
+<p>The words that work on a List also work on Text. These change the text <strong>right where it is kept</strong>, so give it a name with <code>let</code> first.</p>
 <pre><code class="language-niv">let digit = &quot;123&quot;
 digit.push(&quot;4&quot;)
 print(digit)
@@ -100,13 +100,13 @@ some(&quot;4&quot;) 123
 none true
 </code></pre>
 <ul>
-<li><code>pop()</code> aakhri <strong>akshar</strong> hatata hai aur "shayad" (<code>some(..)</code>) mein wapas deta hai; khaali text par <code>none</code>. Calculator ka backspace bas <code>digit.pop()</code> hai.</li>
-<li><code>push(x)</code> aakhir mein jodta hai (<code>digit += x</code> jaisa). <code>clear()</code> khaali kar deta hai.</li>
-<li><code>insert(i, x)</code> index <code>i</code> par <code>x</code> daalta hai, <code>remove(i)</code> wahan ka akshar hatakar wapas deta hai.</li>
-<li>Akshar wahi jo dikhta hai: Hindi <code>"नमस्ते"</code> mein 3 akshar hain, to <code>pop()</code> pura <code>स्ते</code> hatata hai, matra adha nahi.</li>
-<li>Bina naam wale text par (<code>"abc".pop()</code>) error aata hai, kyunki badla hua text rakhne ki jagah nahi.</li>
+<li><code>pop()</code> removes the last <strong>character</strong> and gives it back inside a "maybe" (<code>some(..)</code>); on empty text it gives <code>none</code>. A calculator's backspace is just <code>digit.pop()</code>.</li>
+<li><code>push(x)</code> adds at the end (like <code>digit += x</code>). <code>clear()</code> empties it.</li>
+<li><code>insert(i, x)</code> puts <code>x</code> at position <code>i</code>, and <code>remove(i)</code> removes the character there and gives it back.</li>
+<li>A character is what you see: in the Hindi <code>"नमस्ते"</code> there are 3 characters, so <code>pop()</code> removes the whole <code>स्ते</code>, not half a vowel sign.</li>
+<li>On text without a name (<code>"abc".pop()</code>) you get an error, because there is no place to keep the changed text.</li>
 </ul>
-<h2>Text ko number mein badalna</h2>
+<h2>Turning text into a number</h2>
 <pre><code class="language-niv">let a = &quot;12&quot;.parse_int().otherwise(0)
 let b = &quot;abc&quot;.parse_int().otherwise(0)
 print(a + 1, b)
@@ -116,8 +116,8 @@ print(c * 2.0)
 <pre><code class="language-text">13 0
 7.0
 </code></pre>
-<p><code>parse_int</code> text ko Int banane ki koshish karta hai. Text number na ho to galti ho sakti hai, isliye jawab "shayad" hota hai; <code>.otherwise(0)</code> kehta hai "agar na bane to 0 le lo". (Chapter 10 mein poora samjhenge.)</p>
-<h2>Text sajana</h2>
+<p><code>parse_int</code> tries to turn text into an Int. If the text is not a number it can fail, so the answer is a "maybe"; <code>.otherwise(0)</code> says "if it does not work, take 0". (We will understand this fully in chapter 10.)</p>
+<h2>Making text look nice</h2>
 <pre><code class="language-niv">print(&quot;{3.14159:.2}&quot;)
 print(&quot;{7:05}&quot;)
 print(&quot;{255:x}&quot;)
@@ -133,13 +133,13 @@ ff
 1,234,567
 </code></pre>
 <ul>
-<li><code>:.2</code> point ke baad 2 digit. <code>:05</code> zero se bharke 5 jagah.</li>
-<li><code>:x</code> hex, <code>:b</code> binary.</li>
-<li><code>center(text, chaudai, bharne-ka-akshar)</code> beech mein rakhta hai.</li>
-<li><code>commas(n)</code> bade number mein comma lagata hai.</li>
+<li><code>:.2</code> means 2 digits after the point. <code>:05</code> fills 5 places with zeros.</li>
+<li><code>:x</code> is hex, <code>:b</code> is binary.</li>
+<li><code>center(text, width, filler)</code> puts the text in the middle.</li>
+<li><code>commas(n)</code> puts commas in a big number.</li>
 </ul>
-<h2>Char - ek akshar</h2>
-<p>Text mein bahut akshar hote hain. <strong>Char</strong> sirf ek akshar hai, aur single quotes <code>' '</code> mein likhte hain: <code>'A'</code>. Dhyan rakho: <code>'A'</code> Char hai, <code>"A"</code> String hai. Dono alag hain.</p>
+<h2>Char - one character</h2>
+<p>Text has many characters. A <strong>Char</strong> is just one character, written in single quotes <code>' '</code>: <code>'A'</code>. Remember: <code>'A'</code> is a Char, <code>"A"</code> is a String. They are different.</p>
 <pre><code class="language-niv">let c = 'A'
 print(c, c.is_letter(), c.is_digit())
 print(int(c))
@@ -151,8 +151,8 @@ print('7'.is_digit())
 B
 true
 </code></pre>
-<p><code>int('A')</code> akshar ka code deta hai (65), aur <code>from_code(66)</code> code se akshar.</p>
-<h2>Text ke har akshar par ghumna</h2>
+<p><code>int('A')</code> gives the code of the character (65), and <code>from_code(66)</code> gives the character from a code.</p>
+<h2>Going through every character of a text</h2>
 <pre><code class="language-niv">for ch in &quot;hey&quot; {
     print(ch)
 }
@@ -161,8 +161,8 @@ true
 e
 y
 </code></pre>
-<h2>Hindi aur emoji</h2>
-<p>Hindi, aur kisi bhi bhasha ke akshar chalte hain. <code>len</code> chhote-chhote hisse ginta hai (matra bhi alag), <code>letters</code> asli dikhne wale akshar ginta hai.</p>
+<h2>Hindi and emoji</h2>
+<p>Hindi, and characters of any language, work. <code>len</code> counts the small pieces (vowel signs too), <code>letters</code> counts the characters as they look.</p>
 <pre><code class="language-niv">let h = &quot;नमस्ते&quot;
 print(h)
 print(len(h), letters(h))
@@ -170,20 +170,20 @@ print(len(h), letters(h))
 <pre><code class="language-text">नमस्ते
 6 3
 </code></pre>
-<h2>Dhyan do</h2>
+<h2>Note</h2>
 <ul>
-<li><code>"Asha" + 5</code> galat hai; <code>"Asha" + text(5)</code> sahi.</li>
-<li><code>"A"</code> aur <code>'A'</code> alag hain.</li>
-<li><code>"abc"[0]</code> jaise text mein index abhi nahi chalta. Akshar chahiye to <code>for ch in ...</code> ya <code>slice</code> use karo.</li>
+<li><code>"Asha" + 5</code> is wrong; <code>"Asha" + text(5)</code> is right.</li>
+<li><code>"A"</code> and <code>'A'</code> are different.</li>
+<li>An index like <code>"abc"[0]</code> does not work on text yet. If you need a character, use <code>for ch in ...</code> or <code>slice</code>.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li>Apna naam text mein rakho aur <code>"Namaste {naam}, tumhare naam mein {len(naam)} akshar hain"</code> print karo.</li>
-<li><code>"mere dost ka naam Ravi hai"</code> mein <code>Ravi</code> ko <code>Sita</code> se badlo.</li>
-<li><code>"a-b-c-d"</code> ko <code>-</code> par todkar print karo.</li>
-<li><code>"Hello World"</code> mein kitne akshar hain, aur sab UPPER karke print karo.</li>
+<li>Keep your name in a text and print <code>"Namaste {naam}, tumhare naam mein {len(naam)} akshar hain"</code>.</li>
+<li>In <code>"mere dost ka naam Ravi hai"</code> replace <code>Ravi</code> with <code>Sita</code>.</li>
+<li>Split <code>"a-b-c-d"</code> at <code>-</code> and print it.</li>
+<li>How many characters are in <code>"Hello World"</code>? Print it in UPPER case too.</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">let naam = &quot;Karan&quot;
 print(&quot;Namaste {naam}, tumhare naam mein {len(naam)} akshar hain&quot;)
@@ -208,7 +208,7 @@ print(s.upper())
 </code></pre>
 <pre><code class="language-text">11
 HELLO WORLD
-</code></pre><div class="pager"><span><a href="03_numbers.html">&larr; Chapter 3 - Numbers</a></span><a href="index.html">Contents</a><span><a href="05_if.html">Chapter 5 - Faisle: `if`, `elif`, `else`, `match` &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="03_numbers.html">&larr; Chapter 3 - Numbers</a></span><a href="index.html">Contents</a><span><a href="05_if.html">Chapter 5 - Decisions: `if`, `elif`, `else`, `match` &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

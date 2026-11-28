@@ -3,39 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 12 - Package: kai files ka program | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 12 - Package: kai files ka program. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 12 - Packages: a program made of many files | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 12 - Packages: a program made of many files. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/12_package.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 12 - Package: kai files ka program | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 12 - Package: kai files ka program. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 12 - Packages: a program made of many files | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 12 - Packages: a program made of many files. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/12_package.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 12 - Package: kai files ka program</h1>
-<p>Chhote program ek file mein ho jate hain. Bada program ek file mein likhna aisa hai jaise poori kitaab ek hi page par. Isliye hum program ko kai files mein baant dete hain. Aise folder ko <strong>package</strong> kehte hain.</p>
-<h2>Package ka naksha</h2>
+<h1>Chapter 12 - Packages: a program made of many files</h1>
+<p>A small program fits in one file. Writing a big program in one file is like putting a whole book on a single page. So we split the program into many files. Such a folder is called a <strong>package</strong>.</p>
+<h2>The map of a package</h2>
 <pre><code>dukaan/
-    pack.kind          &lt;- package ka parichay (naam, version)
+    pack.kind          &lt;- introduction of the package (name, version)
     src/
-        main.niv       &lt;- program yahan se shuru hota hai
-        greetings.niv  &lt;- baaki files (sirf function, struct, enum, const)
+        main.niv       &lt;- the program starts here
+        greetings.niv  &lt;- the other files (only functions, structs, enums, consts)
         bill.niv
 </code></pre>
 <ul>
-<li><code>pack.kind</code> mein simple lines: <code>name = "dukaan"</code> waghera.</li>
-<li><code>src/main.niv</code> <strong>mukhya file</strong> hai. Package chalane par sirf iski "khuli" lines (function ke bahar wali) chalti hain.</li>
-<li>Baaki files mein sirf cheezein banti hain: <code>fn</code>, <code>struct</code>, <code>enum</code>, <code>const</code>, <code>test</code>. Unme <code>print(...)</code> jaisi khuli line <strong>nahi</strong> likhte.</li>
+<li><code>pack.kind</code> has simple lines: <code>name = "dukaan"</code> and so on.</li>
+<li><code>src/main.niv</code> is the <strong>main file</strong>. When the package runs, only its "open" lines (the ones outside functions) run.</li>
+<li>The other files only make things: <code>fn</code>, <code>struct</code>, <code>enum</code>, <code>const</code>, <code>test</code>. You do <strong>not</strong> write open lines like <code>print(...)</code> in them.</li>
 </ul>
-<h2>Pehla package</h2>
-<p>Neeche ek poora package hai. Har <code>--- naam</code> ke baad us file ka code hai.</p>
+<h2>The first package</h2>
+<p>Below is a whole package. After every <code>--- name</code> comes the code of that file.</p>
 <pre><code class="language-package">--- pack.kind
 name = &quot;dukaan&quot;
 version = &quot;1.0.0&quot;
@@ -59,17 +59,17 @@ fn bill(qty: Int, price: Int) -&gt; Int {
 <pre><code class="language-text">Swagat hai, kela ke grahak!
 bill: 63
 </code></pre>
-<p>Dekho: <code>main.niv</code> mein <code>greeting</code> aur <code>bill</code> ko <strong>bina import</strong> ke bulaya. Package ke <code>src/</code> ke saare function ek-doosre ko seedha dikhte hain.</p>
-<p>Package folder ke andar jakar chalate hain:</p>
+<p>Look: in <code>main.niv</code> we called <code>greeting</code> and <code>bill</code> <strong>without any import</strong>. All the functions in a package's <code>src/</code> can see each other directly.</p>
+<p>Go inside the package folder and run it:</p>
 <pre><code class="language-sh">cd dukaan
 niv run
 </code></pre>
-<h2>Naya package banana</h2>
+<h2>Making a new package</h2>
 <pre><code class="language-sh">niv new dukaan
 </code></pre>
-<p>Ye <code>dukaan</code> folder, <code>pack.kind</code> aur ek chhoti <code>src/main.niv</code> bana deta hai jisme "Hello" likha hota hai. Chalane ke liye <code>niv run dukaan</code>.</p>
-<h2>File ke naam se bulana</h2>
-<p>Function ko <code>file.function()</code> likh kar bhi bula sakte ho. Isse saaf dikhta hai ki function kis file ka hai.</p>
+<p>This makes the <code>dukaan</code> folder, <code>pack.kind</code> and a small <code>src/main.niv</code> that prints "Hello". To run it use <code>niv run dukaan</code>.</p>
+<h2>Calling by the file name</h2>
+<p>You can also call a function as <code>file.function()</code>. This shows clearly which file the function is from.</p>
 <pre><code class="language-package">--- pack.kind
 name = &quot;jod&quot;
 version = &quot;1.0.0&quot;
@@ -85,8 +85,8 @@ fn square(x: Int) -&gt; Int {
 <pre><code class="language-text">49
 25
 </code></pre>
-<p><code>mera.square(7)</code> aur seedha <code>square(7)</code> dono chalte hain.</p>
-<h2>Galti: doosri file mein khuli line</h2>
+<p>Both <code>mera.square(7)</code> and plain <code>square(7)</code> work.</p>
+<h2>Mistake: an open line in another file</h2>
 <pre><code class="language-package">--- pack.kind
 name = &quot;galat&quot;
 version = &quot;1.0.0&quot;
@@ -98,26 +98,26 @@ print(&quot;main ke bahar likhi&quot;)
 </code></pre>
 <pre><code class="language-error">top-level code can only be written in the main file
 </code></pre>
-<p>Niv ne saaf bataya: khuli line sirf main file mein.</p>
-<h2>Ek file akeli chalana</h2>
-<p>Package ke andar bhi kisi ek file ko seedha chala sakte ho: <code>niv run src/bill.niv</code>. Tab sirf us file ki khuli lines chalti hain (khud ko try karne ke liye). Package chalana ho to folder ke andar <code>niv run</code>.</p>
-<h2>Folder ke andar folder</h2>
-<p><code>src/</code> ke andar aur folders bana sakte ho (jaise <code>src/tools/math.niv</code>). Niv sab files dhoondh leta hai.</p>
-<h2>Dhyan do</h2>
+<p>Niv said it clearly: open lines only in the main file.</p>
+<h2>Running one file on its own</h2>
+<p>Even inside a package you can run a single file directly: <code>niv run src/bill.niv</code>. Then only the open lines of that file run (for trying it out). To run the package, use <code>niv run</code> inside the folder.</p>
+<h2>Folders inside folders</h2>
+<p>Inside <code>src/</code> you can make more folders (like <code>src/tools/math.niv</code>). Niv finds all the files.</p>
+<h2>Note</h2>
 <ul>
-<li>Entry file ka naam <code>main.niv</code> hai.</li>
-<li>Khuli lines sirf <code>main.niv</code> mein.</li>
-<li><code>file.function()</code> likhne se pata chalta hai function kis file ka hai.</li>
-<li><code>pack.kind</code> mein <code>name</code>, <code>version</code>, <code>year</code> likhte hain.</li>
+<li>The name of the entry file is <code>main.niv</code>.</li>
+<li>Open lines only in <code>main.niv</code>.</li>
+<li>Writing <code>file.function()</code> shows which file a function is from.</li>
+<li>In <code>pack.kind</code> you write <code>name</code>, <code>version</code>, <code>year</code>.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li>Ek package <code>salaam</code> banao jisme <code>main.niv</code> aur <code>batein.niv</code> ho. <code>batein.niv</code> mein <code>fn namaste(naam: String) -&gt; String</code> ho, aur <code>main.niv</code> usse bulaye.</li>
-<li><code>batein.niv</code> mein ek <code>const SHEHER = "Indore"</code> aur ek function jo usse use kare banao. <code>main.niv</code> se bulao.</li>
-<li>Teen files: <code>main.niv</code>, <code>ganit.niv</code> (jod, guna function), <code>dikhao.niv</code> (sundar print wala function). <code>main.niv</code> dono ko mila kar <code>3 + 4</code> aur <code>3 * 4</code> dikhaye.</li>
-<li><code>niv new</code> aur <code>niv run</code> ka istemaal apne computer par khud karo: <code>niv new mera</code>, phir <code>niv run mera</code>. Kya likha aaya?</li>
+<li>Make a package <code>salaam</code> with <code>main.niv</code> and <code>batein.niv</code>. <code>batein.niv</code> has <code>fn namaste(naam: String) -&gt; String</code>, and <code>main.niv</code> calls it.</li>
+<li>In <code>batein.niv</code> make a <code>const SHEHER = "Indore"</code> and a function that uses it. Call it from <code>main.niv</code>.</li>
+<li>Three files: <code>main.niv</code>, <code>ganit.niv</code> (add and multiply functions), <code>dikhao.niv</code> (a function that prints nicely). <code>main.niv</code> should join both and show <code>3 + 4</code> and <code>3 * 4</code>.</li>
+<li>Use <code>niv new</code> and <code>niv run</code> on your own computer: <code>niv new mera</code>, then <code>niv run mera</code>. What was written?</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-package">--- pack.kind
 name = &quot;salaam&quot;
@@ -172,7 +172,7 @@ fn dikhao(naam: String, v: Int) {
 <pre><code class="language-text">== jod: 7 ==
 == guna: 12 ==
 </code></pre>
-<p><strong>4.</strong> Ye apne computer par karna hai. <code>niv new mera</code> ke baad <code>niv run mera</code> <code>Hello from mera!</code> likhta hai (hum ne isi tarah chalakar dekha).</p><div class="pager"><span><a href="11_files_input.html">&larr; Chapter 11 - Files aur keyboard se poochna</a></span><a href="index.html">Contents</a><span><a href="13_galtiyan.html">Chapter 13 - Galtiyan se dosti, aur test &rarr;</a></span></div>
+<p><strong>4.</strong> Do this on your own computer. After <code>niv new mera</code>, <code>niv run mera</code> writes <code>Hello from mera!</code> (we ran it this way and saw it).</p><div class="pager"><span><a href="11_files_input.html">&larr; Chapter 11 - Files and asking from the keyboard</a></span><a href="index.html">Contents</a><span><a href="13_galtiyan.html">Chapter 13 - Making friends with mistakes, and tests &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

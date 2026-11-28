@@ -1,30 +1,30 @@
-# Chapter 0 - Shuru karne se pehle
+# Chapter 0 - Before you start
 
-Namaste! Ye kitaab tumhe **Niv** sikhayegi. Niv ek programming language hai: tum computer ko seedhi-saadi bhasha mein bata sakte ho ki kya karna hai.
+Hello! This book will teach you **Niv**. Niv is a programming language: you tell the computer, in simple words, what to do.
 
-Kuch nahi aata? Koi baat nahi. Bas ek cheez chahiye: **practice**. Har chapter mein chhote example hain. Unhe khud likho, chalao, phir thoda badal ke dekho. Ye kitaab padhne se zyada *karne* ki hai.
+Know nothing yet? No problem. You only need one thing: **practice**. Every chapter has small examples. Type them yourself, run them, then change them a little. This book is more for *doing* than for reading.
 
-## Kitaab kaise chalti hai
+## How the book works
 
-Har chapter mein:
+Every chapter has:
 
-1. Chhota example (code) aur uska **output** (computer ne kya likha).
-2. "Dhyan do" - ek-do zaroori baatein.
-3. **Abhyas** (practice) - 3-4 sawal. Pehle khud karo, phir "Jawab" dekho.
+1. A small example (code) and its **output** (what the computer wrote).
+2. "Note" - one or two important points.
+3. **Exercises** - 3-4 questions. Try them yourself first, then look at the "Answer".
 
-Is kitaab ka har example asli Niv compiler (`nivc`) se chalaya gaya hai. Jo yahan likha hai, wahi output aata hai.
+Every example in this book was run with the real Niv compiler (`nivc`). What is written here is the output you will get.
 
-## Program kaise chalate hain
+## How to run a program
 
-Ek file banao, jiska naam `.niv` par khatam ho, jaise `hello.niv`. Usme code likho. Phir terminal mein:
+Make a file whose name ends in `.niv`, for example `hello.niv`. Write your code in it. Then in the terminal:
 
 ```sh
 niv run hello.niv
 ```
 
-`niv run` ka matlab: "file ko chalao". Niv file padhta hai, check karta hai, aur chala deta hai.
+`niv run` means "run the file". Niv reads the file, checks it, and runs it.
 
-Chhota-sa pehla program:
+A tiny first program:
 
 ```niv
 print("Namaste Niv!")
@@ -33,14 +33,14 @@ print("Namaste Niv!")
 Namaste Niv!
 ```
 
-Bas! Ek line ka program. `print` ka matlab hai "screen par likho".
+That's all! A one-line program. `print` means "write on the screen".
 
-## Galti ho jaye to?
+## What if I make a mistake?
 
-Darna mat. Galti har programmer karta hai. Niv bata deta hai ki galti kaunsi line mein hai aur kya ho sakta hai. Chapter 13 mein hum galtiyan jaan-boojh ke karenge, taaki unse dosti ho jaye.
+Don't be afraid. Every programmer makes mistakes. Niv tells you which line has the mistake and what it might be. In chapter 13 we will make mistakes on purpose, so that you become friends with them.
 
-## Ek zaroori baat: `{ }`
+## One important thing: `{ }`
 
-Niv mein "bunch of lines" ko `{ }` (curly brackets) ke andar likhte hain. Spaces (indent) se Niv ko farak nahi padta, par hum sundar dikhne ke liye har andar wali line ko thoda andar likhte hain. Aage dekhoge.
+In Niv, a "bunch of lines" is written inside `{ }` (curly brackets). Spaces (indentation) do not matter to Niv, but to look neat we write every line inside a bunch a little further in. You will see this later.
 
-Chalo, chapter 1 se shuru karte hain.
+Let's start with chapter 1.

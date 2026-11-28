@@ -1,13 +1,13 @@
-# Chapter 13 - Galtiyan se dosti, aur test
+# Chapter 13 - Making friends with mistakes, and tests
 
-Galti ko dushman mat samjho. Niv ki galti ka message tumhara dost hai: wo bata deta hai kya, kahan, aur aksar kya karna chahiye. Chalo kuch galtiyan jaan-boojh ke karte hain.
+Do not think of a mistake as an enemy. The mistake message of Niv is your friend: it tells you what, where, and often what to do. Let's make some mistakes on purpose.
 
-Do tarah ki galtiyan hoti hain:
+There are two kinds of mistakes:
 
-1. **Chalne se pehle** - Niv code padhkar hi bata deta hai ("error: ..."). Program chalta hi nahi.
-2. **Chalte waqt** - program chalte-chalte ruk jata hai ("The program stopped: ...").
+1. **Before running** - Niv reads the code and tells you ("error: ..."). The program does not run at all.
+2. **While running** - the program stops in the middle ("The program stopped: ...").
 
-## Error ko padhna
+## Reading an error
 
 ```niv
 let a = 5
@@ -18,11 +18,11 @@ print(b)
 --> main.niv:2
 ```
 
-Error mein teen cheezein dekho: **kya** galti hai (`'b' is not defined` - `b` naam kahin bana hi nahi), **kahan** (`main.niv:2` yaani file ki doosri line), aur neeche us line ki jhalak.
+In an error look at three things: **what** is wrong (`'b' is not defined` - the name `b` was never made), **where** (`main.niv:2`, the second line of the file), and below it a glimpse of that line.
 
-## Galtiyon ka album
+## An album of mistakes
 
-**1. `let` bhool gaye**
+**1. Forgot `let`**
 
 ```niv
 x = 5
@@ -33,7 +33,7 @@ print(x)
 let x = ...
 ```
 
-**2. Text aur number jodna**
+**2. Joining text and a number**
 
 ```niv
 print("umar " + 5)
@@ -43,9 +43,9 @@ cannot use '+' between String and Int
 use text(x)
 ```
 
-Dawa: `"umar " + text(5)`.
+Cure: `"umar " + text(5)`.
 
-**3. Condition Bool nahi**
+**3. The condition is not a Bool**
 
 ```niv
 if 5 {
@@ -56,7 +56,7 @@ if 5 {
 a condition must be true or false (Bool)
 ```
 
-**4. Function ko galat ginti ke input**
+**4. A function with the wrong number of inputs**
 
 ```niv
 fn f(a) -> a
@@ -66,7 +66,7 @@ print(f(1, 2))
 f needs 1 input(s) but gets 2
 ```
 
-**5. Function ka naam galat likha**
+**5. A function name spelled wrong**
 
 ```niv
 fn double(x) -> x * 2
@@ -76,9 +76,9 @@ print(duble(2))
 unknown function 'duble'
 ```
 
-Dawa: spelling theek karo: `double`.
+Cure: fix the spelling: `double`.
 
-**6. List mein do alag kind**
+**6. Two different kinds in a list**
 
 ```niv
 let a = [1, "x"]
@@ -88,9 +88,9 @@ print(a)
 a List holds one kind of value
 ```
 
-## Chalte waqt ruk jana
+## Stopping while running
 
-**7. List se bahar ka item**
+**7. An item outside the list**
 
 ```niv
 let l = [1, 2]
@@ -101,7 +101,7 @@ The program stopped
 l has 2 item(s), but you asked for item 5
 ```
 
-**8. Zero se bhaag**
+**8. Divide by zero**
 
 ```niv
 let n = 0
@@ -112,7 +112,7 @@ The program stopped
 divided by zero
 ```
 
-**9. Number ke size se bahar**
+**9. Outside the size of a number**
 
 ```niv
 let a: u8 = 250
@@ -124,7 +124,7 @@ The program stopped
 too big or too small for its size
 ```
 
-**10. Map mein wo chaabi jo hai hi nahi**
+**10. A key in a map that is not there**
 
 ```niv
 let m = {"a": 1}
@@ -135,11 +135,11 @@ The program stopped
 no key
 ```
 
-Ye sab "program ruk gaya" wali galtiyan bachne ke liye pehle check karo (`if`), ya aise kaam ke liye `Option`/`Result` wale tareeke (chapter 10) use karo, jaise `m.get("z")`.
+To avoid all these "program stopped" mistakes, check first (`if`), or use the `Option`/`Result` ways (chapter 10) for such jobs, like `m.get("z")`.
 
-## Warning: galti nahi, ishara
+## Warning: not a mistake, a hint
 
-Kabhi Niv program chalata hai par ek *warning* (chetavani) deta hai. Jaise koi variable bana kar kabhi padha hi nahi:
+Sometimes Niv runs the program but gives a *warning*. For example, you made a variable but never read it:
 
 ```niv
 let khali = 5
@@ -151,11 +151,11 @@ _khali
 the program still runs
 ```
 
-Agar jaan-boojh kar chhodna ho to naam `_` se shuru karo (`_khali`), warning nahi aayegi.
+If you leave it on purpose, start the name with `_` (`_khali`) and the warning will not come.
 
-## Test: apne code ki jaanch
+## Tests: checking your own code
 
-Kuch bade program banane par tum chahoge ki function sahi kaam kar raha hai ya nahi. Uske liye **test** likhte hain.
+When you make bigger programs you will want to know whether a function works right. For that you write **tests**.
 
 ```niv-test
 fn double(x) -> x * 2
@@ -180,12 +180,12 @@ test "text ko upar karna" {
 all 3 test(s) passed
 ```
 
-- `test "naam" { ... }` ek jaanch hai.
-- `assert shart` ka matlab "ye sach hona chahiye". Galat nikla to test fail.
-- `assert shart, "message"` mein fail hone par ye message dikhta hai.
-- Tests `niv test file.niv` se chalte hain. `niv run` mein ye chhod diye jate hain.
+- `test "name" { ... }` is one check.
+- `assert condition` means "this must be true". If it turns out false, the test fails.
+- In `assert condition, "message"` that message is shown when it fails.
+- Tests run with `niv test file.niv`. `niv run` skips them.
 
-Ek test jaan-boojh ke fail karke dekho:
+Make a test fail on purpose and look:
 
 ```niv-test
 fn double(x) -> x * 2
@@ -199,20 +199,20 @@ galat umeed
 FAIL
 ```
 
-## Dhyan do
+## Note
 
-- Error ka pehla hissa padho, wahi kaam ka hai.
-- "error" = chalne se pehle, "The program stopped" = chalte waqt.
-- Galti theek karke dobara chalao. Ek baar mein sab galtiyan nahi milti, ek-ek karke theek karo.
+- Read the first part of an error, that is the part that matters.
+- "error" = before running, "The program stopped" = while running.
+- Fix the mistake and run again. You do not find all mistakes at once, fix them one by one.
 
-## Abhyas
+## Exercises
 
-1. Bina `let` ke `naam = "Ravi"` likh kar error dekho. Phir theek karo.
-2. `print("total: " + 10)` ka error padho. Phir `text(10)` se theek karo.
-3. List `[1, 2, 3]` ka `[3]` print karo. Kaun sa message aaya? Phir `l[-1]` se aakhri cheez print karo.
-4. `fn teen(x) -> x * 3` ke liye do test likho (`teen(2) == 6`, `teen(0) == 0`) aur `niv test` se chalao.
+1. Write `naam = "Ravi"` without `let` and see the error. Then fix it.
+2. Read the error of `print("total: " + 10)`. Then fix it with `text(10)`.
+3. Print `[3]` of the list `[1, 2, 3]`. Which message came? Then print the last thing with `l[-1]`.
+4. Write two tests for `fn teen(x) -> x * 3` (`teen(2) == 6`, `teen(0) == 0`) and run them with `niv test`.
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -224,7 +224,7 @@ print(naam)
 'naam' is not made yet
 ```
 
-Theek:
+Fixed:
 
 ```niv
 let naam = "Ravi"
@@ -243,7 +243,7 @@ print("total: " + 10)
 cannot use '+' between String and Int
 ```
 
-Theek:
+Fixed:
 
 ```niv
 print("total: " + text(10))
@@ -262,7 +262,7 @@ print(l[3])
 l has 3 item(s), but you asked for item 3
 ```
 
-Ginti 0 se hoti hai, isliye 3 item ki list mein index 0, 1, 2 hi hain. Aakhri cheez:
+Counting starts at 0, so a list of 3 items has only index 0, 1, 2. The last thing:
 
 ```niv
 let l = [1, 2, 3]

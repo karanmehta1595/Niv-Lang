@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 5 - Faisle: `if`, `elif`, `else`, `match` | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 5 - Faisle: `if`, `elif`, `else`, `match`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 5 - Decisions: `if`, `elif`, `else`, `match` | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 5 - Decisions: `if`, `elif`, `else`, `match`. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/05_if.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 5 - Faisle: `if`, `elif`, `else`, `match` | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 5 - Faisle: `if`, `elif`, `else`, `match`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 5 - Decisions: `if`, `elif`, `else`, `match` | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 5 - Decisions: `if`, `elif`, `else`, `match`. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/05_if.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 5 - Faisle: <code>if</code>, <code>elif</code>, <code>else</code>, <code>match</code></h1>
-<p>Program ko faisla lena sikhana hai: "agar ye ho to wo karo, warna dusra karo."</p>
-<h2>Bool: <code>true</code> ya <code>false</code></h2>
-<p>Sawal ka jawab sirf haan ya na hota hai. Niv mein usse <strong>Bool</strong> kehte hain: <code>true</code> ya <code>false</code>.</p>
+<h1>Chapter 5 - Decisions: <code>if</code>, <code>elif</code>, <code>else</code>, <code>match</code></h1>
+<p>We want to teach the program to decide: "if this is true do that, otherwise do the other."</p>
+<h2>Bool: <code>true</code> or <code>false</code></h2>
+<p>The answer to a question is only yes or no. Niv calls it a <strong>Bool</strong>: <code>true</code> or <code>false</code>.</p>
 <pre><code class="language-niv">print(3 &gt; 2)
 print(3 == 4)
 print(3 != 4)
@@ -35,8 +35,8 @@ true
 true
 false
 </code></pre>
-<p><code>==</code> ka matlab "barabar hai?" (do barabar). <code>!=</code> matlab "barabar nahi hai". <code>=</code> akela naya value rakhne ke liye hai (chapter 2).</p>
-<h2><code>if</code> aur <code>else</code></h2>
+<p><code>==</code> means "is it equal?" (two equals signs). <code>!=</code> means "is not equal". A single <code>=</code> is for putting a value in a box (chapter 2).</p>
+<h2><code>if</code> and <code>else</code></h2>
 <pre><code class="language-niv">let age = 15
 if age &gt;= 18 {
     print(&quot;Vote de sakte ho&quot;)
@@ -46,8 +46,8 @@ if age &gt;= 18 {
 </code></pre>
 <pre><code class="language-text">Abhi thoda ruko
 </code></pre>
-<p>Condition <code>true</code> ho to pehla <code>{ }</code> chalta hai, warna <code>else</code> wala.</p>
-<h2><code>elif</code> - kai raaste</h2>
+<p>If the condition is <code>true</code>, the first <code>{ }</code> runs, otherwise the <code>else</code> one.</p>
+<h2><code>elif</code> - many paths</h2>
 <pre><code class="language-niv">let marks = 75
 if marks &gt;= 90 {
     print(&quot;A&quot;)
@@ -59,7 +59,7 @@ if marks &gt;= 90 {
 </code></pre>
 <pre><code class="language-text">B
 </code></pre>
-<p>Niv upar se neeche check karta hai. Jo pehle <code>true</code> mile, bas wahi chalta hai.</p>
+<p>Niv checks from top to bottom. The first one that is <code>true</code> is the only one that runs.</p>
 <h2><code>and</code>, <code>or</code>, <code>not</code></h2>
 <pre><code class="language-niv">let age = 20
 let student = true
@@ -80,27 +80,27 @@ Poora ticket
 Abhi jawan ho
 </code></pre>
 <ul>
-<li><code>and</code> - dono sach hone chahiye.</li>
-<li><code>or</code> - koi ek sach ho.</li>
-<li><code>not</code> - ulta.</li>
+<li><code>and</code> - both must be true.</li>
+<li><code>or</code> - at least one is true.</li>
+<li><code>not</code> - the opposite.</li>
 </ul>
-<h2><code>if</code> ek value bhi de sakta hai</h2>
+<h2><code>if</code> can give a value too</h2>
 <pre><code class="language-niv">let marks = 55
 let result = if marks &gt;= 33 { &quot;pass&quot; } else { &quot;fail&quot; }
 print(result)
 </code></pre>
 <pre><code class="language-text">pass
 </code></pre>
-<p>Aisa tab, jab dono taraf ek hi kind ki value ho. Aur <code>else</code> zaroori hai.</p>
-<h2>Condition Bool hi honi chahiye</h2>
+<p>This works when both sides give the same kind of value. And <code>else</code> is required.</p>
+<h2>The condition must be a Bool</h2>
 <pre><code class="language-niv">if 5 {
     print(&quot;x&quot;)
 }
 </code></pre>
 <pre><code class="language-error">a condition must be true or false (Bool)
 </code></pre>
-<h2><code>match</code> - kai options mein se chunna</h2>
-<p>Jab ek value ko kai cheezon se milana ho, <code>match</code> sundar hai.</p>
+<h2><code>match</code> - choosing from many options</h2>
+<p>When you want to compare one value with many things, <code>match</code> is neat.</p>
 <pre><code class="language-niv">let din = 3
 match din {
     1 { print(&quot;Somvar&quot;) }
@@ -111,8 +111,8 @@ match din {
 </code></pre>
 <pre><code class="language-text">Budhvar
 </code></pre>
-<p><code>err { }</code> ka matlab "baaki sab". Wo hamesha <strong>sabse aakhir</strong> mein likhte hain.</p>
-<p>Range (se tak) bhi chalti hai, aur <code>match</code> bhi value de sakta hai:</p>
+<p><code>err { }</code> means "everything else". It is always written <strong>last</strong>.</p>
+<p>Ranges (from-to) work too, and <code>match</code> can give a value:</p>
 <pre><code class="language-niv">let m = 85
 let grade = match m {
     90..100 { &quot;A&quot; }
@@ -123,7 +123,7 @@ print(grade)
 </code></pre>
 <pre><code class="language-text">B
 </code></pre>
-<p><code>90..100</code> mein dono sire (90 aur 100) shamil hain. <code>or</code> se kai values ek saath:</p>
+<p>In <code>90..100</code> both ends (90 and 100) are included. Many values together with <code>or</code>:</p>
 <pre><code class="language-niv">let n = 20
 match n {
     10 or 20 or 30 { print(&quot;gol number&quot;) }
@@ -132,7 +132,7 @@ match n {
 </code></pre>
 <pre><code class="language-text">gol number
 </code></pre>
-<p>Text par bhi <code>match</code>:</p>
+<p><code>match</code> on text too:</p>
 <pre><code class="language-niv">let phal = &quot;kela&quot;
 match phal {
     &quot;aam&quot; { print(&quot;meetha&quot;) }
@@ -142,19 +142,19 @@ match phal {
 </code></pre>
 <pre><code class="language-text">peela
 </code></pre>
-<h2>Dhyan do</h2>
+<h2>Note</h2>
 <ul>
-<li><code>==</code> se compare karo, <code>=</code> se rakho. Condition mein hamesha <code>if x == 3</code> likho.</li>
-<li>Har <code>if</code>, <code>else</code> ka kaam <code>{ }</code> mein likhte hain.</li>
+<li>Compare with <code>==</code>, put a value with <code>=</code>. In a condition always write <code>if x == 3</code>.</li>
+<li>The work of every <code>if</code> and <code>else</code> goes inside <code>{ }</code>.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li>Ek <code>number = 7</code>. Print karo ki wo <strong>even</strong> (jod) hai ya <strong>odd</strong> (taak). (<code>%</code> yaad karo.)</li>
-<li><code>age</code> se bataiye: 0-12 "bachcha", 13-19 "kishore", 20 ya upar "bada". (<code>elif</code> se.)</li>
-<li><code>match</code> se: <code>signal = "red"</code> ho to "ruko", <code>"green"</code> ho to "chalo", baaki "dhyan se".</li>
-<li>Teen numbers <code>a = 4</code>, <code>b = 9</code>, <code>c = 6</code> mein se sabse bada <code>if</code> se dhoondho aur print karo.</li>
+<li>Take <code>number = 7</code>. Print whether it is <strong>even</strong> or <strong>odd</strong>. (Remember <code>%</code>.)</li>
+<li>From <code>age</code>, say: 0-12 "bachcha" (child), 13-19 "kishore" (teenager), 20 or more "bada" (adult). (Use <code>elif</code>.)</li>
+<li>With <code>match</code>: if <code>signal = "red"</code> print "ruko" (stop), if <code>"green"</code> print "chalo" (go), otherwise "dhyan se" (careful).</li>
+<li>Find the biggest of three numbers <code>a = 4</code>, <code>b = 9</code>, <code>c = 6</code> with <code>if</code> and print it.</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">let number = 7
 if number % 2 == 0 {
@@ -202,7 +202,7 @@ print(&quot;sabse bada&quot;, bada)
 </code></pre>
 <pre><code class="language-text">sabse bada 9
 </code></pre>
-<p>(Seedha <code>max(a, max(b, c))</code> bhi chalta hai!)</p><div class="pager"><span><a href="04_text.html">&larr; Chapter 4 - Text (String) aur Char</a></span><a href="index.html">Contents</a><span><a href="06_loops.html">Chapter 6 - Loops: kaam baar-baar karna &rarr;</a></span></div>
+<p>(You can also write <code>max(a, max(b, c))</code> directly!)</p><div class="pager"><span><a href="04_text.html">&larr; Chapter 4 - Text (String) and Char</a></span><a href="index.html">Contents</a><span><a href="06_loops.html">Chapter 6 - Loops: doing a job again and again &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 8 - List, Map aur Set | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 8 - List, Map aur Set. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 8 - List, Map and Set | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 8 - List, Map and Set. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/08_list_map.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 8 - List, Map aur Set | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 8 - List, Map aur Set. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 8 - List, Map and Set | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 8 - List, Map and Set. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/08_list_map.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 8 - List, Map aur Set</h1>
-<p>Ab tak ek dibbe mein ek cheez thi. <strong>List</strong> ek dibba hai jisme kai cheezein line se rakhi hoti hain.</p>
-<h2>List banana aur padhna</h2>
+<h1>Chapter 8 - List, Map and Set</h1>
+<p>Until now a box held one thing. A <strong>List</strong> is a box that holds many things in a row.</p>
+<h2>Making and reading a list</h2>
 <pre><code class="language-niv">let nums = [5, 3, 8, 1]
 print(nums)
 print(len(nums))
@@ -36,13 +36,13 @@ print(nums[1..3])
 [3, 8]
 </code></pre>
 <ul>
-<li><code>[ ]</code> mein comma se cheezein.</li>
-<li>Ginti <strong>0 se</strong> shuru hoti hai: <code>nums[0]</code> pehli cheez.</li>
-<li><code>nums[-1]</code> aakhri cheez, <code>nums[-2]</code> aakhri se pehle wali.</li>
-<li><code>nums[1..3]</code> = index 1 aur 2 (3 nahi aata), jaise range mein.</li>
+<li>Inside <code>[ ]</code>, things are separated by commas.</li>
+<li>Counting <strong>starts at 0</strong>: <code>nums[0]</code> is the first thing.</li>
+<li><code>nums[-1]</code> is the last thing, <code>nums[-2]</code> the one before the last.</li>
+<li><code>nums[1..3]</code> = index 1 and 2 (3 is not included), just like in a range.</li>
 </ul>
-<p>List ek hi kind ki cheezein rakhti hai (sab Int, ya sab String).</p>
-<h2>Jodna, nikalna</h2>
+<p>A list holds things of one kind (all Int, or all String).</p>
+<h2>Adding and taking out</h2>
 <pre><code class="language-niv">let nums = [5, 3, 8]
 nums.add(10)
 print(nums)
@@ -56,12 +56,12 @@ print(last, nums)
 some(10) [3, 8]
 </code></pre>
 <ul>
-<li><code>add(x)</code> aakhir mein jodta hai.</li>
-<li><code>remove(i)</code> index <code>i</code> wali cheez hatata hai.</li>
-<li><code>pop()</code> aakhri cheez nikal leta hai. Jawab <code>some(10)</code> jaisa aata hai ("shayad", kyunki list khaali ho to kuch nahi milta). Isko chapter 10 mein kholna seekhenge.</li>
+<li><code>add(x)</code> adds at the end.</li>
+<li><code>remove(i)</code> removes the thing at index <code>i</code>.</li>
+<li><code>pop()</code> takes out the last thing. The answer comes as <code>some(10)</code> (a "maybe", because if the list is empty there is nothing to get). We will learn to open it in chapter 10.</li>
 </ul>
-<h2>Khaali list</h2>
-<p><code>push(x)</code> bhi <code>add(x)</code> jaisa hi hai. Yahi shabd (<code>pop</code>, <code>push</code>, <code>insert</code>, <code>remove</code>, <code>clear</code>) Text par bhi chalte hain (chapter 4), aur Deque par bhi (<code>pop</code> = aakhri nikalo).</p>
+<h2>The same words on other kinds</h2>
+<p><code>push(x)</code> is the same as <code>add(x)</code>. The same words (<code>pop</code>, <code>push</code>, <code>insert</code>, <code>remove</code>, <code>clear</code>) also work on Text (chapter 4), and on a Deque too (<code>pop</code> = take the last).</p>
 <pre><code class="language-niv">let t = &quot;abc&quot;
 t.push(&quot;d&quot;)
 print(t.pop(), t)
@@ -79,7 +79,7 @@ some(3) 1
 true false
 true
 </code></pre>
-<p>Khaali list banate waqt batana padta hai ki usme kya aayega:</p>
+<p>When you make an empty list, you must say what will go in it:</p>
 <pre><code class="language-niv">let naam: List of String = []
 naam.add(&quot;Raj&quot;)
 naam.add(&quot;Asha&quot;)
@@ -89,7 +89,7 @@ print(naam.join(&quot; aur &quot;))
 <pre><code class="language-text">[&quot;Raj&quot;, &quot;Asha&quot;]
 Raj aur Asha
 </code></pre>
-<h2>Sab cheezon par kaam</h2>
+<h2>Work on all the things</h2>
 <pre><code class="language-niv">let nums = [4, 8, 1, 9]
 print(sum(nums))
 print(nums.min(), nums.max())
@@ -109,15 +109,15 @@ print(nums.index_of(9))
 true
 3
 </code></pre>
-<p><code>sorted</code> nayi list deta hai, purani waisi hi rehti hai. Purani ko hi badalna ho to <code>nums.sort()</code> (ye kuch wapas nahi deta).</p>
+<p><code>sorted</code> gives a new list, and the old one stays as it was. To change the old one itself use <code>nums.sort()</code> (it gives nothing back).</p>
 <pre><code class="language-niv">let nums = [3, 1, 2]
 nums.sort()
 print(nums)
 </code></pre>
 <pre><code class="language-text">[1, 2, 3]
 </code></pre>
-<h2><code>map</code>, <code>filter</code>, <code>fold</code> - chhote function ke saath</h2>
-<p>Chapter 7 ka <code>x =&gt; ...</code> yahan kaam aata hai.</p>
+<h2><code>map</code>, <code>filter</code>, <code>fold</code> - with a small function</h2>
+<p>The <code>x =&gt; ...</code> from chapter 7 is useful here.</p>
 <pre><code class="language-niv">let nums = [1, 2, 3, 4, 5]
 print(nums.map(x =&gt; x * 10))
 print(nums.filter(x =&gt; x % 2 == 1))
@@ -134,13 +134,13 @@ true
 some(4)
 </code></pre>
 <ul>
-<li><code>map(f)</code> - har cheez par <code>f</code>, nayi list.</li>
-<li><code>filter(f)</code> - sirf wahi jin par <code>f</code> <code>true</code> de.</li>
-<li><code>fold(shuru, (jama, x) =&gt; ...)</code> - sab ko ek mein sametna.</li>
-<li><code>any</code> / <code>all</code> - koi ek / sab ke liye sach?</li>
-<li><code>find</code> - pehli milti cheez (ya <code>none</code>, chapter 10).</li>
+<li><code>map(f)</code> - apply <code>f</code> to every thing, giving a new list.</li>
+<li><code>filter(f)</code> - only those for which <code>f</code> gives <code>true</code>.</li>
+<li><code>fold(start, (total, x) =&gt; ...)</code> - gather everything into one.</li>
+<li><code>any</code> / <code>all</code> - true for at least one / for all?</li>
+<li><code>find</code> - the first thing that matches (or <code>none</code>, chapter 10).</li>
 </ul>
-<h2>Kuch aur kaam</h2>
+<h2>A few more</h2>
 <pre><code class="language-niv">print(take([1, 2, 3, 4], 2))
 print(skip([1, 2, 3, 4], 2))
 print(unique([1, 1, 2, 2, 3]))
@@ -151,8 +151,8 @@ print(zip([1, 2], [&quot;a&quot;, &quot;b&quot;]))
 [1, 2, 3]
 [(1, &quot;a&quot;), (2, &quot;b&quot;)]
 </code></pre>
-<h2>Map - naam se dhoondhna</h2>
-<p><strong>Map</strong> mein "chaabi (key) -&gt; value" ki jodiyan hoti hain, jaise dictionary: shabd -&gt; matlab.</p>
+<h2>Map - finding by name</h2>
+<p>A <strong>Map</strong> holds pairs of "key -&gt; value", like a dictionary: word -&gt; meaning.</p>
 <pre><code class="language-niv">let stock: Map of String to Int = {}
 stock[&quot;aam&quot;] = 5
 stock[&quot;kela&quot;] = 12
@@ -167,7 +167,7 @@ print(len(stock))
 8
 2
 </code></pre>
-<p>Map ke upar ghumna:</p>
+<p>Going through a Map:</p>
 <pre><code class="language-niv">let stock = {&quot;aam&quot;: 5, &quot;kela&quot;: 12}
 for naam, qty in stock {
     print(naam, qty)
@@ -180,7 +180,7 @@ kela 12
 [&quot;aam&quot;, &quot;kela&quot;]
 [5, 12]
 </code></pre>
-<p>Kya chaabi map mein hai? Ya hata do:</p>
+<p>Is the key in the map? Or remove it:</p>
 <pre><code class="language-niv">let stock = {&quot;aam&quot;: 5, &quot;kela&quot;: 12}
 print(&quot;aam&quot; in stock)
 print(&quot;seb&quot; in stock)
@@ -195,8 +195,8 @@ none
 some(5)
 {&quot;kela&quot;: 12}
 </code></pre>
-<p><code>get</code> seedha jawab nahi, "shayad" deta hai (<code>some(5)</code> ya <code>none</code>). Chapter 10 mein dekhenge. Jo chaabi hai hi nahi uska <code>stock["seb"]</code> program rok deta hai.</p>
-<h2>Set - bina doharaye cheezein</h2>
+<p><code>get</code> does not give the answer directly, it gives a "maybe" (<code>some(5)</code> or <code>none</code>). We will see it in chapter 10. <code>stock["seb"]</code> for a key that is not there stops the program.</p>
+<h2>Set - things without repeats</h2>
 <pre><code class="language-niv">let s = set([1, 1, 2, 3, 3])
 print(s)
 print(s.has(2), s.len())
@@ -204,25 +204,25 @@ print(s.has(2), s.len())
 <pre><code class="language-text">Set {1, 2, 3}
 true 3
 </code></pre>
-<h2>Dhyan do</h2>
+<h2>Note</h2>
 <ul>
-<li>Ginti 0 se. Index list se bahar gaya to program ruk jata hai.</li>
-<li>List mein ek hi kind. <code>[1, "a"]</code> error hai.</li>
-<li>Khaali list/map ka kind likhna zaroori hai.</li>
+<li>Counting starts at 0. If the index goes outside the list, the program stops.</li>
+<li>One kind in a list. <code>[1, "a"]</code> is an error.</li>
+<li>For an empty list/map you must write the kind.</li>
 </ul>
 <pre><code class="language-niv">let l = [1, 2]
 print(l[5])
 </code></pre>
 <pre><code class="language-error">l has 2 item(s), but you asked for item 5
 </code></pre>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li><code>[3, 7, 1, 9, 4]</code> ka jod, sabse chhota, sabse bada print karo.</li>
-<li>Ek list <code>marks = [45, 80, 33, 91, 60]</code>. Sirf 60 ya upar wale marks print karo (<code>filter</code>).</li>
-<li><code>["a", "b", "c"]</code> ko <code>for i, x in ...</code> se aise print karo: <code>0 a</code>, <code>1 b</code>, <code>2 c</code>.</li>
-<li>Map <code>daam</code> banao: <code>"chai"</code> -&gt; 10, <code>"samosa"</code> -&gt; 15. Dono ka total daam nikalo (<code>for</code> se).</li>
+<li>Print the sum, the smallest and the biggest of <code>[3, 7, 1, 9, 4]</code>.</li>
+<li>A list <code>marks = [45, 80, 33, 91, 60]</code>. Print only the marks that are 60 or above (<code>filter</code>).</li>
+<li>Print <code>["a", "b", "c"]</code> with <code>for i, x in ...</code> like this: <code>0 a</code>, <code>1 b</code>, <code>2 c</code>.</li>
+<li>Make a Map <code>daam</code> (prices): <code>"chai"</code> -&gt; 10, <code>"samosa"</code> -&gt; 15. Find the total price of both (with <code>for</code>).</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">let nums = [3, 7, 1, 9, 4]
 print(sum(nums), nums.min(), nums.max())
@@ -253,7 +253,7 @@ for _naam, d in daam {
 print(total)
 </code></pre>
 <pre><code class="language-text">25
-</code></pre><div class="pager"><span><a href="07_functions.html">&larr; Chapter 7 - Functions: apne kaam ke naam</a></span><a href="index.html">Contents</a><span><a href="09_struct_enum.html">Chapter 9 - `struct`, `enum` aur `match` &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="07_functions.html">&larr; Chapter 7 - Functions: giving a name to your work</a></span><a href="index.html">Contents</a><span><a href="09_struct_enum.html">Chapter 9 - `struct`, `enum` and `match` &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

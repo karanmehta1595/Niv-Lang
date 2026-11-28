@@ -1,8 +1,8 @@
-# Chapter 6 - Loops: kaam baar-baar karna
+# Chapter 6 - Loops: doing a job again and again
 
-Computer ko ek kaam 100 baar karwana ho to 100 `print` nahi likhte. **Loop** likhte hain.
+If you want the computer to do one job 100 times, you do not write 100 `print`s. You write a **loop**.
 
-## `repeat` - itni baar
+## `repeat` - this many times
 
 ```niv
 repeat 3 {
@@ -15,9 +15,9 @@ Namaste
 Namaste
 ```
 
-## `for` aur range
+## `for` and ranges
 
-`0..5` ka matlab 0, 1, 2, 3, 4 (aakhri 5 **nahi** aata). `1..=5` ka matlab 1, 2, 3, 4, 5 (aakhri bhi aata hai).
+`0..5` means 0, 1, 2, 3, 4 (the last 5 is **not** included). `1..=5` means 1, 2, 3, 4, 5 (the last one is included).
 
 ```niv
 for i in 0..3 {
@@ -36,7 +36,7 @@ n = 2
 n = 3
 ```
 
-Table banate hain:
+Let's make a times table:
 
 ```niv
 for i in 1..=5 {
@@ -51,7 +51,7 @@ for i in 1..=5 {
 7 x 5 = 35
 ```
 
-## `while` - jab tak sach hai
+## `while` - as long as it is true
 
 ```niv
 let i = 1
@@ -68,11 +68,11 @@ gin raha hoon 3
 khatam
 ```
 
-`while` har baar pehle condition dekhta hai. `i += 1` bhool gaye to loop kabhi nahi rukega!
+`while` checks the condition first, every time. If you forget `i += 1` the loop will never stop!
 
-## `forever` aur `break`
+## `forever` and `break`
 
-`forever` hamesha chalta hai, jab tak tum `break` na likho.
+`forever` runs always, until you write `break`.
 
 ```niv
 let k = 0
@@ -88,7 +88,7 @@ print("k =", k)
 k = 3
 ```
 
-## `continue` - ye round chhodo
+## `continue` - skip this round
 
 ```niv
 for n in 1..=6 {
@@ -104,9 +104,9 @@ for n in 1..=6 {
 5
 ```
 
-Jod (even) numbers par `continue` se agle round par chale gaye, isliye sirf 1, 3, 5 chhape.
+On even numbers `continue` jumped to the next round, so only 1, 3, 5 were printed.
 
-## List ke saath `for`
+## `for` with a list
 
 ```niv
 let phal = ["aam", "kela", "seb"]
@@ -126,9 +126,9 @@ seb
 2 seb
 ```
 
-`for i, p in phal` mein `i` number (0 se) hai aur `p` cheez.
+In `for i, p in phal`, `i` is the number (from 0) and `p` is the item.
 
-## Jodte jaana (total)
+## Adding things up (a total)
 
 ```niv
 let total = 0
@@ -141,7 +141,7 @@ print("total", total)
 total 60
 ```
 
-## Loop ke andar loop
+## A loop inside a loop
 
 ```niv
 for r in 1..=3 {
@@ -157,26 +157,26 @@ for r in 1..=3 {
 3 6 9
 ```
 
-## Dhyan do
+## Note
 
-- `0..5` mein 5 nahi aata. `0..=5` mein aata hai.
-- `break` aur `continue` sirf loop ke andar likhe ja sakte hain.
+- `0..5` does not include 5. `0..=5` does.
+- `break` and `continue` can only be written inside a loop.
 
-## Abhyas
+## Exercises
 
-1. 1 se 10 tak sab numbers print karo.
-2. 1 se 20 tak sirf jod (even) numbers print karo.
-3. 1 se 100 tak ka jod nikalo aur print karo (jawab 5050 hona chahiye).
-4. Ek tikon banao:
+1. Print all numbers from 1 to 10.
+2. Print only the even numbers from 1 to 20.
+3. Find and print the sum of 1 to 100 (the answer should be 5050).
+4. Make a triangle:
 ```
 *
 **
 ***
 ****
 ```
-(Hint: `for` ke andar `repeat` aur `print!("*")`.)
+(Hint: inside a `for`, use `repeat` and `print!("*")`.)
 
-### Jawab
+### Answers
 
 **1.**
 

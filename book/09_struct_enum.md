@@ -1,8 +1,8 @@
-# Chapter 9 - `struct`, `enum` aur `match`
+# Chapter 9 - `struct`, `enum` and `match`
 
-Ab tak cheezein alag-alag dibbon mein thi. **struct** kai cheezein ek naam ke neeche jodta hai, jaise ek student ka naam aur marks.
+Until now, things were in separate boxes. A **struct** joins many things under one name, like a student's name and marks.
 
-## struct banana
+## Making a struct
 
 ```niv
 struct Student {
@@ -21,11 +21,11 @@ Asha
 80
 ```
 
-- `struct Student { ... }` ek naya "type" banata hai. Naam bade akshar se shuru karte hain.
-- `Student("Asha", 80)` ek student banata hai (field ke order mein).
-- `s.name` se ek hissa padho.
+- `struct Student { ... }` makes a new "type". Names start with a capital letter.
+- `Student("Asha", 80)` makes a student (in the order of the fields).
+- `s.name` reads one part.
 
-Badalna aur compare karna:
+Changing and comparing:
 
 ```niv
 struct Point { x: Int, y: Int }
@@ -40,11 +40,11 @@ Point { x: 11, y: 2 }
 true
 ```
 
-Ek line mein bhi likh sakte ho (comma se), aur kind bhi likh sakte ho (`x: Int`). `==` har hissa milata hai.
+You can also write it in one line (with a comma), and you can write the kind too (`x: Int`). `==` compares every part.
 
-## struct ke andar function
+## Functions inside a struct
 
-Struct ke andar `fn` likho. Wo struct ke hisson ko seedha naam se use kar sakta hai.
+Write `fn` inside the struct. It can use the parts of the struct directly by name.
 
 ```niv
 struct Bank {
@@ -67,7 +67,7 @@ b.show()
 balance 150
 ```
 
-## Shuruaati value (`is`)
+## A starting value (`is`)
 
 ```niv
 struct Cat {
@@ -84,9 +84,9 @@ Cat().speak()
 meow! meri 9 jaanein hain
 ```
 
-## enum - kuch fixed options
+## enum - a few fixed options
 
-**enum** ek aisa type hai jo sirf kuch tay options mein se ek hota hai.
+An **enum** is a type that is exactly one of a few set options.
 
 ```niv
 enum Light { Red Green Yellow }
@@ -102,9 +102,9 @@ match l {
 chalo
 ```
 
-## enum ke options mein value
+## Values inside enum options
 
-Har option apne saath value le sakta hai.
+Every option can carry a value with it.
 
 ```niv
 enum Shape {
@@ -131,11 +131,11 @@ print(area(Empty))
 0.0
 ```
 
-`match` option ko kholkar uski value ko naam deta hai (`Circle(r)` mein `r`).
+`match` opens the option and gives a name to its value (`r` in `Circle(r)`).
 
 ## `if x is ...`
 
-Sirf ek option dekhna ho to:
+If you only want to look at one option:
 
 ```niv
 enum Shape {
@@ -153,9 +153,9 @@ if sh is Rect(w, h) {
 rect 1.0 2.0
 ```
 
-## `match` ke aur tareeke
+## More ways to use `match`
 
-Guard (`if`) aur do values ek saath:
+A guard (`if`) and two values together:
 
 ```niv
 fn kaisa(n: Int) -> String {
@@ -183,9 +183,9 @@ match jodi {
 Raj ke paas 5
 ```
 
-## Apna print
+## Your own print
 
-Bina kuch likhe `print(struct)` poora dikhata hai. Aur apna dikhana chaho to struct ke andar `fn text()` likho:
+If you write nothing, `print(struct)` shows everything. If you want your own way of showing, write `fn text()` inside the struct:
 
 ```niv
 struct Dost {
@@ -202,20 +202,20 @@ print(Dost("Ravi", 12))
 Ravi (12)
 ```
 
-## Dhyan do
+## Note
 
-- `struct` aur `enum` sirf file ke upar (top level) likhe jate hain.
-- struct ke andar function mein hisse ke naam seedha likho (`balance`, `self.` ki zaroorat nahi).
-- Kuch badalne wale kaam ko `b.deposit(50)` jaise bulao.
+- `struct` and `enum` are written only at the top of the file (top level).
+- In a function inside a struct, write the names of the parts directly (`balance`, no `self.` needed).
+- Call a function that changes things like `b.deposit(50)`.
 
-## Abhyas
+## Exercises
 
-1. `struct Kitaab` banao: `naam` aur `pages`. Ek kitaab banao aur print karo.
-2. `Rectangle` struct banao (`w`, `h`) jisme `fn area()` ho. `Rectangle(3, 4).area()` print karo.
-3. `enum Din { Somvar Mangalvar Budhvar }` banao. `match` se: Somvar ho to "shuru", baaki "aage".
-4. `Counter` struct banao jisme `n: Int is 0`, `fn badhao()` (n += 1), aur `fn dikhao()`. Teen baar badhao aur dikhao.
+1. Make a `struct Kitaab` (book) with `naam` and `pages`. Make one book and print it.
+2. Make a `Rectangle` struct (`w`, `h`) with a `fn area()`. Print `Rectangle(3, 4).area()`.
+3. Make `enum Din { Somvar Mangalvar Budhvar }`. With `match`: if it is Somvar print "shuru" (start), otherwise "aage" (next).
+4. Make a `Counter` struct with `n: Int is 0`, `fn badhao()` (n += 1), and `fn dikhao()` (show). Increase it three times and show it.
 
-### Jawab
+### Answers
 
 **1.**
 

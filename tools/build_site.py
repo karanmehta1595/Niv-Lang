@@ -7,13 +7,13 @@ import markdown
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
-BOOK_SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "book")
+BOOK_SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "book")  # English source, edited in place
 SITE = "https://nivos.co.in"
 REPO = "https://github.com/karanmehta1595/Niv-Lang"
 NAV = [("Install", "install.html"), ("Learn", "learn.html"), ("Playground", "playground.html"),
        ("Tools", "tools.html"), ("Software", "software.html"), ("Governance", "governance.html")]
 
-CSS = """:root{color-scheme:dark;--bg:#121213;--card:#1b1b1d;--line:#2c2c2f;--text:#f2f2f3;--dim:#9a9aa0;--acc:#ff9100}
+CSS = """:root{color-scheme:light dark;--bg:#121213;--card:#1b1b1d;--line:#2c2c2f;--text:#f2f2f3;--dim:#9a9aa0;--acc:#ff9100}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 a{color:var(--acc)}
@@ -52,6 +52,9 @@ footer.site a{color:var(--dim)}
 textarea.code{width:100%;min-height:260px;background:#000;color:#f2f2f3;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 select,input[type=text]{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--card:#f5f5f7;--line:#d8d8dd;--text:#111113;--dim:#5c5c63}
+pre,textarea.code{background:#f5f5f7;color:#111113}:not(pre)>code{background:#ececf0}header.top{background:rgba(255,255,255,.92)}th{background:#f0f0f3}}
+.logo{height:30px;width:auto;vertical-align:middle;margin-right:8px}
 .tag{display:inline-block;background:rgba(255,145,0,.15);color:var(--acc);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
 """
 
@@ -74,11 +77,12 @@ def page(rel, title, desc, body, active="", depth=0, extra_head="", jsonld=None)
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{canon}">
-<link rel="stylesheet" href="{up}site.css">
+<link rel="icon" type="image/svg+xml" href="{up}logo.svg">
+<link rel="stylesheet" href="{up}site.css?v=2">
 {ld}{extra_head}
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="{up}index.html">Niv-Lang</a><nav>{nav}</nav></div></header>
+<header class="top"><div class="in"><a class="brand" href="{up}index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="{up}logo.svg" alt="">Niv-Lang</a><nav>{nav}</nav></div></header>
 <main>
 {body}
 </main>
@@ -97,10 +101,6 @@ def md2html(src):
 
 # ---------- BOOK ----------
 def clean_book_md(name, s):
-    s = s.replace(" (S25 + S28)", "")
-    if name == "README.md":
-        s = re.sub(r"Chapters 0-14 S25 ne likhe[^\n]*\n", "\n", s)
-        s = re.sub(r"\n## Kitaab ko jaanchna \(Karan ke liye\).*?(?=\n## )", "\n", s, flags=re.S)
     return s
 
 chapters = []
@@ -113,9 +113,10 @@ for f in files:
 readme = clean_book_md("README.md", open(os.path.join(BOOK_SRC, "README.md"), encoding="utf-8").read())
 
 # copy markdown into the repo (readable on GitHub too)
-for f, t, src in chapters:
-    open(os.path.join(ROOT, "book", f), "w", encoding="utf-8").write(src)
-open(os.path.join(ROOT, "book", "README.md"), "w", encoding="utf-8").write(readme)
+if os.path.abspath(BOOK_SRC) != os.path.join(ROOT, "book"):
+    for f, t, src in chapters:
+        open(os.path.join(ROOT, "book", f), "w", encoding="utf-8").write(src)
+    open(os.path.join(ROOT, "book", "README.md"), "w", encoding="utf-8").write(readme)
 
 def fix_links(h):
     return re.sub(r'href="(\d\d_[^"#]*)\.md(#[^"]*)?"', lambda m: 'href="%s.html%s"' % (m.group(1), m.group(2) or ""), h)
@@ -127,13 +128,13 @@ for i, (f, title, src) in enumerate(chapters):
         ('<a href="%s.html">&larr; %s</a>' % (prev[0][:-3], html.escape(prev[1]))) if prev else "",
         ('<a href="%s.html">%s &rarr;</a>' % (nxt[0][:-3], html.escape(nxt[1]))) if nxt else "")
     body = fix_links(md2html(src)) + pager
-    desc = "Niv-Lang book: " + title + ". Simple Hinglish, small examples with real output, and exercises with answers."
+    desc = "Niv-Lang book: " + title + ". Simple English, small examples with real output, and exercises with answers."
     write("book/%s.html" % f[:-3], page("book/%s.html" % f[:-3], title + " | Niv-Lang Book", desc, body, active="Learn", depth=1))
 
 idx_body = '<p class="note"><a href="../learn.html">&larr; Learn</a></p>' + fix_links(md2html(readme))
-idx_body += '<p class="note">The same chapters as Markdown files: <a href="%s/tree/main/book">GitHub</a>. Written in simple Hinglish.</p>' % REPO
+idx_body += '<p class="note">The same chapters as Markdown files: <a href="%s/tree/main/book">GitHub</a>. Written in simple English (a Hinglish copy is in <a href="%s/tree/main/book-hinglish">book-hinglish</a>).</p>' % (REPO, REPO)
 write("book/index.html", page("book/index.html", "The Niv-Lang Book: learn Niv-Lang step by step",
-      "The Niv-Lang Book: 23 chapters from your first program to threads, JSON, http and UI. Small examples with real output and exercises with answers.",
+      "The Niv-Lang Book: 23 chapters from your first program to threads, JSON, http and UI. Small examples with real output and exercises with answers, in simple English.",
       idx_body, active="Learn", depth=1))
 
 # ---------- INSTALL ----------
@@ -162,7 +163,7 @@ write("install.html", page("install.html", "Install Niv-Lang on macOS", "How to 
 learn = """<h1>Learn Niv-Lang</h1>
 <p class="lead">Short to write, clear errors, no boilerplate. Every feature has a short way and a long way.</p>
 <div class="cards">
-<div class="card"><h3>The Book</h3><p>23 chapters, from your first program to threads, JSON, http and UI. Small examples with real output, and exercises with answers. Written in simple Hinglish.</p><a class="btn" href="book/index.html">Read the Book</a></div>
+<div class="card"><h3>The Book</h3><p>23 chapters, from your first program to threads, JSON, http and UI. Small examples with real output, and exercises with answers. Written in simple English (a Hinglish copy is in <a href="%(repo)s/tree/main/book-hinglish">book-hinglish</a>).</p><a class="btn" href="book/index.html">Read the Book</a></div>
 <div class="card"><h3>Examples</h3><p>46 small lessons and many example programs, ready to run.</p><a class="btn" href="%(repo)s/tree/main/examples/lessons">Open the examples</a></div>
 <div class="card"><h3>Playground</h3><p>Pick an example, change it, copy it, and run it on your computer.</p><a class="btn" href="playground.html">Try it</a></div>
 <div class="card"><h3>Common mistakes</h3><p>What the error messages mean and how to fix them.</p><a class="btn" href="book/13_galtiyan.html">Chapter 13</a></div>
@@ -247,6 +248,15 @@ gov = """<h1>Governance</h1>
 """ % {"repo": REPO}
 write("governance.html", page("governance.html", "Niv-Lang governance: who decides and how to suggest changes", "How the Niv-Lang project is run: maintainer, design rules, how to suggest changes, status and license.", gov, active="Governance"))
 
+software = """<h1>Software</h1>
+<p class="lead">Apps and tools built with Niv-Lang. New releases will be listed here.</p>
+<div class="cards">
+<div class="card"><span class="tag">In development</span><h3>Niv IDE (NivCode)</h3><p>A code editor for Niv-Lang, written in Niv-Lang itself. Not released yet.</p><a class="btn ghost" href="governance.html">How to follow progress</a></div>
+<div class="card"><span class="tag">Coming soon</span><h3>More products</h3><p>Apps made with Niv-Lang will be released here, each with its own download and notes.</p><a class="btn ghost" href="%(repo)s/issues/new">Suggest a product</a></div>
+</div>
+<p class="note">Nothing on this page can be downloaded yet. When a release is ready, this page will get a download button and the version number.</p>
+""" % {"repo": REPO}
+write("software.html", page("software.html", "Niv-Lang software: IDE and products", "Software built with Niv-Lang: the Niv IDE and upcoming products.", software, active="Software"))
 write("site.css", CSS)
 
 # ---------- llms.txt and sitemap ----------
@@ -264,14 +274,14 @@ lines = ["# Niv-Lang", "",
  "- [Guide as PDF](https://nivos.co.in/niv-guide.pdf)",
  "- [Install](https://nivos.co.in/install.html)",
  "- [Tools: niv run, check, fmt, test, doc, repl](https://nivos.co.in/tools.html)", "",
- "## The Book (simple Hinglish, 23 chapters)"]
+ "## The Book (simple English, 23 chapters)"]
 for n, t, f, d in rows:
     lines.append("- [Chapter %s: %s](https://nivos.co.in/book/%s.html): %s" % (n, t, f, re.sub(r"[`]", "", d)))
 lines += ["", "## Status", "- macOS only for now. Windows and Linux are coming.",
  "- Some code samples in the guide are taken from tests and the spec but have not each been run on their own yet.", ""]
 write("llms.txt", "\n".join(lines))
 
-urls = ["", "install.html", "learn.html", "playground.html", "tools.html", "governance.html", "guide.html", "book/index.html"] + \
+urls = ["", "install.html", "learn.html", "playground.html", "tools.html", "software.html", "governance.html", "guide.html", "book/index.html"] + \
        ["book/%s.html" % f[:-3] for f, _, _ in chapters] + ["niv-guide.pdf", "llms.txt"]
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for u in urls:

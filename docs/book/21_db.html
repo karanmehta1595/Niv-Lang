@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 21 - db: ek chhota database (file mein) | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 21 - db: ek chhota database (file mein). Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 21 - db: a small database (in a file) | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 21 - db: a small database (in a file). Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/21_db.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 21 - db: ek chhota database (file mein) | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 21 - db: ek chhota database (file mein). Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 21 - db: a small database (in a file) | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 21 - db: a small database (in a file). Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/21_db.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 21 - db: ek chhota database (file mein)</h1>
-<p>Dukaan ka <strong>register</strong> socho: ek page par likha hai "doodh - 20", "chai - 10". Jab chaho dekh lo, badal do, kaat do. Program band ho jaye, register wahin rakha rehta hai.</p>
-<p>Niv mein <code>db</code> aisa hi register hai: <strong>ek file</strong>, jisme <code>key</code> (naam) aur <code>value</code> (jo likha hai) ke jode hote hain. Program band hone ke baad bhi file mein sab bacha rehta hai.</p>
-<p>Shuru mein: <code>import { db }</code>.</p>
-<h2>Likho aur padho</h2>
+<h1>Chapter 21 - db: a small database (in a file)</h1>
+<p>Think of a shopkeeper's <strong>register</strong>: on one page it is written "doodh - 20", "chai - 10". You can look at it, change it, strike it out whenever you want. Even if the program closes, the register stays where it is.</p>
+<p>In Niv <code>db</code> is such a register: <strong>one file</strong>, with pairs of a <code>key</code> (name) and a <code>value</code> (what is written). Everything stays in the file even after the program closes.</p>
+<p>At the start: <code>import { db }</code>.</p>
+<h2>Write and read</h2>
 <pre><code class="language-niv">import { db }
 
 let file = &quot;dukaan.db&quot;
@@ -40,11 +40,11 @@ db.clear(file)
 none
 </code></pre>
 <ul>
-<li><code>db.set(file, key, value)</code>: likho. Pehla input <strong>file ka naam</strong> hai (agar file nahi hai to ban jati hai).</li>
-<li><code>db.get(file, key)</code>: padho. Jawab <code>Option</code> mein: mila to <code>some(..)</code>, nahi to <code>none</code>.</li>
-<li><code>db.clear(file)</code>: sab saaf kar do (yahan hum example ke aakhir mein file saaf karte hain).</li>
+<li><code>db.set(file, key, value)</code>: write. The first input is the <strong>name of the file</strong> (if the file is not there, it is made).</li>
+<li><code>db.get(file, key)</code>: read. The answer is in an <code>Option</code>: <code>some(..)</code> if found, otherwise <code>none</code>.</li>
+<li><code>db.clear(file)</code>: clean everything (here at the end of the example we clean the file).</li>
 </ul>
-<h2>Aur kaam</h2>
+<h2>More jobs</h2>
 <pre><code class="language-niv">import { db }
 
 let file = &quot;dukaan.db&quot;
@@ -73,39 +73,39 @@ false
 <table>
 <thead>
 <tr>
-<th>Kaam</th>
-<th>Matlab</th>
+<th>Job</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>db.has(file, key)</code></td>
-<td>ye key hai? (<code>true</code>/<code>false</code>)</td>
+<td>is this key there? (<code>true</code>/<code>false</code>)</td>
 </tr>
 <tr>
 <td><code>db.keys(file)</code></td>
-<td>saari keys ki list</td>
+<td>a list of all the keys</td>
 </tr>
 <tr>
 <td><code>db.count(file)</code></td>
-<td>kitni keys hain</td>
+<td>how many keys there are</td>
 </tr>
 <tr>
 <td><code>db.all(file)</code></td>
-<td>sab kuch, ek Map mein</td>
+<td>everything, in a Map</td>
 </tr>
 <tr>
 <td><code>db.remove(file, key)</code></td>
-<td>ek key hata do</td>
+<td>remove one key</td>
 </tr>
 <tr>
 <td><code>db.clear(file)</code></td>
-<td>poori file saaf</td>
+<td>clean the whole file</td>
 </tr>
 </tbody>
 </table>
-<h2>Number rakhna: text se Int</h2>
-<p><code>db</code> mein har value <strong>text</strong> hoti hai. Number rakhna ho to text banakar rakho, aur padhne par <code>parse_int()</code> (chapter 10) se number banao.</p>
+<h2>Keeping numbers: from text to Int</h2>
+<p>In <code>db</code> every value is <strong>text</strong>. If you want to keep a number, keep it as text, and when you read it, make it a number with <code>parse_int()</code> (chapter 10).</p>
 <pre><code class="language-niv">import { db }
 
 fn gino(file: String) -&gt; Int {
@@ -125,22 +125,22 @@ db.clear(&quot;gina.db&quot;)
 2
 3
 </code></pre>
-<p>Har baar <code>gino(..)</code> file se purana number padhta hai (pehli baar kuch nahi tha to <code>"0"</code>), 1 jodta hai, wapas likh deta hai. Agar tum <code>db.clear(file)</code> wali line hata do, to <strong>agli baar program chalane par</strong> ginti 4, 5, 6 se aage badhegi, kyunki file bacha ke rakhti hai.</p>
-<h2>Dhyan do</h2>
+<p>Every time, <code>gino(..)</code> reads the old number from the file (the first time there was nothing, so <code>"0"</code>), adds 1, and writes it back. If you remove the <code>db.clear(file)</code> line, then <strong>the next time you run the program</strong> the counting will go on from 4, 5, 6, because the file keeps it safe.</p>
+<h2>Note</h2>
 <ul>
-<li>Har value text hoti hai. Number ke liye <code>"{x}"</code> se text banao aur <code>parse_int()</code> / <code>parse_float()</code> se wapas.</li>
-<li><code>get</code> <code>Option</code> deta hai: <code>.otherwise(..)</code> se default do.</li>
-<li>File usi <strong>folder</strong> mein banti hai jahan se tum program chalate ho. Chaho to <code>db.clear</code> karke saaf kar do ya file delete kar do.</li>
-<li>Ye ek chhota register hai (sab key aur value ek file mein). Bahut bade data ke liye nahi.</li>
+<li>Every value is text. For numbers make text with <code>"{x}"</code> and go back with <code>parse_int()</code> / <code>parse_float()</code>.</li>
+<li><code>get</code> gives an <code>Option</code>: give a default with <code>.otherwise(..)</code>.</li>
+<li>The file is made in the same <strong>folder</strong> from which you run the program. If you want, clean it with <code>db.clear</code> or delete the file.</li>
+<li>This is a small register (all the keys and values in one file). It is not for very big data.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li><code>"naam.db"</code> mein <code>"naam"</code> = <code>"Neha"</code> likho, phir padhkar print karo. Aakhir mein <code>db.clear</code> karo.</li>
-<li><code>"khel.db"</code> mein 3 chizein likho (<code>"a"</code>, <code>"b"</code>, <code>"c"</code> keys, kuch bhi value). <code>db.count</code> print karo.</li>
-<li>Ek key likho, <code>db.has</code> print karo, <code>db.remove</code> karo, phir dobara <code>db.has</code> print karo.</li>
-<li><code>"score.db"</code> mein <code>"score"</code> = <code>"10"</code> rakho. Ise padho, 5 jodo aur naya score <code>db.set</code> karo. Phir padhkar print karo (chalane ka output: <code>15</code>).</li>
+<li>Write <code>"naam"</code> = <code>"Neha"</code> in <code>"naam.db"</code>, then read it and print it. Do <code>db.clear</code> at the end.</li>
+<li>Write 3 things in <code>"khel.db"</code> (keys <code>"a"</code>, <code>"b"</code>, <code>"c"</code>, any values). Print <code>db.count</code>.</li>
+<li>Write one key, print <code>db.has</code>, do <code>db.remove</code>, then print <code>db.has</code> again.</li>
+<li>Put <code>"score"</code> = <code>"10"</code> in <code>"score.db"</code>. Read it, add 5, and <code>db.set</code> the new score. Then read and print it (the output when run: <code>15</code>).</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">import { db }
 
@@ -186,7 +186,7 @@ print(db.get(f, &quot;score&quot;).otherwise(&quot;?&quot;).parse_int().otherwis
 db.clear(f)
 </code></pre>
 <pre><code class="language-text">15
-</code></pre><div class="pager"><span><a href="20_http.html">&larr; Chapter 20 - Network: `http` aur `net`</a></span><a href="index.html">Contents</a><span><a href="22_ui.html">Chapter 22 - UI ka chhota parichay: window, Panel, Button &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="20_http.html">&larr; Chapter 20 - Network: `http` and `net`</a></span><a href="index.html">Contents</a><span><a href="22_ui.html">Chapter 22 - A short introduction to UI: window, Panel, Button &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

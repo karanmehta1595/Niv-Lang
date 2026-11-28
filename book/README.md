@@ -1,49 +1,48 @@
-# Niv seekho - kitaab
+# Learn Niv-Lang: the Book
 
-Ye kitaab Niv programming language sikhane ke liye hai. Simple Hinglish, ek-ek kadam, practice ke saath. Rust ki "The Book" jaisi soch: padho, likho, chalao, badlo. 
+This book teaches the Niv programming language in simple English, one small step at a time, with practice. The idea is the same as Rust's "The Book": read, write, run, change. (The first version was written in Hinglish; that copy is in `book-hinglish/` in the repository.)
 
-Har chapter mein chhote example (code + asli output), "Dhyan do", aur 3-4 **Abhyas** hain jinke **Jawab** saath mein diye hain. Pehle khud karo, phir jawab dekho.
+Every chapter has small examples (code plus the real output), a "Note" section, and 3-4 **Exercises** with **Answers**. Try the exercise first, then look at the answer.
 
-**Pakka wada:** is kitaab ka har example (chapters 0-14 ke 176 aur chapters 15-22 ke 69 code ke tukde) asli `nivc` se sach-much chalaya gaya, aur jo output likha hai wahi aaya. Jo cheez Niv mein abhi chalti nahi, wo kitaab mein nahi likhi.
+**Promise:** every example in this book was really run with the real `nivc` compiler (176 code pieces in chapters 0-14 and 69 in chapters 15-22), and the output shown is what came out. If something does not work in Niv yet, it is not written in the book. The explanations are in English; the sample programs still print some Hindi/Hinglish words such as "Namaste", because the output was copied exactly from the real runs.
 
-## Fehrist (chapters)
+## Contents
 
-| # | Chapter | Kya seekhoge |
+| # | Chapter | What you will learn |
 |---|---|---|
-| 0 | [Shuru karne se pehle](00_shuru.md) | Niv kya hai, `niv run`, kitaab kaise padhein |
+| 0 | [Before you start](00_shuru.md) | What Niv is, `niv run`, how to read the book |
 | 1 | [Hello! `print`](01_hello.md) | `print`, `print!`, notes (`#`) |
-| 2 | [Variable: `let`](02_let.md) | `let`, badalna, `const`, kinds |
-| 3 | [Numbers](03_numbers.md) | Int, Float, hisaab, `math`, sizes |
-| 4 | [Text aur Char](04_text.md) | String, `{x}`, text ke kaam, Char |
-| 5 | [Faisle](05_if.md) | Bool, `if`/`elif`/`else`, `and`/`or`/`not`, `match` |
+| 2 | [Variables: `let`](02_let.md) | `let`, changing values, `const`, kinds |
+| 3 | [Numbers](03_numbers.md) | Int, Float, arithmetic, `math`, sizes |
+| 4 | [Text and Char](04_text.md) | String, `{x}`, text functions, Char |
+| 5 | [Decisions](05_if.md) | Bool, `if`/`elif`/`else`, `and`/`or`/`not`, `match` |
 | 6 | [Loops](06_loops.md) | `repeat`, `for`, `while`, `forever`, `break`, `continue` |
-| 7 | [Functions](07_functions.md) | `fn`, `return`, `&`, closure `x => ...` |
-| 8 | [List, Map, Set](08_list_map.md) | list ke kaam, `map`/`filter`/`fold`, Map, Set |
-| 9 | [struct, enum, match](09_struct_enum.md) | apne type, struct ke function, enum |
-| 10 | [Option aur Result](10_option_result.md) | `some`/`none`, `ok`/`fail`, `?` |
-| 11 | [Files aur keyboard](11_files_input.md) | `ask`, `stdin`, `files`, `args` |
-| 12 | [Package](12_package.md) | kai files, `pack.kind`, `src/main.niv`, `niv new` |
-| 13 | [Galtiyan aur test](13_galtiyan.md) | errors padhna, `test`/`assert`, `niv test` |
-| 14 | [Chhota project](14_project.md) | sab jodkar "kaksha ka report" |
-| 15 | [Trait](15_traits.md) | `trait`, "jo ye kaam kar sake", ek function kai struct par |
+| 7 | [Functions](07_functions.md) | `fn`, `return`, `&`, closures `x => ...` |
+| 8 | [List, Map, Set](08_list_map.md) | list functions, `map`/`filter`/`fold`, Map, Set |
+| 9 | [struct, enum, match](09_struct_enum.md) | your own types, struct functions, enum |
+| 10 | [Option and Result](10_option_result.md) | `some`/`none`, `ok`/`fail`, `?` |
+| 11 | [Files and keyboard](11_files_input.md) | `ask`, `stdin`, `files`, `args` |
+| 12 | [Packages](12_package.md) | many files, `pack.kind`, `src/main.niv`, `niv new` |
+| 13 | [Mistakes and tests](13_galtiyan.md) | reading errors, `test`/`assert`, `niv test` |
+| 14 | [A small project](14_project.md) | put it all together: a class report |
+| 15 | [Traits](15_traits.md) | `trait`, "anything that can do this", one function for many structs |
 | 16 | [Generics](16_generics.md) | `of T`, `Stack of Int`, `Pair of A to B`, `enum Maybe of T` |
-| 17 | [Threads](17_threads.md) | `threads.spawn`, `wait`, `parallel`, `Shared`, `Chan`, aur `detach` (package ka, thread nahi) |
+| 17 | [Threads](17_threads.md) | `threads.spawn`, `wait`, `parallel`, `Shared`, `Chan`, and `detach` (of a package, not a thread) |
 | 18 | [JSON, hash, base64](18_json.md) | `json.parse`, `get_text`, `dig`, `json.write`, `hash.sha256`, `base64` |
-| 19 | [Regex aur URL](19_regex.md) | `regex.matches/find/find_all/groups/replace/split`, `url.parts/query/encode/decode` |
-| 20 | [Network: http, net](20_http.md) | `http.get/post`, `net.listen_once/send`, apna chhota server |
-| 21 | [db: chhota database](21_db.md) | `db.set/get/has/keys/count/all/remove/clear` |
-| 22 | [UI ka chhota parichay](22_ui.md) | `window`, `Panel`, `Button`, `NV_WIN_DUMP=1` |
+| 19 | [Regex and URL](19_regex.md) | `regex.matches/find/find_all/groups/replace/split`, `url.parts/query/encode/decode` |
+| 20 | [Network: http, net](20_http.md) | `http.get/post`, `net.listen_once/send`, your own small server |
+| 21 | [db: a small database](21_db.md) | `db.set/get/has/keys/count/all/remove/clear` |
+| 22 | [A short intro to UI](22_ui.md) | `window`, `Panel`, `Button`, `NV_WIN_DUMP=1` |
 
-Naye ho to chapter 0 se line se padho. Pehle se code aata ho to chapter 7 se bhi shuru kar sakte ho. Chapters 15-22 aage ke (khaas) vishay hain: chapter 14 tak pakka karke hi inhe padho.
+New to programming? Read from chapter 0 in order. If you already know how to code, you can start at chapter 7. Chapters 15-22 are advanced topics: finish chapter 14 first.
 
-## Kitaab mein abhi kya nahi hai
+## What the book does not cover yet
 
-- **UI (window) ki poori jaankari**: chapter 22 mein sirf chhota parichay hai (`window`, `Panel`, `Button`). Aur words ke liye `selfhost/UI_WORDS.md` aur `selfhost/UI_MAP.md` dekho. Asli window sirf Mac par khulti hai aur Karan ne abhi nahi dekhi, isliye chapter 22 ke output window ke "naqshe" (`NV_WIN_DUMP=1`) se jaanche gaye hain.
-- **`https://` (internet) wala `http.get`**: ye bahar ke internet aur program `curl` par chalta hai, aur yahan jaanch nahi hui, isliye chapter 20 mein sirf apne computer ke andar ka (`127.0.0.1`) hissa hai.
-- `niv repl` aur `niv lsp` (tools): `examples/lessons/36_doc_and_repl.md`, `38_language_server.md`.
-- Set / Deque / Heap: `examples/lessons/29_set_deque_heap.niv`.
+- **Full UI (windows):** chapter 22 is only a short introduction (`window`, `Panel`, `Button`). The real window opens only on a Mac and has not been seen on screen yet, so the outputs in chapter 22 were checked from the window "map" (`NV_WIN_DUMP=1`).
+- **`http.get` for `https://` (the internet):** this uses the outside internet and the `curl` program and was not tested here, so chapter 20 only covers your own computer (`127.0.0.1`).
+- `niv repl` and `niv lsp` (tools): see `examples/lessons/36_doc_and_repl.md` and `38_language_server.md`.
+- Set / Deque / Heap: see `examples/lessons/29_set_deque_heap.niv`.
 
+## One small note
 
-## Ek chhoti baat
-
-Is kitaab mein `Master` ka matlab Karan hai. Jo bhi seekhe, wo bas "tum" hai. Seekhne ka asli tareeka: **likho, chalao, badlo, tod ke dekho**.
+In this book, anyone who is learning is simply "you". The real way to learn: **write, run, change, break it and see**.

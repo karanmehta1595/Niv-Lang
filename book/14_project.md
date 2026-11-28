@@ -1,24 +1,24 @@
-# Chapter 14 - Chhota project: kaksha ka report
+# Chapter 14 - A small project: the class report
 
-Ab tak ke sab tukde jodte hain. Ek chhota package banate hain jo:
+Let's join all the pieces so far. We will make a small package that:
 
-- kuch students ke marks rakhta hai (`struct`, list),
-- har student ka grade batata hai (`match`),
-- average aur topper nikalta hai (loop, function),
-- report ek file mein likhta hai aur wapas padhkar dikhata hai (files, Result).
+- keeps the marks of some students (`struct`, list),
+- tells each student's grade (`match`),
+- finds the average and the topper (loop, function),
+- writes the report to a file and reads it back to show it (files, Result).
 
-## Naksha
+## The map
 
 ```
 kaksha/
     pack.kind
     src/
-        main.niv      <- sab ko jodta hai
-        student.niv   <- Student struct aur grade
-        report.niv    <- hisaab ke functions
+        main.niv      <- joins everything
+        student.niv   <- the Student struct and grade
+        report.niv    <- the calculation functions
 ```
 
-## Poora code
+## The whole code
 
 ```package
 --- pack.kind
@@ -103,34 +103,34 @@ Pass: 3 / 4
 File mein 4 lines likhi gayi
 ```
 
-## Isme kya-kya use hua
+## What was used here
 
-- **struct** `Student`, uske andar `grade()` (jisme `match` aur range) aur `line()`.
-- **Package**: teen files; `main.niv` mein sab function bina import ke mile.
+- **struct** `Student`, with `grade()` inside it (which uses `match` and ranges) and `line()`.
+- **Package**: three files; in `main.niv` all the functions were found without an import.
 - **List**: `class.add(...)`, `for s in class`.
-- **Loop**: total jodna, sabse bada dhoondhna.
+- **Loop**: adding up a total, finding the biggest.
 - **Closure**: `list.filter(s => s.marks >= 33)`.
-- **Files**: report likhi, wapas padhi, mita di (`Result` ko `.otherwise` se khola).
-- **Text sajana**: `{average_marks(class):.1}` (ek digit point ke baad).
+- **Files**: wrote the report, read it back, deleted it (the `Result` was opened with `.otherwise`).
+- **Making text look nice**: `{average_marks(class):.1}` (one digit after the point).
 
-## Aage kya?
+## What next?
 
-Is project ko khud badlo. Yehi asli seekhna hai:
+Change this project yourself. This is the real learning:
 
-1. Naya student jodo, ya marks badlo. Output kaise badla?
-2. `ask` aur `ask_int` se students ko keyboard se poochkar jodo (chapter 11).
-3. Sabse kam marks wale (`lowest`) ka function banao.
-4. Grade ke hisaab se kitne A, B, C, D hain, ek `Map` mein ginti rakho.
+1. Add a new student, or change the marks. How did the output change?
+2. With `ask` and `ask_int`, ask for the students from the keyboard and add them (chapter 11).
+3. Make a function for the one with the least marks (`lowest`).
+4. Keep a count of how many A, B, C, D there are by grade, in a `Map`.
 
-## Abhyas
+## Exercises
 
-1. `topper` jaisa `lowest` function banao jo sabse kam marks wala student de. Chalakar dekho.
-2. Ek `fn grade_count(list: List of Student, g: String) -> Int` banao jo batae kitne students ko grade `g` mila.
-3. Report mein sabse upar `"=== Report ==="` line bhi file mein likho.
+1. Make a `lowest` function like `topper` that gives the student with the least marks. Run it and see.
+2. Make a `fn grade_count(list: List of Student, g: String) -> Int` which tells how many students got grade `g`.
+3. Also write the line `"=== Report ==="` at the very top of the report in the file.
 
-### Jawab
+### Answers
 
-**1 aur 2.**
+**1 and 2.**
 
 ```package
 --- pack.kind

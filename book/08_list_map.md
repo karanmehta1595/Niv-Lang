@@ -1,8 +1,8 @@
-# Chapter 8 - List, Map aur Set
+# Chapter 8 - List, Map and Set
 
-Ab tak ek dibbe mein ek cheez thi. **List** ek dibba hai jisme kai cheezein line se rakhi hoti hain.
+Until now a box held one thing. A **List** is a box that holds many things in a row.
 
-## List banana aur padhna
+## Making and reading a list
 
 ```niv
 let nums = [5, 3, 8, 1]
@@ -20,14 +20,14 @@ print(nums[1..3])
 [3, 8]
 ```
 
-- `[ ]` mein comma se cheezein.
-- Ginti **0 se** shuru hoti hai: `nums[0]` pehli cheez.
-- `nums[-1]` aakhri cheez, `nums[-2]` aakhri se pehle wali.
-- `nums[1..3]` = index 1 aur 2 (3 nahi aata), jaise range mein.
+- Inside `[ ]`, things are separated by commas.
+- Counting **starts at 0**: `nums[0]` is the first thing.
+- `nums[-1]` is the last thing, `nums[-2]` the one before the last.
+- `nums[1..3]` = index 1 and 2 (3 is not included), just like in a range.
 
-List ek hi kind ki cheezein rakhti hai (sab Int, ya sab String).
+A list holds things of one kind (all Int, or all String).
 
-## Jodna, nikalna
+## Adding and taking out
 
 ```niv
 let nums = [5, 3, 8]
@@ -44,13 +44,13 @@ print(last, nums)
 some(10) [3, 8]
 ```
 
-- `add(x)` aakhir mein jodta hai.
-- `remove(i)` index `i` wali cheez hatata hai.
-- `pop()` aakhri cheez nikal leta hai. Jawab `some(10)` jaisa aata hai ("shayad", kyunki list khaali ho to kuch nahi milta). Isko chapter 10 mein kholna seekhenge.
+- `add(x)` adds at the end.
+- `remove(i)` removes the thing at index `i`.
+- `pop()` takes out the last thing. The answer comes as `some(10)` (a "maybe", because if the list is empty there is nothing to get). We will learn to open it in chapter 10.
 
-## Khaali list
+## The same words on other kinds
 
-`push(x)` bhi `add(x)` jaisa hi hai. Yahi shabd (`pop`, `push`, `insert`, `remove`, `clear`) Text par bhi chalte hain (chapter 4), aur Deque par bhi (`pop` = aakhri nikalo).
+`push(x)` is the same as `add(x)`. The same words (`pop`, `push`, `insert`, `remove`, `clear`) also work on Text (chapter 4), and on a Deque too (`pop` = take the last).
 
 ```niv
 let t = "abc"
@@ -72,7 +72,7 @@ true false
 true
 ```
 
-Khaali list banate waqt batana padta hai ki usme kya aayega:
+When you make an empty list, you must say what will go in it:
 
 ```niv
 let naam: List of String = []
@@ -86,7 +86,7 @@ print(naam.join(" aur "))
 Raj aur Asha
 ```
 
-## Sab cheezon par kaam
+## Work on all the things
 
 ```niv
 let nums = [4, 8, 1, 9]
@@ -110,7 +110,7 @@ true
 3
 ```
 
-`sorted` nayi list deta hai, purani waisi hi rehti hai. Purani ko hi badalna ho to `nums.sort()` (ye kuch wapas nahi deta).
+`sorted` gives a new list, and the old one stays as it was. To change the old one itself use `nums.sort()` (it gives nothing back).
 
 ```niv
 let nums = [3, 1, 2]
@@ -121,9 +121,9 @@ print(nums)
 [1, 2, 3]
 ```
 
-## `map`, `filter`, `fold` - chhote function ke saath
+## `map`, `filter`, `fold` - with a small function
 
-Chapter 7 ka `x => ...` yahan kaam aata hai.
+The `x => ...` from chapter 7 is useful here.
 
 ```niv
 let nums = [1, 2, 3, 4, 5]
@@ -143,13 +143,13 @@ true
 some(4)
 ```
 
-- `map(f)` - har cheez par `f`, nayi list.
-- `filter(f)` - sirf wahi jin par `f` `true` de.
-- `fold(shuru, (jama, x) => ...)` - sab ko ek mein sametna.
-- `any` / `all` - koi ek / sab ke liye sach?
-- `find` - pehli milti cheez (ya `none`, chapter 10).
+- `map(f)` - apply `f` to every thing, giving a new list.
+- `filter(f)` - only those for which `f` gives `true`.
+- `fold(start, (total, x) => ...)` - gather everything into one.
+- `any` / `all` - true for at least one / for all?
+- `find` - the first thing that matches (or `none`, chapter 10).
 
-## Kuch aur kaam
+## A few more
 
 ```niv
 print(take([1, 2, 3, 4], 2))
@@ -164,9 +164,9 @@ print(zip([1, 2], ["a", "b"]))
 [(1, "a"), (2, "b")]
 ```
 
-## Map - naam se dhoondhna
+## Map - finding by name
 
-**Map** mein "chaabi (key) -> value" ki jodiyan hoti hain, jaise dictionary: shabd -> matlab.
+A **Map** holds pairs of "key -> value", like a dictionary: word -> meaning.
 
 ```niv
 let stock: Map of String to Int = {}
@@ -185,7 +185,7 @@ print(len(stock))
 2
 ```
 
-Map ke upar ghumna:
+Going through a Map:
 
 ```niv
 let stock = {"aam": 5, "kela": 12}
@@ -202,7 +202,7 @@ kela 12
 [5, 12]
 ```
 
-Kya chaabi map mein hai? Ya hata do:
+Is the key in the map? Or remove it:
 
 ```niv
 let stock = {"aam": 5, "kela": 12}
@@ -221,9 +221,9 @@ some(5)
 {"kela": 12}
 ```
 
-`get` seedha jawab nahi, "shayad" deta hai (`some(5)` ya `none`). Chapter 10 mein dekhenge. Jo chaabi hai hi nahi uska `stock["seb"]` program rok deta hai.
+`get` does not give the answer directly, it gives a "maybe" (`some(5)` or `none`). We will see it in chapter 10. `stock["seb"]` for a key that is not there stops the program.
 
-## Set - bina doharaye cheezein
+## Set - things without repeats
 
 ```niv
 let s = set([1, 1, 2, 3, 3])
@@ -235,11 +235,11 @@ Set {1, 2, 3}
 true 3
 ```
 
-## Dhyan do
+## Note
 
-- Ginti 0 se. Index list se bahar gaya to program ruk jata hai.
-- List mein ek hi kind. `[1, "a"]` error hai.
-- Khaali list/map ka kind likhna zaroori hai.
+- Counting starts at 0. If the index goes outside the list, the program stops.
+- One kind in a list. `[1, "a"]` is an error.
+- For an empty list/map you must write the kind.
 
 ```niv
 let l = [1, 2]
@@ -249,14 +249,14 @@ print(l[5])
 l has 2 item(s), but you asked for item 5
 ```
 
-## Abhyas
+## Exercises
 
-1. `[3, 7, 1, 9, 4]` ka jod, sabse chhota, sabse bada print karo.
-2. Ek list `marks = [45, 80, 33, 91, 60]`. Sirf 60 ya upar wale marks print karo (`filter`).
-3. `["a", "b", "c"]` ko `for i, x in ...` se aise print karo: `0 a`, `1 b`, `2 c`.
-4. Map `daam` banao: `"chai"` -> 10, `"samosa"` -> 15. Dono ka total daam nikalo (`for` se).
+1. Print the sum, the smallest and the biggest of `[3, 7, 1, 9, 4]`.
+2. A list `marks = [45, 80, 33, 91, 60]`. Print only the marks that are 60 or above (`filter`).
+3. Print `["a", "b", "c"]` with `for i, x in ...` like this: `0 a`, `1 b`, `2 c`.
+4. Make a Map `daam` (prices): `"chai"` -> 10, `"samosa"` -> 15. Find the total price of both (with `for`).
 
-### Jawab
+### Answers
 
 **1.**
 

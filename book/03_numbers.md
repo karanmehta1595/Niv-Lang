@@ -1,15 +1,15 @@
 # Chapter 3 - Numbers
 
-Niv mein do mukhya tarah ke number hain:
+Niv has two main kinds of number:
 
-| Kind | Matlab | Example |
+| Kind | Meaning | Example |
 |---|---|---|
-| `Int` | poora number | `5`, `-3`, `1000` |
-| `Float` | point wala number | `2.5`, `0.1` |
+| `Int` | whole number | `5`, `-3`, `1000` |
+| `Float` | number with a point | `2.5`, `0.1` |
 
-Float mein point ke **baad** digit zaroori hai: `2.5` theek hai, `2.` ya `.5` nahi.
+A Float needs a digit **after** the point: `2.5` is fine, `2.` or `.5` is not.
 
-## Hisaab
+## Arithmetic
 
 ```niv
 print(5 + 3)
@@ -28,10 +28,10 @@ print((2 + 3) * 4)
 20
 ```
 
-- `%` bacha hua hissa (remainder) batata hai: 7 mein 2 ke 3 tukde, 1 bachta hai.
-- Guna (`*`) aur bhaag (`/`) jod se pehle hote hain. Bracket `( )` pehle hote hain.
+- `%` gives the remainder: 7 has three 2s, and 1 is left over.
+- Multiply (`*`) and divide (`/`) happen before add and subtract. Brackets `( )` happen first.
 
-## Bhaag: Int aur Float ka farak
+## Division: the difference between Int and Float
 
 ```niv
 print(7 / 2)
@@ -48,9 +48,9 @@ print(1.5 + 2)
 3.5
 ```
 
-**Bahut zaroori:** `Int / Int` ka jawab Int hi rehta hai (bacha hissa gir jata hai). `7 / 2` = 3. Agar point wala jawab chahiye to ek taraf Float likho: `7.0 / 2` = 3.5. Int aur Float milao to Float aata hai.
+**Very important:** the answer of `Int / Int` stays an Int (the leftover part is dropped). `7 / 2` = 3. If you want an answer with a point, write one side as a Float: `7.0 / 2` = 3.5. Mixing Int and Float gives a Float.
 
-## Number badalna
+## Changing numbers
 
 ```niv
 print(int(3.9))
@@ -63,11 +63,11 @@ print(text(5) + "0")
 50
 ```
 
-- `int(3.9)` = 3 (point ke baad ka hissa kat jata hai).
+- `int(3.9)` = 3 (the part after the point is cut off).
 - `float(4)` = 4.0.
-- `text(5)` number ko text banata hai, ab uske saath `+` text jodta hai: `"5" + "0"` = `"50"`.
+- `text(5)` turns a number into text, and now `+` joins text: `"5" + "0"` = `"50"`.
 
-## Kaam ke chhote function
+## Handy small functions
 
 ```niv
 print(abs(-5))
@@ -88,14 +88,14 @@ print(sum([1, 2, 3, 4]))
 10
 ```
 
-- `abs` = bina minus ka. `min`/`max` = chhota/bada.
-- `sqrt` = square root. `pow(2, 10)` = 2 ki power 10.
-- `floor` neeche ka poora number, `ceil` upar ka.
-- `round(x, 2)` = 2 digit point ke baad tak.
+- `abs` = without the minus sign. `min`/`max` = smaller/bigger.
+- `sqrt` = square root. `pow(2, 10)` = 2 to the power 10.
+- `floor` is the whole number below, `ceil` the one above.
+- `round(x, 2)` = up to 2 digits after the point.
 
-## `math` library
+## The `math` library
 
-Kuch kaam `math` mein hain. Library ko file ke sabse upar `import { math }` se bulate hain.
+Some functions live in `math`. You bring the library in with `import { math }` at the very top of the file.
 
 ```niv
 import { math }
@@ -111,9 +111,9 @@ print(math.is_prime(7), math.is_prime(8))
 true false
 ```
 
-## Number ke size
+## Number sizes
 
-Aam kaam ke liye `Int` kaafi hai. Kabhi-kabhi chhota ya bada size chahiye hota hai: `u8` (0 se 255), `i32`, `i128` (bahut bada), `f32`.
+For everyday work `Int` is enough. Sometimes you need a smaller or bigger size: `u8` (0 to 255), `i32`, `i128` (very big), `f32`.
 
 ```niv
 let a: u8 = 250
@@ -128,7 +128,7 @@ print(bada)
 500000000000
 ```
 
-Size se bahar gaye to Niv chupke se galat jawab nahi deta, **program ruk jata hai**:
+If you go outside the size, Niv does not quietly give a wrong answer, the **program stops**:
 
 ```niv
 let a: u8 = 250
@@ -139,7 +139,7 @@ print(a)
 a number got too big or too small for its size
 ```
 
-## Zero se bhaag
+## Divide by zero
 
 ```niv
 let n = 0
@@ -149,7 +149,7 @@ print(100 / n)
 divided by zero
 ```
 
-## Text ke andar number
+## Numbers inside text
 
 ```niv
 let price = 12.5
@@ -164,12 +164,12 @@ pi = 3.14
 00004
 ```
 
-`{ }` ke andar kuch bhi hisaab likh sakte ho. `:.2` ka matlab point ke baad 2 digit, `:05` ka matlab 5 jagah, aage zero.
+Inside `{ }` you can write any calculation. `:.2` means 2 digits after the point, `:05` means 5 places, with zeros in front.
 
-## Dhyan do
+## Note
 
 - `7 / 2` = 3, `7.0 / 2` = 3.5.
-- Text aur number seedha nahi jodte: `"umar " + 5` error hai. `text(5)` use karo.
+- Text and numbers are not joined directly: `"umar " + 5` is an error. Use `text(5)`.
 
 ```niv
 print("umar " + text(5))
@@ -178,14 +178,14 @@ print("umar " + text(5))
 umar 5
 ```
 
-## Abhyas
+## Exercises
 
-1. `17 / 5` aur `17 % 5` print karo. Dono kya batate hain?
-2. Ek rectangle 6 lamba, 4 chauda. Uska area aur parimeter (charon taraf ki lambai) print karo.
-3. Celsius `c = 37.0` ko Fahrenheit mein badlo: `c * 9 / 5 + 32`.
-4. `x = 7.8` ka `floor`, `ceil` aur `round(x, 0)` print karo.
+1. Print `17 / 5` and `17 % 5`. What do the two tell you?
+2. A rectangle is 6 long and 4 wide. Print its area and its perimeter (the length around all four sides).
+3. Change Celsius `c = 37.0` to Fahrenheit: `c * 9 / 5 + 32`.
+4. Print `floor`, `ceil` and `round(x, 0)` of `x = 7.8`.
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -198,7 +198,7 @@ print(17 % 5)
 2
 ```
 
-17 mein 5 teen baar aata hai (`/`), aur 2 bachta hai (`%`).
+5 goes into 17 three times (`/`), and 2 is left over (`%`).
 
 **2.**
 

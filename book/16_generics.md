@@ -1,12 +1,12 @@
-# Chapter 16 - Generics: ek code, kai kinds
+# Chapter 16 - Generics: one piece of code, many kinds
 
-Soch lo ek **tiffin box**. Usme roti rakho ya chawal, box ko farak nahi padta. Box ek hi hai, cheez badal jaati hai.
+Think of a **tiffin box**. Put roti in it or rice, the box does not care. The box is one, the thing inside changes.
 
-Niv mein bhi aisa ho sakta hai: ek hi function ya struct, alag-alag **kind** (Int, Float, String...) ke saath. Isko **generics** kehte hain.
+Niv can work like this too: one function or struct that works with different **kinds** (Int, Float, String...). This is called **generics**.
 
-## Function jo har kind par chalta hai
+## A function that works on every kind
 
-Function ko kuch khaas likhna nahi padta. Niv har baar dekh leta hai ki tumne kya diya.
+You do not have to write anything special for the function. Niv looks every time at what you gave it.
 
 ```niv
 fn twice(x) {
@@ -22,7 +22,7 @@ print(twice("ab"))
 abab
 ```
 
-`4` ka double `8`, `2.5` ka `5.0`, aur text ka double wahi text do baar. Ek hi `twice`.
+The double of `4` is `8`, of `2.5` is `5.0`, and the double of a text is the same text two times. One `twice`.
 
 ```niv
 fn biggest(a, b) {
@@ -38,11 +38,11 @@ print(biggest("apple", "banana"))
 banana
 ```
 
-Text mein "bada" ka matlab dictionary ke hisaab se baad mein aane wala hai.
+For text, "bigger" means the one that comes later in dictionary order.
 
-## Struct jo kind baad mein jaanta hai: `of T`
+## A struct that learns its kind later: `of T`
 
-Ab ek **Stack** banate hain: pile of plates jaisa. Jo plate sabse baad mein rakhi, wahi sabse pehle uthti hai. Stack mein kya rakhna hai (numbers? naam?) ye baad mein tay hoga. Isliye `of T` likhte hain. `T` ek naam hai "kind jo baad mein pata chalega".
+Now let's make a **Stack**: like a pile of plates. The plate you put last is the first one you pick up. What goes in the stack (numbers? names?) will be decided later. That is why we write `of T`. `T` is a name for "the kind that we will learn later".
 
 ```niv
 struct Stack of T {
@@ -73,13 +73,13 @@ print(numbers.top(), words.top())
 7 hi
 ```
 
-- `Stack of Int()` = "aisa Stack jisme Int rakhe jayenge".
-- `Stack of String()` = "aisa Stack jisme text".
-- Code ek hi likha, par dono alag-alag chalte hain. Galti se `numbers.push("hi")` karoge to Niv rok dega.
+- `Stack of Int()` = "a Stack in which Ints will be kept".
+- `Stack of String()` = "a Stack in which text will be kept".
+- The code was written once, but the two work separately. If you do `numbers.push("hi")` by mistake, Niv will stop you.
 
-## Stack se nikalna
+## Taking out of a Stack
 
-`pop()` ko `Option` bana do: stack khaali ho to `none`.
+Make `pop()` an `Option`: if the stack is empty it gives `none`.
 
 ```niv
 struct Stack of T {
@@ -110,9 +110,9 @@ some("lal") 1
 some("neeli") none
 ```
 
-Option ka chapter 10 yaad karo: kuch mile to `some(..)`, nahi to `none`.
+Remember chapter 10 on Option: if something is found you get `some(..)`, otherwise `none`.
 
-## Do kinds ek saath: `Pair of A to B`
+## Two kinds together: `Pair of A to B`
 
 ```niv
 struct Pair of A to B {
@@ -138,9 +138,9 @@ q.show()
 pi aur 3.14
 ```
 
-`A` aur `B` do alag kind ho sakte hain (yahan Int aur String).
+`A` and `B` can be two different kinds (here Int and String).
 
-## enum bhi
+## enum too
 
 ```niv
 enum Maybe of T {
@@ -163,23 +163,23 @@ hai 5
 kuch nahi
 ```
 
-Abhi ek enum mein ek hi `T` rakha ja sakta hai.
+For now an enum can hold only one `T`.
 
-## Dhyan do
+## Note
 
-- `of T` ka `T` sirf ek naam hai ("type" ka T). Chaho to `of Item` bhi likh sakte ho, par `T` sab jagah chalta hai.
-- Jab struct banate ho, kind likhna zaroori hai: `Stack of Int()`.
-- Niv ke apne naam kisi struct ke liye mat lo. Jaise `Box` Niv ka apna hai: `struct Box of T` banane par program nahi banta. `Stack`, `Dabba`, `Line` jaise naam theek hain.
-- Generic function (jaise `twice(x)`) sabse aasaan hai: kuch likhna hi nahi padta.
+- The `T` in `of T` is only a name (the T of "type"). You can write `of Item` too, but `T` works everywhere.
+- When you make a struct, you must write the kind: `Stack of Int()`.
+- Do not use Niv's own names for your struct. For example `Box` is Niv's own: if you make `struct Box of T` the program is not built. Names like `Stack`, `Dabba`, `Line` are fine.
+- A generic function (like `twice(x)`) is the easiest: you do not have to write anything.
 
-## Abhyas
+## Exercises
 
-1. `fn pehla(a, b)` likho jo dono mein se `a` hi wapas de (koi bhi kind). Ise Int aur String dono ke saath chalao.
-2. `struct Line of T` banao (queue: pehle aane wala pehle jaye). Functions: `add(x)`, `next()` (jo `Option of T` de aur sabse purana item nikaal de), `len()`. Ise `String` ke saath chalao: "Amit", "Neha" add karo, do baar `next()`, phir ek aur baar.
-3. `struct Pair of A to B` mein ek function `swapped()` jodo jo `"{second} aur {first}"` text de. `Pair of Int to String` banakar chalao.
-4. `Stack of Float` banao, usme 1.5 aur 2.5 daalo, `top()` print karo.
+1. Write `fn pehla(a, b)` that gives back only `a` out of the two (any kind). Run it with both Int and String.
+2. Make `struct Line of T` (a queue: first in, first out). Functions: `add(x)`, `next()` (gives an `Option of T` and takes out the oldest item), `len()`. Run it with `String`: add "Amit", "Neha", call `next()` twice, and then once more.
+3. In `struct Pair of A to B` add a function `swapped()` that gives the text `"{second} aur {first}"`. Make a `Pair of Int to String` and run it.
+4. Make a `Stack of Float`, put 1.5 and 2.5 in it, and print `top()`.
 
-### Jawab
+### Answers
 
 **1.**
 

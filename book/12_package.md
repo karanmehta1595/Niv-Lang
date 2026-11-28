@@ -1,25 +1,25 @@
-# Chapter 12 - Package: kai files ka program
+# Chapter 12 - Packages: a program made of many files
 
-Chhote program ek file mein ho jate hain. Bada program ek file mein likhna aisa hai jaise poori kitaab ek hi page par. Isliye hum program ko kai files mein baant dete hain. Aise folder ko **package** kehte hain.
+A small program fits in one file. Writing a big program in one file is like putting a whole book on a single page. So we split the program into many files. Such a folder is called a **package**.
 
-## Package ka naksha
+## The map of a package
 
 ```
 dukaan/
-    pack.kind          <- package ka parichay (naam, version)
+    pack.kind          <- introduction of the package (name, version)
     src/
-        main.niv       <- program yahan se shuru hota hai
-        greetings.niv  <- baaki files (sirf function, struct, enum, const)
+        main.niv       <- the program starts here
+        greetings.niv  <- the other files (only functions, structs, enums, consts)
         bill.niv
 ```
 
-- `pack.kind` mein simple lines: `name = "dukaan"` waghera.
-- `src/main.niv` **mukhya file** hai. Package chalane par sirf iski "khuli" lines (function ke bahar wali) chalti hain.
-- Baaki files mein sirf cheezein banti hain: `fn`, `struct`, `enum`, `const`, `test`. Unme `print(...)` jaisi khuli line **nahi** likhte.
+- `pack.kind` has simple lines: `name = "dukaan"` and so on.
+- `src/main.niv` is the **main file**. When the package runs, only its "open" lines (the ones outside functions) run.
+- The other files only make things: `fn`, `struct`, `enum`, `const`, `test`. You do **not** write open lines like `print(...)` in them.
 
-## Pehla package
+## The first package
 
-Neeche ek poora package hai. Har `--- naam` ke baad us file ka code hai.
+Below is a whole package. After every `--- name` comes the code of that file.
 
 ```package
 --- pack.kind
@@ -47,26 +47,26 @@ Swagat hai, kela ke grahak!
 bill: 63
 ```
 
-Dekho: `main.niv` mein `greeting` aur `bill` ko **bina import** ke bulaya. Package ke `src/` ke saare function ek-doosre ko seedha dikhte hain.
+Look: in `main.niv` we called `greeting` and `bill` **without any import**. All the functions in a package's `src/` can see each other directly.
 
-Package folder ke andar jakar chalate hain:
+Go inside the package folder and run it:
 
 ```sh
 cd dukaan
 niv run
 ```
 
-## Naya package banana
+## Making a new package
 
 ```sh
 niv new dukaan
 ```
 
-Ye `dukaan` folder, `pack.kind` aur ek chhoti `src/main.niv` bana deta hai jisme "Hello" likha hota hai. Chalane ke liye `niv run dukaan`.
+This makes the `dukaan` folder, `pack.kind` and a small `src/main.niv` that prints "Hello". To run it use `niv run dukaan`.
 
-## File ke naam se bulana
+## Calling by the file name
 
-Function ko `file.function()` likh kar bhi bula sakte ho. Isse saaf dikhta hai ki function kis file ka hai.
+You can also call a function as `file.function()`. This shows clearly which file the function is from.
 
 ```package
 --- pack.kind
@@ -86,9 +86,9 @@ fn square(x: Int) -> Int {
 25
 ```
 
-`mera.square(7)` aur seedha `square(7)` dono chalte hain.
+Both `mera.square(7)` and plain `square(7)` work.
 
-## Galti: doosri file mein khuli line
+## Mistake: an open line in another file
 
 ```package
 --- pack.kind
@@ -104,31 +104,31 @@ print("main ke bahar likhi")
 top-level code can only be written in the main file
 ```
 
-Niv ne saaf bataya: khuli line sirf main file mein.
+Niv said it clearly: open lines only in the main file.
 
-## Ek file akeli chalana
+## Running one file on its own
 
-Package ke andar bhi kisi ek file ko seedha chala sakte ho: `niv run src/bill.niv`. Tab sirf us file ki khuli lines chalti hain (khud ko try karne ke liye). Package chalana ho to folder ke andar `niv run`.
+Even inside a package you can run a single file directly: `niv run src/bill.niv`. Then only the open lines of that file run (for trying it out). To run the package, use `niv run` inside the folder.
 
-## Folder ke andar folder
+## Folders inside folders
 
-`src/` ke andar aur folders bana sakte ho (jaise `src/tools/math.niv`). Niv sab files dhoondh leta hai.
+Inside `src/` you can make more folders (like `src/tools/math.niv`). Niv finds all the files.
 
-## Dhyan do
+## Note
 
-- Entry file ka naam `main.niv` hai.
-- Khuli lines sirf `main.niv` mein.
-- `file.function()` likhne se pata chalta hai function kis file ka hai.
-- `pack.kind` mein `name`, `version`, `year` likhte hain.
+- The name of the entry file is `main.niv`.
+- Open lines only in `main.niv`.
+- Writing `file.function()` shows which file a function is from.
+- In `pack.kind` you write `name`, `version`, `year`.
 
-## Abhyas
+## Exercises
 
-1. Ek package `salaam` banao jisme `main.niv` aur `batein.niv` ho. `batein.niv` mein `fn namaste(naam: String) -> String` ho, aur `main.niv` usse bulaye.
-2. `batein.niv` mein ek `const SHEHER = "Indore"` aur ek function jo usse use kare banao. `main.niv` se bulao.
-3. Teen files: `main.niv`, `ganit.niv` (jod, guna function), `dikhao.niv` (sundar print wala function). `main.niv` dono ko mila kar `3 + 4` aur `3 * 4` dikhaye.
-4. `niv new` aur `niv run` ka istemaal apne computer par khud karo: `niv new mera`, phir `niv run mera`. Kya likha aaya?
+1. Make a package `salaam` with `main.niv` and `batein.niv`. `batein.niv` has `fn namaste(naam: String) -> String`, and `main.niv` calls it.
+2. In `batein.niv` make a `const SHEHER = "Indore"` and a function that uses it. Call it from `main.niv`.
+3. Three files: `main.niv`, `ganit.niv` (add and multiply functions), `dikhao.niv` (a function that prints nicely). `main.niv` should join both and show `3 + 4` and `3 * 4`.
+4. Use `niv new` and `niv run` on your own computer: `niv new mera`, then `niv run mera`. What was written?
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -196,4 +196,4 @@ fn dikhao(naam: String, v: Int) {
 == guna: 12 ==
 ```
 
-**4.** Ye apne computer par karna hai. `niv new mera` ke baad `niv run mera` `Hello from mera!` likhta hai (hum ne isi tarah chalakar dekha).
+**4.** Do this on your own computer. After `niv new mera`, `niv run mera` writes `Hello from mera!` (we ran it this way and saw it).

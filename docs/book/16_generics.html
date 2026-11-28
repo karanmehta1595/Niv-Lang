@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 16 - Generics: ek code, kai kinds | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 16 - Generics: ek code, kai kinds. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 16 - Generics: one piece of code, many kinds | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 16 - Generics: one piece of code, many kinds. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/16_generics.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 16 - Generics: ek code, kai kinds | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 16 - Generics: ek code, kai kinds. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 16 - Generics: one piece of code, many kinds | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 16 - Generics: one piece of code, many kinds. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/16_generics.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 16 - Generics: ek code, kai kinds</h1>
-<p>Soch lo ek <strong>tiffin box</strong>. Usme roti rakho ya chawal, box ko farak nahi padta. Box ek hi hai, cheez badal jaati hai.</p>
-<p>Niv mein bhi aisa ho sakta hai: ek hi function ya struct, alag-alag <strong>kind</strong> (Int, Float, String...) ke saath. Isko <strong>generics</strong> kehte hain.</p>
-<h2>Function jo har kind par chalta hai</h2>
-<p>Function ko kuch khaas likhna nahi padta. Niv har baar dekh leta hai ki tumne kya diya.</p>
+<h1>Chapter 16 - Generics: one piece of code, many kinds</h1>
+<p>Think of a <strong>tiffin box</strong>. Put roti in it or rice, the box does not care. The box is one, the thing inside changes.</p>
+<p>Niv can work like this too: one function or struct that works with different <strong>kinds</strong> (Int, Float, String...). This is called <strong>generics</strong>.</p>
+<h2>A function that works on every kind</h2>
+<p>You do not have to write anything special for the function. Niv looks every time at what you gave it.</p>
 <pre><code class="language-niv">fn twice(x) {
     x + x
 }
@@ -35,7 +35,7 @@ print(twice(&quot;ab&quot;))
 5.0
 abab
 </code></pre>
-<p><code>4</code> ka double <code>8</code>, <code>2.5</code> ka <code>5.0</code>, aur text ka double wahi text do baar. Ek hi <code>twice</code>.</p>
+<p>The double of <code>4</code> is <code>8</code>, of <code>2.5</code> is <code>5.0</code>, and the double of a text is the same text two times. One <code>twice</code>.</p>
 <pre><code class="language-niv">fn biggest(a, b) {
     if a &gt; b { a } else { b }
 }
@@ -47,9 +47,9 @@ print(biggest(&quot;apple&quot;, &quot;banana&quot;))
 2.5
 banana
 </code></pre>
-<p>Text mein "bada" ka matlab dictionary ke hisaab se baad mein aane wala hai.</p>
-<h2>Struct jo kind baad mein jaanta hai: <code>of T</code></h2>
-<p>Ab ek <strong>Stack</strong> banate hain: pile of plates jaisa. Jo plate sabse baad mein rakhi, wahi sabse pehle uthti hai. Stack mein kya rakhna hai (numbers? naam?) ye baad mein tay hoga. Isliye <code>of T</code> likhte hain. <code>T</code> ek naam hai "kind jo baad mein pata chalega".</p>
+<p>For text, "bigger" means the one that comes later in dictionary order.</p>
+<h2>A struct that learns its kind later: <code>of T</code></h2>
+<p>Now let's make a <strong>Stack</strong>: like a pile of plates. The plate you put last is the first one you pick up. What goes in the stack (numbers? names?) will be decided later. That is why we write <code>of T</code>. <code>T</code> is a name for "the kind that we will learn later".</p>
 <pre><code class="language-niv">struct Stack of T {
     items: List of T
     fn push(x: T) {
@@ -77,12 +77,12 @@ print(numbers.top(), words.top())
 7 hi
 </code></pre>
 <ul>
-<li><code>Stack of Int()</code> = "aisa Stack jisme Int rakhe jayenge".</li>
-<li><code>Stack of String()</code> = "aisa Stack jisme text".</li>
-<li>Code ek hi likha, par dono alag-alag chalte hain. Galti se <code>numbers.push("hi")</code> karoge to Niv rok dega.</li>
+<li><code>Stack of Int()</code> = "a Stack in which Ints will be kept".</li>
+<li><code>Stack of String()</code> = "a Stack in which text will be kept".</li>
+<li>The code was written once, but the two work separately. If you do <code>numbers.push("hi")</code> by mistake, Niv will stop you.</li>
 </ul>
-<h2>Stack se nikalna</h2>
-<p><code>pop()</code> ko <code>Option</code> bana do: stack khaali ho to <code>none</code>.</p>
+<h2>Taking out of a Stack</h2>
+<p>Make <code>pop()</code> an <code>Option</code>: if the stack is empty it gives <code>none</code>.</p>
 <pre><code class="language-niv">struct Stack of T {
     items: List of T
     fn push(x: T) {
@@ -109,8 +109,8 @@ print(plates.pop(), plates.pop())
 <pre><code class="language-text">some(&quot;lal&quot;) 1
 some(&quot;neeli&quot;) none
 </code></pre>
-<p>Option ka chapter 10 yaad karo: kuch mile to <code>some(..)</code>, nahi to <code>none</code>.</p>
-<h2>Do kinds ek saath: <code>Pair of A to B</code></h2>
+<p>Remember chapter 10 on Option: if something is found you get <code>some(..)</code>, otherwise <code>none</code>.</p>
+<h2>Two kinds together: <code>Pair of A to B</code></h2>
 <pre><code class="language-niv">struct Pair of A to B {
     first: A
     second: B
@@ -132,8 +132,8 @@ q.show()
 <pre><code class="language-text">1 aur ek
 pi aur 3.14
 </code></pre>
-<p><code>A</code> aur <code>B</code> do alag kind ho sakte hain (yahan Int aur String).</p>
-<h2>enum bhi</h2>
+<p><code>A</code> and <code>B</code> can be two different kinds (here Int and String).</p>
+<h2>enum too</h2>
 <pre><code class="language-niv">enum Maybe of T {
     Has(value: T)
     Nothing
@@ -152,22 +152,22 @@ show_maybe(Nothing)
 <pre><code class="language-text">hai 5
 kuch nahi
 </code></pre>
-<p>Abhi ek enum mein ek hi <code>T</code> rakha ja sakta hai.</p>
-<h2>Dhyan do</h2>
+<p>For now an enum can hold only one <code>T</code>.</p>
+<h2>Note</h2>
 <ul>
-<li><code>of T</code> ka <code>T</code> sirf ek naam hai ("type" ka T). Chaho to <code>of Item</code> bhi likh sakte ho, par <code>T</code> sab jagah chalta hai.</li>
-<li>Jab struct banate ho, kind likhna zaroori hai: <code>Stack of Int()</code>.</li>
-<li>Niv ke apne naam kisi struct ke liye mat lo. Jaise <code>Box</code> Niv ka apna hai: <code>struct Box of T</code> banane par program nahi banta. <code>Stack</code>, <code>Dabba</code>, <code>Line</code> jaise naam theek hain.</li>
-<li>Generic function (jaise <code>twice(x)</code>) sabse aasaan hai: kuch likhna hi nahi padta.</li>
+<li>The <code>T</code> in <code>of T</code> is only a name (the T of "type"). You can write <code>of Item</code> too, but <code>T</code> works everywhere.</li>
+<li>When you make a struct, you must write the kind: <code>Stack of Int()</code>.</li>
+<li>Do not use Niv's own names for your struct. For example <code>Box</code> is Niv's own: if you make <code>struct Box of T</code> the program is not built. Names like <code>Stack</code>, <code>Dabba</code>, <code>Line</code> are fine.</li>
+<li>A generic function (like <code>twice(x)</code>) is the easiest: you do not have to write anything.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li><code>fn pehla(a, b)</code> likho jo dono mein se <code>a</code> hi wapas de (koi bhi kind). Ise Int aur String dono ke saath chalao.</li>
-<li><code>struct Line of T</code> banao (queue: pehle aane wala pehle jaye). Functions: <code>add(x)</code>, <code>next()</code> (jo <code>Option of T</code> de aur sabse purana item nikaal de), <code>len()</code>. Ise <code>String</code> ke saath chalao: "Amit", "Neha" add karo, do baar <code>next()</code>, phir ek aur baar.</li>
-<li><code>struct Pair of A to B</code> mein ek function <code>swapped()</code> jodo jo <code>"{second} aur {first}"</code> text de. <code>Pair of Int to String</code> banakar chalao.</li>
-<li><code>Stack of Float</code> banao, usme 1.5 aur 2.5 daalo, <code>top()</code> print karo.</li>
+<li>Write <code>fn pehla(a, b)</code> that gives back only <code>a</code> out of the two (any kind). Run it with both Int and String.</li>
+<li>Make <code>struct Line of T</code> (a queue: first in, first out). Functions: <code>add(x)</code>, <code>next()</code> (gives an <code>Option of T</code> and takes out the oldest item), <code>len()</code>. Run it with <code>String</code>: add "Amit", "Neha", call <code>next()</code> twice, and then once more.</li>
+<li>In <code>struct Pair of A to B</code> add a function <code>swapped()</code> that gives the text <code>"{second} aur {first}"</code>. Make a <code>Pair of Int to String</code> and run it.</li>
+<li>Make a <code>Stack of Float</code>, put 1.5 and 2.5 in it, and print <code>top()</code>.</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">fn pehla(a, b) {
     a
@@ -235,7 +235,7 @@ s.push(2.5)
 print(s.top())
 </code></pre>
 <pre><code class="language-text">2.5
-</code></pre><div class="pager"><span><a href="15_traits.html">&larr; Chapter 15 - Trait: &quot;jo ye kaam kar sake&quot;</a></span><a href="index.html">Contents</a><span><a href="17_threads.html">Chapter 17 - Threads: kai kaam ek saath &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="15_traits.html">&larr; Chapter 15 - Traits: &quot;anything that can do this&quot;</a></span><a href="index.html">Contents</a><span><a href="17_threads.html">Chapter 17 - Threads: many jobs at the same time &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

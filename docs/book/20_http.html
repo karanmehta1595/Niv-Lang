@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 20 - Network: `http` aur `net` | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 20 - Network: `http` aur `net`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 20 - Network: `http` and `net` | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 20 - Network: `http` and `net`. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/20_http.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 20 - Network: `http` aur `net` | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 20 - Network: `http` aur `net`. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 20 - Network: `http` and `net` | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 20 - Network: `http` and `net`. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/20_http.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 20 - Network: <code>http</code> aur <code>net</code></h1>
-<p>Jab tum koi website kholte ho, tumhara computer kisi doosre computer (<strong>server</strong>) ko chitthi bhejta hai: "mujhe ye page do." Server jawab bhejta hai. Niv se ye chitthi tum bhi bhej sakte ho.</p>
-<p>Is chapter ke saare examples <strong>tumhare apne computer</strong> par chalte hain. Hum ek chhota server bhi khud banayenge, taaki internet ki zarurat hi na pade.</p>
-<p>Shuru mein: <code>import { http, net }</code>.</p>
-<h2>Pata kaise likhte hain</h2>
-<p><code>127.0.0.1</code> ka matlab hai "mera apna computer". Uske baad <code>:</code> aur <strong>port</strong> (ek number, jaise kamre ka darwaza). Jaise <code>127.0.0.1:9411</code>.</p>
-<h2>Ek chhota server aur uska grahak</h2>
-<p><code>net.listen_once(port, jawab)</code> ek aadmi (grahak) ka <strong>intezar</strong> karta hai, use <code>jawab</code> bhejta hai, aur khatam. Intezar karte-karte program atak jata hai, isliye server ko <strong>alag job</strong> (chapter 17: <code>threads.spawn</code>) mein chalate hain.</p>
+<h1>Chapter 20 - Network: <code>http</code> and <code>net</code></h1>
+<p>When you open a website, your computer sends a letter to another computer (a <strong>server</strong>): "give me this page." The server sends back an answer. With Niv you can send such a letter too.</p>
+<p>All the examples of this chapter run on <strong>your own computer</strong>. We will even make a small server ourselves, so that no internet is needed.</p>
+<p>At the start: <code>import { http, net }</code>.</p>
+<h2>How to write the address</h2>
+<p><code>127.0.0.1</code> means "my own computer". After it comes <code>:</code> and the <strong>port</strong> (a number, like the door of a room). For example <code>127.0.0.1:9411</code>.</p>
+<h2>A small server and its customer</h2>
+<p><code>net.listen_once(port, answer)</code> <strong>waits</strong> for one person (a customer), sends them the <code>answer</code>, and is done. While waiting, the program gets stuck, so we run the server in a <strong>separate job</strong> (chapter 17: <code>threads.spawn</code>).</p>
 <pre><code class="language-niv">import { threads, net, http, time }
 
 fn server(port: Int) -&gt; String {
@@ -47,16 +47,16 @@ s.wait()
 </code></pre>
 <pre><code class="language-text">page: namaste app
 </code></pre>
-<p>Kya hua:</p>
+<p>What happened:</p>
 <ol>
-<li><code>server</code> ek job mein shuru hua aur port 9411 par intezar karne laga.</li>
-<li><code>time.sleep(0.5)</code>: server ko taiyar hone ka thoda waqt diya.</li>
-<li><code>http.get("http://...")</code> ne server se page maanga. Server ne <code>namaste app</code> bheja.</li>
-<li><code>http.get</code> ek <code>Result</code> deta hai: <code>ok(page)</code> ya <code>fail(kaaran)</code>.</li>
-<li>Aakhir mein <code>s.wait()</code> se server job ke khatam hone tak ruke.</li>
+<li><code>server</code> started in a job and began waiting on port 9411.</li>
+<li><code>time.sleep(0.5)</code>: gave the server a little time to get ready.</li>
+<li><code>http.get("http://...")</code> asked the server for a page. The server sent <code>namaste app</code>.</li>
+<li><code>http.get</code> gives a <code>Result</code>: <code>ok(page)</code> or <code>fail(reason)</code>.</li>
+<li>At the end, <code>s.wait()</code> waited until the server job was finished.</li>
 </ol>
-<h2>Server ne kya dekha?</h2>
-<p><code>listen_once</code> ko grahak ka bheja hua text bhi milta hai. Ek aur server banate hain jo wo text wapas de, aur hum <code>regex</code> (chapter 19) se pehli line dekhte hain.</p>
+<h2>What did the server see?</h2>
+<p><code>listen_once</code> also gets the text that the customer sent. Let's make another server that gives back that text, and we look at the first line with <code>regex</code> (chapter 19).</p>
 <pre><code class="language-niv">import { threads, net, http, time, regex }
 
 fn server(port: Int) -&gt; String {
@@ -77,9 +77,9 @@ match s.wait() {
 <pre><code class="language-text">ok(&quot;ok&quot;)
 some(&quot;GET /hello&quot;)
 </code></pre>
-<p>Grahak ne <code>GET /hello</code> maanga tha, server ne wahi dekha.</p>
-<h2><code>http.post</code>: kuch bhejna</h2>
-<p><code>http.get</code> page <strong>maangta</strong> hai, <code>http.post</code> kuch <strong>bhejta</strong> bhi hai (jaise form).</p>
+<p>The customer asked for <code>GET /hello</code>, and the server saw exactly that.</p>
+<h2><code>http.post</code>: sending something</h2>
+<p><code>http.get</code> <strong>asks for</strong> a page, <code>http.post</code> also <strong>sends</strong> something (like a form).</p>
 <pre><code class="language-niv">import { threads, net, http, time, regex }
 
 fn server(port: Int) -&gt; String {
@@ -104,8 +104,8 @@ match s.wait() {
 some(&quot;POST /save&quot;)
 some(&quot;naam=Karan&quot;)
 </code></pre>
-<h2><code>net.send</code>: seedha baat</h2>
-<p><code>http</code> ke bina, sirf text bhejna ho to <code>net.send("pata:port", "text")</code>. Jawab bhi text (<code>Result</code>) mein aata hai.</p>
+<h2><code>net.send</code>: talking directly</h2>
+<p>Without <code>http</code>, if you only want to send text, use <code>net.send("address:port", "text")</code>. The answer also comes as text (a <code>Result</code>).</p>
 <pre><code class="language-niv">import { threads, net, time }
 
 fn listener(n: Int) -&gt; Int {
@@ -121,8 +121,8 @@ print(s.wait())
 <pre><code class="language-text">ok(&quot;hi back&quot;)
 ok(1)
 </code></pre>
-<h2>Jab koi sunne wala na ho</h2>
-<p>Jis port par koi nahi sun raha, wahan bhejoge to <code>fail</code>.</p>
+<h2>When nobody is listening</h2>
+<p>If you send to a port where nobody is listening, you get a <code>fail</code>.</p>
 <pre><code class="language-niv">import { http, net }
 
 print(http.get(&quot;http://127.0.0.1:1/&quot;).is_fail())
@@ -131,21 +131,21 @@ print(net.send(&quot;127.0.0.1:2&quot;, &quot;hello&quot;).is_fail())
 <pre><code class="language-text">true
 true
 </code></pre>
-<h2>Dhyan do</h2>
+<h2>Note</h2>
 <ul>
-<li><code>http.get</code> / <code>http.post</code> / <code>net.send</code> sab <code>Result</code> dete hain. Hamesha <code>match</code> ya <code>.otherwise(..)</code> se kholo, kyunki network kabhi bhi gir sakta hai.</li>
-<li><code>net.listen_once</code> ek hi grahak ko sambhalta hai aur khatam. Isse program rukta hai, isliye <code>threads.spawn</code> mein chalao.</li>
-<li>Server ko shuru hone ka waqt do (<code>time.sleep(0.5)</code>), warna grahak pehle aa jayega aur <code>fail</code> milega.</li>
-<li>Error ka text (kaaran) computer (Mac, Linux) ke hisaab se alag likha aa sakta hai, isliye usse <code>print</code> karke match mat karo. <code>.is_fail()</code> poochna theek hai.</li>
+<li><code>http.get</code> / <code>http.post</code> / <code>net.send</code> all give a <code>Result</code>. Always open them with <code>match</code> or <code>.otherwise(..)</code>, because a network can fail at any time.</li>
+<li><code>net.listen_once</code> handles one customer and is done. It makes the program wait, so run it inside <code>threads.spawn</code>.</li>
+<li>Give the server time to start (<code>time.sleep(0.5)</code>), otherwise the customer will come first and you will get a <code>fail</code>.</li>
+<li>The text of an error (the reason) can be written differently on different computers (Mac, Linux), so do not <code>print</code> it and compare it. Asking <code>.is_fail()</code> is fine.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li>Port 9431 par ek server banao jo <code>"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag"</code> bheje. <code>http.get</code> se page lo aur print karo.</li>
-<li>Ek server banao (port 9432) jo <code>"pong"</code> bheje (seedha <code>net.listen_once(9432, "pong")</code>). <code>net.send("127.0.0.1:9432", "ping")</code> ka jawab print karo.</li>
-<li>Aisi jagah <code>http.get</code> karo jahan koi nahi sun raha (<code>http://127.0.0.1:1/</code>), aur <code>match</code> se "page nahi mila" print karo.</li>
-<li>Pehle example mein <code>time.sleep(0.5)</code> hata do to kya ho sakta hai? Likho (chalane ki zarurat nahi).</li>
+<li>Make a server on port 9431 that sends <code>"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag"</code>. Get the page with <code>http.get</code> and print it.</li>
+<li>Make a server (port 9432) that sends <code>"pong"</code> (directly with <code>net.listen_once(9432, "pong")</code>). Print the answer of <code>net.send("127.0.0.1:9432", "ping")</code>.</li>
+<li>Do an <code>http.get</code> at a place where nobody is listening (<code>http://127.0.0.1:1/</code>), and print "page nahi mila" (page not found) with <code>match</code>.</li>
+<li>In the first example, what could happen if you remove <code>time.sleep(0.5)</code>? Write it down (no need to run it).</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">import { threads, net, http, time }
 
@@ -188,7 +188,7 @@ match http.get(&quot;http://127.0.0.1:1/&quot;) {
 </code></pre>
 <pre><code class="language-text">page nahi mila
 </code></pre>
-<p><strong>4.</strong> Grahak server se pehle pahunch sakta hai. Tab server abhi sun hi nahi raha hota, to <code>http.get</code> <code>fail</code> deta hai (page nahi milta). <code>sleep</code> server ko taiyar hone ka waqt deta hai.</p><div class="pager"><span><a href="19_regex.html">&larr; Chapter 19 - Regex aur URL: text mein pattern dhoondhna</a></span><a href="index.html">Contents</a><span><a href="21_db.html">Chapter 21 - db: ek chhota database (file mein) &rarr;</a></span></div>
+<p><strong>4.</strong> The customer can reach before the server. Then the server is not listening yet, so <code>http.get</code> gives a <code>fail</code> (the page is not found). <code>sleep</code> gives the server time to get ready.</p><div class="pager"><span><a href="19_regex.html">&larr; Chapter 19 - Regex and URL: finding patterns in text</a></span><a href="index.html">Contents</a><span><a href="21_db.html">Chapter 21 - db: a small database (in a file) &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

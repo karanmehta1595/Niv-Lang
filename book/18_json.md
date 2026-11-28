@@ -1,18 +1,18 @@
-# Chapter 18 - JSON, hash aur base64
+# Chapter 18 - JSON, hash and base64
 
-**JSON** ek aisa text hai jisme computer apas mein cheezein bhejte hain. Dekhne mein aisa:
+**JSON** is a kind of text that computers use to send things to each other. It looks like this:
 
 `{"naam": "Karan", "umar": 30}`
 
-Isme naam aur value ke jode hote hain. Websites, apps, files, sab JSON istemal karte hain. Niv ke paas JSON padhne aur likhne ka khud ka tareeka hai.
+It has pairs of name and value. Websites, apps and files all use JSON. Niv has its own way to read and write JSON.
 
-Shuru mein: `import { json }`.
+At the start: `import { json }`.
 
-## Ek zaroori baat: braces ka escape
+## One important thing: escaping braces
 
-Niv ke text mein `{ }` ka matlab hai "yahan variable ki value rakho" (chapter 4: `"{x}"`). Isliye JSON text ke apne braces ko `\{` aur `\}` likhte hain. Aur text ke andar ke quote ko `\"`.
+In Niv text, `{ }` means "put the value of a variable here" (chapter 4: `"{x}"`). So the braces of JSON text itself are written as `\{` and `\}`. And a quote inside the text as `\"`.
 
-## JSON padhna: `json.parse`
+## Reading JSON: `json.parse`
 
 ```niv
 import { json }
@@ -38,11 +38,11 @@ some("english")
 none
 ```
 
-- `json.parse(text)` ek `Result` deta hai: `ok(JSON)` ya `fail(kaaran)`.
-- `j.get_text("naam")`, `j.get_int("umar")`, `j.get_float(..)`, `j.get_bool(..)`: naam do, aur `Option` milta hai (`some(..)` ya `none` agar wo cheez nahi hai).
-- Andar ki cheez ke liye naam **bindu (.) se jodo**: `"ghar.sheher"`. List ke item ke liye number: `"bhasha.1"` (ginti 0 se shuru hoti hai, to `1` doosra item hai).
+- `json.parse(text)` gives a `Result`: `ok(JSON)` or `fail(reason)`.
+- `j.get_text("naam")`, `j.get_int("umar")`, `j.get_float(..)`, `j.get_bool(..)`: give a name, and you get an `Option` (`some(..)`, or `none` if that thing is not there).
+- For a thing inside, **join the names with a dot (.)**: `"ghar.sheher"`. For an item of a list use the number: `"bhasha.1"` (counting starts at 0, so `1` is the second item).
 
-## Chhoti-badi cheezein
+## Smaller and bigger things
 
 ```niv
 import { json }
@@ -64,9 +64,9 @@ some(true) some(3.5) some(30)
 some([10,20,30])
 ```
 
-`j.keys()` saare naam deta hai (jis order mein likhe the). `j.get("a")` poori cheez deta hai.
+`j.keys()` gives all the names (in the order they were written). `j.get("a")` gives the whole thing.
 
-## List ke upar ghoomna: `dig`, `items`
+## Going through a list: `dig`, `items`
 
 ```niv
 import { json }
@@ -88,11 +88,11 @@ bhasha: english
 bhasha: gujarati
 ```
 
-- `j.dig("bhasha")` bhi ek `Option` hai: wo cheez mile to `some`, na mile to `none`.
-- `.otherwise(json.null())`: na mile to khaali JSON le lo (tab loop mein kuch nahi chalega).
-- `.items()` list ke saare item deta hai. `item.as_text()` har item ko text banata hai (`Option`, isliye `.otherwise("?")`).
+- `j.dig("bhasha")` is also an `Option`: `some` if the thing is found, `none` if not.
+- `.otherwise(json.null())`: if it is not found, take an empty JSON (then nothing runs in the loop).
+- `.items()` gives all the items of a list. `item.as_text()` makes each item into text (an `Option`, so `.otherwise("?")`).
 
-## Sundar roop: `pretty`
+## The nice form: `pretty`
 
 ```niv
 import { json }
@@ -112,7 +112,7 @@ match json.parse("\{\"a\": 1, \"b\": [2, 3]\}") {
 }
 ```
 
-## Galat JSON
+## Wrong JSON
 
 ```niv
 import { json }
@@ -122,9 +122,9 @@ print(json.parse("[1, 2,"))
 fail("not valid json at line 1, column 7: the text ended too early")
 ```
 
-## JSON likhna: `json.write`
+## Writing JSON: `json.write`
 
-Apni cheezein (struct, list, map) ko JSON text mein badlo.
+Turn your own things (struct, list, map) into JSON text.
 
 ```niv
 import { json }
@@ -146,7 +146,7 @@ print(json.write({"a": 1, "b": 2}))
 {"a":1,"b":2}
 ```
 
-## Hash aur base64 (chhote bhai)
+## Hash and base64 (the little brothers)
 
 ```niv
 import { hash, base64 }
@@ -165,24 +165,24 @@ SGVsbG8sIE5pdiE=
 ok("Hello, Niv!")
 ```
 
-- **hash**: text ka ek "fingerprint" (ungli ka nishaan). Same text ka hamesha same code, text badla to code poora badal jata hai. Isse pata chalta hai file/text badli ya nahi.
-- **base64**: text ko aise akshron mein badalna jo kahin bhi safe bheje ja sakein, aur wapas badal sakein. `decode` ek `Result` deta hai.
+- **hash**: a "fingerprint" of a text. The same text always gives the same code, and if the text changes the code changes completely. With this you can tell whether a file/text has changed.
+- **base64**: changing text into characters that can be sent safely anywhere, and can be changed back. `decode` gives a `Result`.
 
-## Dhyan do
+## Note
 
-- JSON text mein braces `\{ \}` aur quote `\"` likhna mat bhoolna.
-- `get_text`, `get_int`... sab `Option` dete hain: `.otherwise(..)` ya `match` se kholo.
-- `json.parse` `Result` deta hai: `match ... { ok j { } fail why { } }`.
-- `hash` koi tala-chaabi (encryption) nahi hai, sirf fingerprint hai. `base64` bhi chhupata nahi, sirf roop badalta hai.
+- In JSON text do not forget to write braces as `\{ \}` and quotes as `\"`.
+- `get_text`, `get_int`... all give an `Option`: open them with `.otherwise(..)` or `match`.
+- `json.parse` gives a `Result`: `match ... { ok j { } fail why { } }`.
+- `hash` is not a lock-and-key (encryption), it is only a fingerprint. `base64` does not hide anything either, it only changes the form.
 
-## Abhyas
+## Exercises
 
-1. `{"x": 5, "y": 7}` ko parse karo aur `x + y` print karo (`get_int(..).otherwise(0)` use karo).
-2. `{"naam": "Neha"}` mein `"umar"` dhoondo aur na milne par `-1` print karo (`.otherwise(-1)`).
-3. Ek Map `{"a": 1, "b": 2, "c": 3}` ko `json.write` se text banao aur print karo.
-4. `"Niv"` ka base64 banao, phir wapas decode karke print karo.
+1. Parse `{"x": 5, "y": 7}` and print `x + y` (use `get_int(..).otherwise(0)`).
+2. In `{"naam": "Neha"}` look for `"umar"` and print `-1` if it is not found (`.otherwise(-1)`).
+3. Turn a Map `{"a": 1, "b": 2, "c": 3}` into text with `json.write` and print it.
+4. Make the base64 of `"Niv"`, then decode it back and print it.
 
-### Jawab
+### Answers
 
 **1.**
 

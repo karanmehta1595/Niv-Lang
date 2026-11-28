@@ -1,6 +1,6 @@
-# Chapter 2 - Variable: `let`
+# Chapter 2 - Variables: `let`
 
-Variable ek **dibba** hai jisme tum koi cheez rakhte ho aur use naam dete ho. Naya dibba banane ke liye `let` likhte hain.
+A variable is a **box** where you keep something and give it a name. To make a new box, write `let`.
 
 ```niv
 let naam = "Karan"
@@ -11,11 +11,11 @@ print(naam, umar)
 Karan 26
 ```
 
-`let naam = "Karan"` ka matlab: "ek naya dibba bana, uska naam `naam`, usme `"Karan"` rakh."
+`let naam = "Karan"` means: "make a new box, call it `naam`, and put `"Karan"` in it."
 
-## Dibbe ki cheez badalna
+## Changing what is in the box
 
-Naya dibba `let` se banta hai. Jab dibba pehle se bana ho aur sirf uski cheez badalni ho, to `let` **nahi** likhte.
+A new box is made with `let`. When the box already exists and you only want to change what is inside, you do **not** write `let`.
 
 ```niv
 let umar = 26
@@ -32,13 +32,13 @@ print(umar)
 25
 ```
 
-- `umar = 27` - dibbe mein 27 rakh do.
-- `umar += 1` - dibbe mein 1 jod do (`umar = umar + 1` ka chhota roop).
-- Aise hi `-=` (ghatao), `*=` (guna), `/=` (bhaag).
+- `umar = 27` - put 27 in the box.
+- `umar += 1` - add 1 to the box (a short form of `umar = umar + 1`).
+- In the same way: `-=` (subtract), `*=` (multiply), `/=` (divide).
 
-Kyun `let` aur bina `let` alag hain? Bade program mein ek nazar mein pata chalta hai: `let` dikha to "yahan naya dibba bana", `let` nahi dikha to "yahan sirf badla".
+Why are `let` and no `let` different? In a big program you can see at a glance: if you see `let`, "a new box is made here"; if there is no `let`, "something is only changed here".
 
-## Galti: `let` bhoole to?
+## Mistake: what if you forget `let`?
 
 ```niv
 x = 5
@@ -49,11 +49,11 @@ print(x)
 a new variable is made with let
 ```
 
-Niv saaf bolta hai: naya variable `let` se banta hai.
+Niv says it clearly: a new variable is made with `let`.
 
-## Naye dibbe se purana chhup jata hai
+## A new box hides the old one
 
-Same naam se dobara `let` likho to naya dibba banta hai, purana chhup jata hai (ise *shadowing* kehte hain). Naye dibbe mein dusre type ki cheez bhi rakh sakte ho.
+If you write `let` again with the same name, a new box is made and the old one is hidden (this is called *shadowing*). The new box can even hold a different type of thing.
 
 ```niv
 let x = 5
@@ -66,9 +66,9 @@ print(x)
 paanch
 ```
 
-## Naam mein space
+## Spaces in names
 
-Niv mein naam mein space bhi chalta hai! Poora hissa ek hi naam hota hai.
+In Niv, a name can contain spaces too! The whole part is one name.
 
 ```niv
 let total marks = 450
@@ -81,7 +81,7 @@ print(total marks - pass marks)
 417
 ```
 
-## Ek line mein do dibbe
+## Two boxes in one line
 
 ```niv
 let a, b = 1, 2
@@ -94,11 +94,11 @@ print(x + y)
 30
 ```
 
-Comma se alag-alag naam, aur barabar ginti ki values. Bracket `( )` wali values ek **tuple** hai (do cheezein ek saath); `let (x, y) = (10, 20)` use khol deta hai.
+Names are separated by commas, with the same number of values. The values in brackets `( )` are a **tuple** (two things together); `let (x, y) = (10, 20)` opens it up.
 
-## `const` - jo kabhi nahi badalta
+## `const` - something that never changes
 
-Kuch cheezein pakki hoti hain, jaise pi. Unke liye `const`, file ke sabse upar (kisi `{ }` ke bahar).
+Some things are fixed, like pi. For these use `const`, at the very top of the file (outside any `{ }`).
 
 ```niv
 const PI = 3.14
@@ -109,9 +109,9 @@ print(PI * r * r)
 12.56
 ```
 
-## Kisme kya rakh sakte ho?
+## What can you keep in a box?
 
-Har cheez ka ek *kind* hota hai: `Int` (poora number), `Float` (point wala number), `String` (text), `Bool` (`true`/`false`). Niv khud pehchan leta hai, par tum likh bhi sakte ho:
+Every thing has a *kind*: `Int` (whole number), `Float` (number with a point), `String` (text), `Bool` (`true`/`false`). Niv finds this out itself, but you can also write it:
 
 ```niv
 let umar: Int = 12
@@ -124,7 +124,7 @@ print(umar, height, naam, khush)
 12 4.5 Asha true
 ```
 
-Dusre kind ki cheez rakhne ki koshish karo to error:
+If you try to put a different kind of thing in, you get an error:
 
 ```niv
 let umar = 12
@@ -135,20 +135,20 @@ print(umar)
 'umar' holds Int but this value is String
 ```
 
-## Dhyan do
+## Note
 
-- Naya = `let`. Badalna = bina `let`.
-- Jis variable ko kabhi padha hi nahi, uske liye Niv warning deta hai. Agar jaan-boojh ke chhodna ho to naam `_` se shuru karo, jaise `_kaam`.
-- Variable ka naam kaam batane wala rakho: `umar`, `total marks`.
+- New = `let`. Change = no `let`.
+- If you never read a variable, Niv gives a warning. If you leave it on purpose, start the name with `_`, like `_kaam`.
+- Give a variable a name that tells what it is for: `umar`, `total marks`.
 
-## Abhyas
+## Exercises
 
-1. Apna naam aur umar variable mein rakho aur `print` karo.
-2. Ek variable `score = 10` banao, usme 5 jodo, phir 2 se guna karo (`*=`), aur print karo.
-3. Do variable `a = 7` aur `b = 3` banao. Unka jod, ghatav aur guna ek hi `print` mein likho.
-4. `let x = 1`, phir `let x = x + 1` do baar likho. Aakhir mein x kitna hai?
+1. Keep your name and age in variables and `print` them.
+2. Make a variable `score = 10`, add 5 to it, then multiply by 2 (`*=`), and print it.
+3. Make two variables `a = 7` and `b = 3`. Print their sum, difference and product in one `print`.
+4. Write `let x = 1`, then `let x = x + 1` two times. What is x at the end?
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -196,4 +196,4 @@ print(x)
 3
 ```
 
-Har `let x` naya dibba banata hai, aur naya dibba purane x se shuru hota hai.
+Every `let x` makes a new box, and the new box starts from the old x.

@@ -1,10 +1,10 @@
-# Chapter 15 - Trait: "jo ye kaam kar sake"
+# Chapter 15 - Traits: "anything that can do this"
 
-Socho school mein ek khel hai: "Jo bhi **bol** sakta hai, haath uthao!" Billi haath uthati hai, tota bhi, kutta bhi. Khel ko parwah nahi ki tum kaun ho. Bas ek sawal: *bol sakte ho?*
+Imagine a game at school: "Whoever can **speak**, raise your hand!" The cat raises its hand, so does the parrot, so does the dog. The game does not care who you are. Only one question: *can you speak?*
 
-Niv mein is khel ka naam hai **trait**. Trait sirf ek **list** hai: "jo bhi ye function rakhta hai, wo meri team mein hai."
+In Niv this game is called a **trait**. A trait is only a **list**: "whoever has these functions is on my team."
 
-## Pehla trait
+## The first trait
 
 ```niv
 trait Shape {
@@ -36,17 +36,17 @@ circle ka area 12.0
 square ka area 9.0
 ```
 
-Kya hua?
+What happened?
 
-- `trait Shape { ... }` ne sirf **naam** likhe: `area()` aur `name()`. Andar koi kaam nahi likha, sirf "ye functions chahiye".
-- `Circle` aur `Square` ne apne-apne `area()` aur `name()` likhe. Kahin "implements" ya "Shape hai" likhna nahi pada. Niv khud dekh leta hai ki functions maujood hain.
-- `describe(x: Shape)` ka matlab: "mujhe koi bhi struct do, bas wo `Shape` wale functions rakhta ho."
+- `trait Shape { ... }` wrote only the **names**: `area()` and `name()`. It did not write any work inside, only "these functions are needed".
+- `Circle` and `Square` wrote their own `area()` and `name()`. We did not have to write "implements" or "is a Shape" anywhere. Niv sees for itself that the functions exist.
+- `describe(x: Shape)` means: "give me any struct, as long as it has the `Shape` functions."
 
-Ek hi `describe` dono ke liye chala. Yahi trait ki taakat hai: **ek code, kai tarah ke struct**.
+One `describe` worked for both. This is the power of a trait: **one piece of code, many kinds of struct**.
 
-## Trait mein extra bhi ho sakta hai
+## A trait can have extras too
 
-Struct trait se zyada functions rakh sakta hai. Trait sirf wahi maangta hai jo uski list mein hai.
+A struct may have more functions than the trait. The trait only asks for what is in its list.
 
 ```niv
 trait Animal {
@@ -80,9 +80,9 @@ main bolta hoon tweet, mere 2 pair hain
 Mini purrs
 ```
 
-`purr()` `Animal` ki list mein nahi tha, par `Cat` ke paas hai, to `Cat().purr()` seedha chalta hai. Lekin `intro` ke andar `a.purr()` nahi likh sakte: `intro` ko sirf itna pata hai ki `a` ek `Animal` hai.
+`purr()` was not in the list of `Animal`, but `Cat` has it, so `Cat().purr()` works directly. But inside `intro` you cannot write `a.purr()`: `intro` only knows that `a` is an `Animal`.
 
-## Trait ka function input bhi le sakta hai
+## A trait function can take inputs too
 
 ```niv
 trait Greeter {
@@ -109,9 +109,9 @@ Namaste Karan!
 Hello Karan!
 ```
 
-## Alag struct, same naam ka function (bina trait ke)
+## Different structs, a function with the same name (without a trait)
 
-Trait ke bina bhi do struct mein ek hi naam ka function ho sakta hai. Niv sahi wala chun leta hai.
+Even without a trait, two structs can have a function with the same name. Niv picks the right one.
 
 ```niv
 struct Cat {
@@ -128,21 +128,21 @@ meow
 woof
 ```
 
-## Dhyan do
+## Note
 
-- Trait mein sirf function ke **naam, inputs aur jawab ka kind** likhte hain, andar ka kaam nahi.
-- Struct ko bolna nahi padta ki wo kaun sa trait hai. Functions hone chahiye, bas.
-- Agar struct mein trait ka koi function nahi hai, to program nahi banta. Tab seedhe dekho: trait ki list mein kaun sa function hai jo struct mein likhna reh gaya.
-- Trait ko function ke input mein likhte hain: `fn describe(x: Shape)`.
+- In a trait you write only the function's **name, inputs and the kind of the answer**, not the work inside.
+- A struct does not have to say which trait it is. It just has to have the functions.
+- If a struct is missing a function of the trait, the program is not built. Then look directly: which function from the trait's list is left unwritten in the struct.
+- A trait is written in a function's input: `fn describe(x: Shape)`.
 
-## Abhyas
+## Exercises
 
-1. `trait Speaker` banao jisme `fn say() -> String` ho. `Robot` aur `Parrot` struct banao, dono ka alag `say()`. Ek function `listen(s: Speaker)` likho jo `s.say()` print kare.
-2. `trait Counter` banao: `fn count() -> Int`. `Pair` struct (2 numbers rakhe) aur `Trio` struct (3 numbers) banao, dono ka `count()` unke numbers ki ginti de. `show(c: Counter)` se dono print karo.
-3. `Square` aur `Circle` wale `Shape` example mein ek aur struct `Rect` jodo (`w`, `h`, `area()`, `name()`). `describe(Rect(2.0, 5.0))` chalao.
-4. `Cat` mein ek extra function `purr()` hai. Kya `intro(a: Animal)` ke andar `a.purr()` likh sakte ho? Jawab sochkar likho (chalao mat, sirf soch ke bolo kyun).
+1. Make a `trait Speaker` with `fn say() -> String`. Make structs `Robot` and `Parrot`, each with its own `say()`. Write a function `listen(s: Speaker)` that prints `s.say()`.
+2. Make a `trait Counter`: `fn count() -> Int`. Make a `Pair` struct (holds 2 numbers) and a `Trio` struct (3 numbers), where `count()` of each gives how many numbers it has. Print both with `show(c: Counter)`.
+3. In the `Shape` example with `Square` and `Circle`, add one more struct `Rect` (`w`, `h`, `area()`, `name()`). Run `describe(Rect(2.0, 5.0))`.
+4. `Cat` has an extra function `purr()`. Can you write `a.purr()` inside `intro(a: Animal)`? Write your answer by thinking (do not run it, just say why).
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -217,4 +217,4 @@ describe(Rect(2.0, 5.0))
 rect ka area 10.0
 ```
 
-**4.** Nahi. `intro` ko sirf itna pata hai ki `a` ek `Animal` hai, aur `Animal` ki list mein `speak()` aur `legs()` hain, `purr()` nahi. Aur socho: `intro(Bird())` bhi chalta hai, aur `Bird` ke paas `purr()` hai hi nahi! Isliye `intro` ke andar sirf trait wale functions hi bulaye ja sakte hain.
+**4.** No. `intro` only knows that `a` is an `Animal`, and the list of `Animal` has `speak()` and `legs()`, not `purr()`. And think: `intro(Bird())` works too, and `Bird` does not have `purr()` at all! So inside `intro` only the functions from the trait can be called.

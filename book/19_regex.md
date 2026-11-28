@@ -1,29 +1,29 @@
-# Chapter 19 - Regex aur URL: text mein pattern dhoondhna
+# Chapter 19 - Regex and URL: finding patterns in text
 
-Maan lo tumhe ek lambe text mein se saare **phone number** nikalne hain. Har number alag dikhta hai, par sabme **digits** hote hain. Aise "dikhne ke tareeke" ko **pattern** kehte hain, aur pattern se text dhoondhne ko **regex**.
+Suppose you must take out all the **phone numbers** from a long text. Every number looks different, but all of them have **digits**. Such a "way of looking" is called a **pattern**, and finding text with a pattern is called **regex**.
 
-Shuru mein: `import { regex }`.
+At the start: `import { regex }`.
 
-## Pattern ke akshar
+## The letters of a pattern
 
-| Pattern | Matlab |
+| Pattern | Meaning |
 |---|---|
-| `[0-9]` ya `\d` | ek digit |
-| `[a-z]` | a se z tak ka ek chhota akshar |
-| `\w` | ek akshar, digit ya `_` |
-| `\s` | ek khaali jagah (space) |
-| `.` | koi bhi ek akshar |
-| `+` | pichla hissa **ek ya zyada** baar |
-| `*` | pichla hissa **zero ya zyada** baar |
-| `?` | pichla hissa **ho bhi sakta hai, nahi bhi** |
-| `( )` | group (ek hissa alag pakadna) |
-| `\|` | ya |
-| `^` | text ki shuruaat |
-| `$` | text ka ant |
+| `[0-9]` or `\d` | one digit |
+| `[a-z]` | one small letter from a to z |
+| `\w` | one letter, digit or `_` |
+| `\s` | one blank space |
+| `.` | any one character |
+| `+` | the previous part **one or more** times |
+| `*` | the previous part **zero or more** times |
+| `?` | the previous part **may or may not be there** |
+| `( )` | a group (catch one part separately) |
+| `\|` | or |
+| `^` | the start of the text |
+| `$` | the end of the text |
 
-Pattern ke andar `.` (bindu) ko sach-much bindu banana ho to `\.` likho.
+To make a `.` (dot) inside a pattern a real dot, write `\.`.
 
-## `matches`: poora text pattern jaisa hai?
+## `matches`: is the whole text like the pattern?
 
 ```niv
 import { regex }
@@ -40,9 +40,9 @@ true
 false
 ```
 
-`^` aur `$` lagane se "poora text" jaanchta hai. Bina inke "text ke andar kahin bhi".
+With `^` and `$` it checks the "whole text". Without them it checks "anywhere inside the text".
 
-## `find` aur `find_all`: dhoondho
+## `find` and `find_all`: look for it
 
 ```niv
 import { regex }
@@ -57,9 +57,9 @@ some("42")
 none
 ```
 
-`find` pehla milne wala deta hai (`Option`), `find_all` sab ki list.
+`find` gives the first match (an `Option`), `find_all` gives a list of all of them.
 
-## `groups`: bracket ke andar ka hissa
+## `groups`: the part inside brackets
 
 ```niv
 import { regex }
@@ -72,9 +72,9 @@ some(["karan", "site"])
 none
 ```
 
-Har `( )` ek group hai. Pehle group mein `karan`, doosre mein `site`.
+Every `( )` is a group. `karan` is in the first group, `site` in the second.
 
-## `replace` aur `split`
+## `replace` and `split`
 
 ```niv
 import { regex }
@@ -87,12 +87,12 @@ phone 76/98
 ["a", "b", "c"]
 ```
 
-- `replace(pattern, text, naya)`: milne wale hissa ko `naya` se badalta hai. `$1`, `$2` group ke hissa hain.
-- `split(pattern, text)`: pattern par text ko kaatkar list banata hai. `,\s*` = "comma, phir koi bhi space".
+- `replace(pattern, text, new)`: swaps the matching part with `new`. `$1`, `$2` are the parts of the groups.
+- `split(pattern, text)`: cuts the text at the pattern and makes a list. `,\s*` = "a comma, then any spaces".
 
-## Ginti wale braces
+## Braces for counting
 
-Pattern mein "kitni baar" ke liye `a{2,3}` likhte hain. Niv text mein braces ko `\{` aur `\}` likhna padta hai.
+For "how many times" in a pattern you write `a{2,3}`. In Niv text the braces must be written as `\{` and `\}`.
 
 ```niv
 import { regex }
@@ -105,9 +105,9 @@ true
 false
 ```
 
-## URL: website ka pata todna
+## URL: breaking up a website address
 
-URL jaise `https://site.com:8080/a/b?x=1#top` mein kai hisse hote hain. Shuru mein: `import { url }`.
+A URL like `https://site.com:8080/a/b?x=1#top` has many parts. At the start: `import { url }`.
 
 ```niv
 import { url }
@@ -133,25 +133,25 @@ a%20b%26c
 ok("a b")
 ```
 
-- `url.parts(..)` ek `Result` deta hai, usme `scheme`, `host`, `port`, `path`, `query`, `fragment` hote hain.
-- `url.query("x=1&y=2")` `?` ke baad wala hissa Map bana deta hai.
-- `url.encode` space aur khaas akshar ko `%20`-type code mein badalta hai (taaki URL mein safe jaye), `url.decode` wapas karta hai (`Result`).
+- `url.parts(..)` gives a `Result`, and in it there are `scheme`, `host`, `port`, `path`, `query`, `fragment`.
+- `url.query("x=1&y=2")` makes a Map from the part after `?`.
+- `url.encode` changes spaces and special characters into `%20`-type codes (so that it is safe in a URL), `url.decode` changes them back (a `Result`).
 
-## Dhyan do
+## Note
 
-- Pattern text mein `\d`, `\w`, `\s`, `\.` seedhe likh sakte ho (ek backslash).
-- Braces ke liye `\{` `\}`.
-- `find`, `groups` jaise sawal `Option` dete hain: na mile to `none`.
-- Chhote kaam ke liye `matches` aur `find_all` sabse kaam ke hain.
+- In a pattern text you can write `\d`, `\w`, `\s`, `\.` directly (one backslash).
+- For braces use `\{` `\}`.
+- Questions like `find`, `groups` give an `Option`: `none` if nothing is found.
+- For small jobs `matches` and `find_all` are the most useful.
 
-## Abhyas
+## Exercises
 
-1. `"tel 98765 aur 12345 ya 777"` mein se saare numbers `find_all` se nikalo.
-2. `regex.matches` se jaanchlo ki `"ab12"` mein sirf letters aur digits hain (`^[a-z0-9]+$`). Phir `"ab 12"` par.
-3. `"a1b22c333"` ko digits par `split` karo (`[0-9]+`).
-4. `url.query("naam=Neha&umar=12")` mein se `"umar"` nikalo.
+1. From `"tel 98765 aur 12345 ya 777"` take out all the numbers with `find_all`.
+2. With `regex.matches` check that `"ab12"` has only letters and digits (`^[a-z0-9]+$`). Then try `"ab 12"`.
+3. `split` `"a1b22c333"` at the digits (`[0-9]+`).
+4. From `url.query("naam=Neha&umar=12")` take out `"umar"`.
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -185,7 +185,7 @@ print(regex.split("[0-9]+", "a1b22c333"))
 ["a", "b", "c", ""]
 ```
 
-(Aakhir mein `333` ke baad kuch nahi bacha, isliye ek khaali text `""` milta hai.)
+(Nothing was left after `333` at the end, so you get one empty text `""`.)
 
 **4.**
 

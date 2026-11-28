@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 10 - &quot;Maybe&quot; answers: Option and Result | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 10 - &quot;Maybe&quot; answers: Option and Result. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/10_option_result.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 10 - &quot;Shayad&quot; wale jawab: Option aur Result. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 10 - &quot;Maybe&quot; answers: Option and Result | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 10 - &quot;Maybe&quot; answers: Option and Result. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/10_option_result.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 10 - "Shayad" wale jawab: Option aur Result</h1>
-<p>Kuch sawalon ka jawab hamesha nahi milta. "Is list mein 100 se bada number hai?" - ho sakta hai na ho. Aise jawab ke liye Niv do cheezein deta hai.</p>
-<h2>Option: kuch hai ya kuch nahi</h2>
+<h1>Chapter 10 - "Maybe" answers: Option and Result</h1>
+<p>Some questions do not always have an answer. "Is there a number bigger than 100 in this list?" - maybe there is not. For such answers Niv gives you two things.</p>
+<h2>Option: there is something, or there is nothing</h2>
 <ul>
-<li><code>some(5)</code> - "haan, ye raha: 5".</li>
-<li><code>none</code> - "kuch nahi mila".</li>
+<li><code>some(5)</code> - "yes, here it is: 5".</li>
+<li><code>none</code> - "nothing was found".</li>
 </ul>
 <pre><code class="language-niv">fn safe_div(a: Int, b: Int) -&gt; Option of Int {
     if b == 0 {
@@ -39,9 +39,9 @@ print(safe_div(1, 0))
 <pre><code class="language-text">some(5)
 none
 </code></pre>
-<p><code>-&gt; Option of Int</code> ka matlab: "ya to Int milega (<code>some</code>), ya kuch nahi (<code>none</code>)".</p>
-<h2>Option kholna</h2>
-<p><strong>Tareeka 1: <code>.otherwise(default)</code></strong> - kuch nahi mila to ye le lo.</p>
+<p><code>-&gt; Option of Int</code> means: "either you get an Int (<code>some</code>), or nothing (<code>none</code>)".</p>
+<h2>Opening an Option</h2>
+<p><strong>Way 1: <code>.otherwise(default)</code></strong> - if nothing was found, take this.</p>
 <pre><code class="language-niv">fn safe_div(a: Int, b: Int) -&gt; Option of Int {
     if b == 0 { none } else { some(a / b) }
 }
@@ -51,7 +51,7 @@ print(safe_div(1, 0).otherwise(-1))
 <pre><code class="language-text">5
 -1
 </code></pre>
-<p><strong>Tareeka 2: <code>match</code></strong> - dono haalat alag sambhalo.</p>
+<p><strong>Way 2: <code>match</code></strong> - handle the two cases separately.</p>
 <pre><code class="language-niv">fn safe_div(a: Int, b: Int) -&gt; Option of Int {
     if b == 0 { none } else { some(a / b) }
 }
@@ -67,17 +67,17 @@ match safe_div(9, 0) {
 <pre><code class="language-text">mila: 3
 nahi mila
 </code></pre>
-<p><strong>Tareeka 3: sawal poochna.</strong></p>
+<p><strong>Way 3: asking a question.</strong></p>
 <pre><code class="language-niv">let x = [1, 2, 3].find(n =&gt; n &gt; 5)
 print(x.is_none(), x.is_some())
 </code></pre>
 <pre><code class="language-text">true false
 </code></pre>
-<h2>Result: kaam hua ya nahi (aur kyun nahi)</h2>
-<p>Option sirf "mila ya nahi" batata hai. <strong>Result</strong> kaam fail hone ka <em>kaaran</em> bhi batata hai.</p>
+<h2>Result: did the job work or not (and why not)</h2>
+<p>An Option only says "found or not". A <strong>Result</strong> also tells you the <em>reason</em> a job failed.</p>
 <ul>
-<li><code>ok(42)</code> - kaam hua, jawab 42.</li>
-<li><code>fail("kaaran")</code> - kaam nahi hua, ye wajah hai.</li>
+<li><code>ok(42)</code> - the job worked, the answer is 42.</li>
+<li><code>fail("reason")</code> - the job did not work, this is the cause.</li>
 </ul>
 <pre><code class="language-niv">fn umar_check(n: Int) -&gt; Result of Int {
     if n &lt; 0 {
@@ -92,7 +92,7 @@ print(umar_check(-1))
 <pre><code class="language-text">ok(12)
 fail(&quot;umar ulti nahi ho sakti&quot;)
 </code></pre>
-<p>Kholna <code>match</code> se (<code>ok v</code>, <code>fail why</code>) ya <code>.otherwise</code>:</p>
+<p>You open it with <code>match</code> (<code>ok v</code>, <code>fail why</code>) or with <code>.otherwise</code>:</p>
 <pre><code class="language-niv">fn umar_check(n: Int) -&gt; Result of Int {
     if n &lt; 0 { fail(&quot;umar ulti nahi ho sakti&quot;) } else { ok(n) }
 }
@@ -109,8 +109,8 @@ print(umar_check(-5).message())
 true true
 umar ulti nahi ho sakti
 </code></pre>
-<h2>Text se number</h2>
-<p>Text ko number banana fail ho sakta hai, isliye <code>parse_int</code> Result deta hai.</p>
+<h2>From text to number</h2>
+<p>Turning text into a number can fail, so <code>parse_int</code> gives a Result.</p>
 <pre><code class="language-niv">print(&quot;12&quot;.parse_int())
 print(&quot;abc&quot;.parse_int())
 print(&quot;12&quot;.parse_int().otherwise(0) + 1)
@@ -123,8 +123,8 @@ fail(&quot;'abc' is not a whole number&quot;)
 1
 ok(2.5)
 </code></pre>
-<h2><code>?</code> - fail ho to wahin ruk jao</h2>
-<p>Kai kaam line se karne hon aur koi bhi fail ho to baaki chhod dena ho, to <code>?</code> lagao. Ye sirf aise function mein chalta hai jo khud <code>Result</code> ya <code>Option</code> deta ho.</p>
+<h2><code>?</code> - if it fails, stop right there</h2>
+<p>If you must do many jobs in a row and want to skip the rest when any one fails, add <code>?</code>. This works only inside a function that itself gives a <code>Result</code> or an <code>Option</code>.</p>
 <pre><code class="language-niv">fn jodo(a: String, b: String) -&gt; Result of Int {
     let x = a.parse_int()?
     let y = b.parse_int()?
@@ -136,21 +136,21 @@ print(jodo(&quot;3&quot;, &quot;oops&quot;))
 <pre><code class="language-text">ok(7)
 fail(&quot;'oops' is not a whole number&quot;)
 </code></pre>
-<p><code>?</code> ka matlab: "agar yahan fail hua to function turant wahi <code>fail</code> wapas de de, warna andar ki value le lo."</p>
-<h2>Dhyan do</h2>
+<p><code>?</code> means: "if it failed here, the function immediately gives back that same <code>fail</code>, otherwise take the value inside."</p>
+<h2>Note</h2>
 <ul>
-<li><code>some(x)</code>/<code>none</code> -&gt; <code>Option</code>. <code>ok(x)</code>/<code>fail(kaaran)</code> -&gt; <code>Result</code>.</li>
-<li><code>.otherwise(default)</code> sabse aasaan tareeka hai.</li>
-<li>Jis cheez ka jawab "shayad" ho (<code>find</code>, <code>get</code>, <code>pop</code>, <code>parse_int</code>, files padhna), use hamesha in tareeko se kholo.</li>
+<li><code>some(x)</code>/<code>none</code> -&gt; <code>Option</code>. <code>ok(x)</code>/<code>fail(reason)</code> -&gt; <code>Result</code>.</li>
+<li><code>.otherwise(default)</code> is the easiest way.</li>
+<li>Anything whose answer is "maybe" (<code>find</code>, <code>get</code>, <code>pop</code>, <code>parse_int</code>, reading files) should always be opened in one of these ways.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li><code>pehla_bada(list, n)</code> banao jo list ka pehla number de jo <code>n</code> se bada ho, <code>Option of Int</code> mein. (<code>find</code> use karo.) <code>[1, 5, 9]</code> aur <code>n = 3</code> try karo.</li>
-<li><code>"7"</code> aur <code>"x"</code> ko <code>.otherwise(-1)</code> se number banakar print karo.</li>
-<li><code>bhaag(a, b)</code> ko <code>Result of Int</code> banao: <code>b == 0</code> ho to <code>fail("zero se bhaag nahi")</code>. Dono haalat <code>match</code> se print karo.</li>
-<li><code>teen_jod(a, b, c)</code> jisme teeno <code>String</code> hon, <code>?</code> se teeno ko <code>parse_int</code> karke jod de.</li>
+<li>Make <code>pehla_bada(list, n)</code> which gives the first number in the list that is bigger than <code>n</code>, as an <code>Option of Int</code>. (Use <code>find</code>.) Try <code>[1, 5, 9]</code> and <code>n = 3</code>.</li>
+<li>Turn <code>"7"</code> and <code>"x"</code> into numbers with <code>.otherwise(-1)</code> and print them.</li>
+<li>Make <code>bhaag(a, b)</code> a <code>Result of Int</code>: if <code>b == 0</code> give <code>fail("zero se bhaag nahi")</code>. Print both cases with <code>match</code>.</li>
+<li>Make <code>teen_jod(a, b, c)</code> where all three are <code>String</code>s, and add them after <code>parse_int</code> using <code>?</code>.</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">fn pehla_bada(list: List of Int, n: Int) -&gt; Option of Int {
     list.find(x =&gt; x &gt; n)
@@ -200,7 +200,7 @@ print(teen_jod(&quot;1&quot;, &quot;dos&quot;, &quot;3&quot;))
 </code></pre>
 <pre><code class="language-text">ok(6)
 fail(&quot;'dos' is not a whole number&quot;)
-</code></pre><div class="pager"><span><a href="09_struct_enum.html">&larr; Chapter 9 - `struct`, `enum` aur `match`</a></span><a href="index.html">Contents</a><span><a href="11_files_input.html">Chapter 11 - Files aur keyboard se poochna &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="09_struct_enum.html">&larr; Chapter 9 - `struct`, `enum` and `match`</a></span><a href="index.html">Contents</a><span><a href="11_files_input.html">Chapter 11 - Files and asking from the keyboard &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

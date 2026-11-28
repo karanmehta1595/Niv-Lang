@@ -1,8 +1,8 @@
-# Chapter 7 - Functions: apne kaam ke naam
+# Chapter 7 - Functions: giving a name to your work
 
-**Function** ek chhota machine hai. Ek baar banao, baar-baar use karo. Kuch cheez andar daalo (input), kuch wapas pao (jawab).
+A **function** is a small machine. Make it once, use it again and again. Put something in (input), get something back (the answer).
 
-## Pehla function
+## The first function
 
 ```niv
 fn double(x) -> x * 2
@@ -15,12 +15,12 @@ print(double(5))
 10
 ```
 
-- `fn` = function banao. `double` uska naam. `(x)` input. `-> x * 2` ka matlab "jawab ye hai".
-- Function ko bulane ke liye `double(21)` likhte hain.
+- `fn` = make a function. `double` is its name. `(x)` is the input. `-> x * 2` means "the answer is this".
+- To call the function, write `double(21)`.
 
-## Kai lines wala function
+## A function with many lines
 
-Jab kaam bada ho to `{ }` mein likho. **Aakhri line ki value** wapas aati hai.
+When the work is bigger, write it inside `{ }`. The value of the **last line** comes back.
 
 ```niv
 fn area(w, h) {
@@ -33,7 +33,7 @@ print(area(3, 4))
 12
 ```
 
-`return` bhi likh sakte ho; wo kahin bhi function ko rok ke jawab de deta hai:
+You can also write `return`; it stops the function anywhere and gives the answer:
 
 ```niv
 fn pehla_bada(a, b) {
@@ -48,7 +48,7 @@ print(pehla_bada(3, 9))
 9
 ```
 
-## Kind likhna (zaroori nahi, par saaf)
+## Writing the kind (not required, but clear)
 
 ```niv
 fn circle(r: Float) -> Float {
@@ -65,11 +65,11 @@ greet("Asha")
 Namaste Asha!
 ```
 
-`r: Float` = input ka kind. `-> Float` = jawab ka kind. `greet` kuch wapas nahi deta, sirf kaam karta hai.
+`r: Float` = the kind of the input. `-> Float` = the kind of the answer. `greet` gives nothing back, it only does a job.
 
-## Ek function, kai kinds
+## One function, many kinds
 
-Bina kind likhe function har kind par chalta hai:
+A function written without kinds works on every kind:
 
 ```niv
 fn twice(x) {
@@ -85,7 +85,7 @@ print(twice("ab"))
 abab
 ```
 
-## if ki value wapas dena
+## Giving back the value of an if
 
 ```niv
 fn bada(a, b) {
@@ -97,9 +97,9 @@ print(bada(3, 9))
 9
 ```
 
-## Function apne ko bula sakta hai (recursion)
+## A function can call itself (recursion)
 
-5 ka factorial = 5 x 4 x 3 x 2 x 1.
+The factorial of 5 = 5 x 4 x 3 x 2 x 1.
 
 ```niv
 fn fact(n: Int) -> Int {
@@ -117,7 +117,7 @@ print(fact(10))
 3628800
 ```
 
-## Do cheezein wapas dena (tuple)
+## Giving back two things (a tuple)
 
 ```niv
 fn chhota_bada(a: Int, b: Int) -> (Int, Int) {
@@ -130,9 +130,9 @@ print(lo, hi)
 2 9
 ```
 
-## Bahar ka variable badalna: `&`
+## Changing a variable outside: `&`
 
-Normal function ko value ki **copy** milti hai, isliye bahar ka variable nahi badalta. Badalna ho to input se pehle `&` likho, aur bulate waqt bhi `&` likho.
+A normal function gets a **copy** of the value, so the variable outside does not change. If you want to change it, write `&` before the input, and write `&` when you call it too.
 
 ```niv
 fn ek_badhao(&n: Int) {
@@ -146,7 +146,7 @@ print(c)
 6
 ```
 
-## Chhota function variable mein (closure)
+## A small function in a variable (closure)
 
 ```niv
 let sq = x => x * x
@@ -157,11 +157,11 @@ print(sq(7), jod(2, 3))
 49 5
 ```
 
-`x => x * x` ka matlab "x do, x * x lo". Ye aage list ke saath bahut kaam aata hai (chapter 8).
+`x => x * x` means "give x, get x * x". This is very useful with lists later (chapter 8).
 
-## Function kahin bhi likho
+## Write a function anywhere
 
-Function pehle likho ya baad mein, Niv dono jagah dhoondh leta hai:
+You can write a function before or after it is used, Niv finds it either way:
 
 ```niv
 print(salam("Ravi"))
@@ -174,10 +174,10 @@ fn salam(naam: String) -> String {
 Salam, Ravi
 ```
 
-## Dhyan do
+## Note
 
-- Function sirf file ke upar (top level) likhte hain, kisi `{ }` ke andar nahi.
-- Input ki ginti galat ho to error: `f needs 1 input(s) but gets 2`.
+- Functions are written only at the top of the file (top level), not inside any `{ }`.
+- If the number of inputs is wrong you get an error: `f needs 1 input(s) but gets 2`.
 
 ```niv
 fn f(a) -> a
@@ -187,14 +187,14 @@ print(f(1, 2))
 f needs 1 input(s) but gets 2
 ```
 
-## Abhyas
+## Exercises
 
-1. `teen_guna(x)` banao jo x ka teen guna de. `teen_guna(7)` print karo.
-2. `even(n)` banao jo `true` de agar n jod ho, warna `false`. `even(4)` aur `even(7)` try karo.
-3. `jod_tak(n)` banao jo 1 se n tak ka jod de. `jod_tak(10)` = 55.
-4. `batao(naam, umar)` banao jo `"Karan 26 saal ka hai"` jaisa kuch print kare.
+1. Make `teen_guna(x)` which gives three times x. Print `teen_guna(7)`.
+2. Make `even(n)` which gives `true` if n is even, otherwise `false`. Try `even(4)` and `even(7)`.
+3. Make `jod_tak(n)` which gives the sum from 1 to n. `jod_tak(10)` = 55.
+4. Make `batao(naam, umar)` which prints something like `"Karan 26 saal ka hai"`.
 
-### Jawab
+### Answers
 
 **1.**
 

@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 22 - UI ka chhota parichay: window, Panel, Button | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 22 - UI ka chhota parichay: window, Panel, Button. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 22 - A short introduction to UI: window, Panel, Button | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 22 - A short introduction to UI: window, Panel, Button. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/22_ui.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 22 - UI ka chhota parichay: window, Panel, Button | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 22 - UI ka chhota parichay: window, Panel, Button. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 22 - A short introduction to UI: window, Panel, Button | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 22 - A short introduction to UI: window, Panel, Button. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/22_ui.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 22 - UI ka chhota parichay: window, Panel, Button</h1>
-<p>Ab tak tumhare programs <strong>terminal</strong> (kaali screen) mein chalte the. Is chapter mein hum <strong>window</strong> (asli app jaisi) ki shuruaat dekhenge: title, hisse (<strong>Panel</strong>), aur <strong>Button</strong>.</p>
-<p><strong>Zaroori baat pehle:</strong> UI abhi Niv mein ban raha hai. Is chapter mein sirf wahi hai jo Niv ke apne UI tests mein pakka hai. Window ki kitaab-style poori jaankari abhi baaki hai (<code>selfhost/UI_WORDS.md</code> aur <code>selfhost/UI_MAP.md</code> dekhna). Aur: asli window sirf <strong>Mac</strong> par khulti hai.</p>
-<h2>Bina window khole dekhna: <code>NV_WIN_DUMP=1</code></h2>
-<p>Window khole bina Niv bata sakta hai ki wo kya banayega. Terminal mein command ke aage ye likho:</p>
+<h1>Chapter 22 - A short introduction to UI: window, Panel, Button</h1>
+<p>Until now your programs ran in the <strong>terminal</strong> (the black screen). In this chapter we look at the start of a <strong>window</strong> (like a real app): a title, parts (<strong>Panel</strong>), and a <strong>Button</strong>.</p>
+<p><strong>Important first:</strong> UI is still being built in Niv. This chapter only has what is certain in Niv's own UI tests. A full book-style description of windows is still to come (see <code>selfhost/UI_WORDS.md</code> and <code>selfhost/UI_MAP.md</code>). And: the real window opens only on a <strong>Mac</strong>.</p>
+<h2>Looking without opening a window: <code>NV_WIN_DUMP=1</code></h2>
+<p>Without opening a window, Niv can tell you what it will build. In the terminal write this before the command:</p>
 <pre><code>NV_WIN_DUMP=1 niv run app.niv
 </code></pre>
-<p>Tab window nahi khulti, bas text mein likha aata hai ki window mein kya-kya hoga. (Is kitaab ke saare UI example isi tarah jaanche gaye hain, aur sirf zaroori lines dikhayi hain.) Asli window dekhne ke liye bas <code>niv run app.niv</code> (Mac par).</p>
+<p>Then the window does not open, it just writes in text what will be in the window. (All the UI examples of this book were checked this way, and only the needed lines are shown.) To see the real window just use <code>niv run app.niv</code> (on a Mac).</p>
 <h2>Window: <code>window { }</code></h2>
 <pre><code class="language-niv-ui">window {
     title &quot;Meri pehli window&quot;
@@ -38,12 +38,12 @@ title: &quot;Meri pehli window&quot;
 size: 400 x 300
 </code></pre>
 <ul>
-<li><code>window { ... }</code> ek window banata hai.</li>
-<li><code>title "..."</code>: upar likha naam.</li>
-<li><code>size 400 300</code>: chaudai 400, unchai 300 (pixel mein).</li>
+<li><code>window { ... }</code> makes a window.</li>
+<li><code>title "..."</code>: the name written at the top.</li>
+<li><code>size 400 300</code>: width 400, height 300 (in pixels).</li>
 </ul>
-<h2>Panel: window ke hisse</h2>
-<p>Window ko hisson mein baantte hain. Har hissa ek <strong>Panel</strong> hai. Hissa kis taraf hai ye pehle likhte ho: <code>left</code> (baayein), <code>right</code>, <code>top</code>, <code>bottom</code>, ya <code>center</code> (jo bacha).</p>
+<h2>Panel: the parts of a window</h2>
+<p>We split a window into parts. Every part is a <strong>Panel</strong>. You first write which side the part is on: <code>left</code>, <code>right</code>, <code>top</code>, <code>bottom</code>, or <code>center</code> (whatever is left).</p>
 <pre><code class="language-niv-ui">window {
     title &quot;Do hisse&quot;
     size 500 300
@@ -60,13 +60,13 @@ panel 2: panel center, claim
 rect: 140 0 360 300
 </code></pre>
 <ul>
-<li><code>nivui { ... }</code> UI ka hissa hai (window ke andar kya dikhega).</li>
-<li><code>Panel(left, fixed size 140, ...)</code>: baayein taraf 140 pixel chauda hissa.</li>
-<li><code>Panel(center)</code>: jo jagah bachi (500 - 140 = 360) wo is hisse ko mili.</li>
-<li><code>rect: 0 0 140 300</code> ka matlab: x=0, y=0, chaudai 140, unchai 300.</li>
+<li><code>nivui { ... }</code> is the UI part (what will show inside the window).</li>
+<li><code>Panel(left, fixed size 140, ...)</code>: a part 140 pixels wide on the left side.</li>
+<li><code>Panel(center)</code>: the space that was left (500 - 140 = 360) went to this part.</li>
+<li><code>rect: 0 0 140 300</code> means: x=0, y=0, width 140, height 300.</li>
 </ul>
-<h2>Button: Panel ke andar</h2>
-<p>Button ko Panel ke <code>.show { }</code> ke andar likhte hain. Ye Niv ke tests wale tareeke se hai.</p>
+<h2>Button: inside a Panel</h2>
+<p>You write a Button inside the <code>.show { }</code> of a Panel. This is the way used in Niv's tests.</p>
 <pre><code class="language-niv-ui">window {
     title &quot;Do hisse&quot;
     size 500 300
@@ -96,26 +96,26 @@ radius: tl 10 tr 10 bl 10 br 10
 text: &quot;Alvida&quot;, color default
 </code></pre>
 <ul>
-<li><code>Button(size (120, 36), text(Text("Namaste")))</code>: 120 chauda, 36 unchaa, uspar likha <code>Namaste</code>.</li>
-<li><code>stroke 1.2</code> = kinaare ki lakeer ki motai. <code>radius 10</code> = gol kone.</li>
-<li>Dono button ek ke neeche ek rakhe gaye (<code>rect: 0 0 ..</code> aur <code>rect: 0 36 ..</code>): Niv khud inhe upar se neeche lagata hai.</li>
-<li><code>hello.clicked</code> = "ye button dabaya gaya?" Dabane par <code>if</code> ke andar ka kaam chalta hai. (<code>NV_WIN_DUMP</code> mein koi click nahi karta, to wo <code>print</code> yahan nahi chhapte. Asli window mein click karoge to Terminal mein likha aayega.)</li>
+<li><code>Button(size (120, 36), text(Text("Namaste")))</code>: 120 wide, 36 tall, with <code>Namaste</code> written on it.</li>
+<li><code>stroke 1.2</code> = the thickness of the edge line. <code>radius 10</code> = round corners.</li>
+<li>The two buttons were placed one below the other (<code>rect: 0 0 ..</code> and <code>rect: 0 36 ..</code>): Niv places them from top to bottom by itself.</li>
+<li><code>hello.clicked</code> = "was this button pressed?" When it is pressed, the work inside the <code>if</code> runs. (In <code>NV_WIN_DUMP</code> nobody clicks, so that <code>print</code> is not printed here. In a real window, when you click, it is written in the Terminal.)</li>
 </ul>
-<h2>Dhyan do</h2>
+<h2>Note</h2>
 <ul>
-<li><code>window { }</code> window ka naam, size, waghera tay karta hai. <code>nivui { }</code> mein Panel aur Button.</li>
-<li>Pehle Panel ki <strong>dishayein</strong> (<code>left</code>, <code>top</code>...), aakhir mein <code>center</code> jo bachi hui jagah le leta hai.</li>
-<li>Button ko <code>Panel(..).show { }</code> ke andar rakho.</li>
-<li>Mac par asli window ka dikhna (rang, shishe jaisa effect, click) Karan ne abhi nahi dekha. Is chapter ke saare output window ke "naqshe" (dump) se jaanche gaye hain.</li>
+<li><code>window { }</code> sets the name, size and so on of the window. In <code>nivui { }</code> go the Panels and Buttons.</li>
+<li>First write the <strong>sides</strong> of the Panels (<code>left</code>, <code>top</code>...), and at the end <code>center</code>, which takes the space that is left.</li>
+<li>Put a Button inside <code>Panel(..).show { }</code>.</li>
+<li>How the real window looks on a Mac (colors, glass effect, clicks) has not yet been seen on screen by Karan. All the outputs of this chapter were checked from the "map" (dump) of the window.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li>Pehle <code>window</code> example mein title <code>"Hello"</code> aur size <code>300 200</code> karke <code>NV_WIN_DUMP=1 niv run</code> chalao. Dump mein kya badla?</li>
-<li>Do-hisse wale example mein <code>Panel(top, fixed size 44)</code> bhi jodo (Panel(left) se pehle). Kaun sa Panel kitni jagah lega, dump se dekho.</li>
-<li><code>Button</code> wale example mein ek teesra button <code>"Wapas"</code> jodo.</li>
-<li>Sach ya jhooth: "<code>Panel(center)</code> ko <code>fixed size</code> dena zaroori hai." Kyun?</li>
+<li>In the first <code>window</code> example make the title <code>"Hello"</code> and the size <code>300 200</code>, and run <code>NV_WIN_DUMP=1 niv run</code>. What changed in the dump?</li>
+<li>In the two-part example also add <code>Panel(top, fixed size 44)</code> (before Panel(left)). From the dump see how much space each Panel takes.</li>
+<li>In the <code>Button</code> example add a third button <code>"Wapas"</code>.</li>
+<li>True or false: "<code>Panel(center)</code> must be given a <code>fixed size</code>." Why?</li>
 </ol>
-<h3>Jawab</h3>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv-ui">window {
     title &quot;Hello&quot;
@@ -125,8 +125,8 @@ text: &quot;Alvida&quot;, color default
 <pre><code class="language-text">title: &quot;Hello&quot;
 size: 300 x 200
 </code></pre>
-<p>Dump mein <code>title:</code> aur <code>size:</code> ki lines badal gayi.</p>
-<p><strong>2.</strong> <code>top</code> Panel ne upar ki 44 pixel li, <code>left</code> ne baayein ki 140, aur <code>center</code> ko baaki mila.</p>
+<p>In the dump the lines <code>title:</code> and <code>size:</code> changed.</p>
+<p><strong>2.</strong> The <code>top</code> Panel took the top 44 pixels, <code>left</code> took 140 on the left, and <code>center</code> got what was left.</p>
 <pre><code class="language-niv-ui">window {
     title &quot;Teen hisse&quot;
     size 500 300
@@ -166,7 +166,7 @@ nivui {
 button 3 in panel 1: rect 0 72 120 36
 text: &quot;Wapas&quot;, color default
 </code></pre>
-<p><strong>4.</strong> Jhooth. <code>center</code> hamesha <strong>bachi hui jagah</strong> leta hai, isliye uska size likhne ki zarurat nahi. <code>fixed size</code> left, right, top, bottom ke liye hai.</p><div class="pager"><span><a href="21_db.html">&larr; Chapter 21 - db: ek chhota database (file mein)</a></span><a href="index.html">Contents</a><span></span></div>
+<p><strong>4.</strong> False. <code>center</code> always takes the <strong>space that is left</strong>, so there is no need to write its size. <code>fixed size</code> is for left, right, top, bottom.</p><div class="pager"><span><a href="21_db.html">&larr; Chapter 21 - db: a small database (in a file)</a></span><a href="index.html">Contents</a><span></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

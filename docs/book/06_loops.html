@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chapter 6 - Loops: kaam baar-baar karna | Niv-Lang Book</title>
-<meta name="description" content="Niv-Lang book: Chapter 6 - Loops: kaam baar-baar karna. Simple Hinglish, small examples with real output, and exercises with answers.">
+<title>Chapter 6 - Loops: doing a job again and again | Niv-Lang Book</title>
+<meta name="description" content="Niv-Lang book: Chapter 6 - Loops: doing a job again and again. Simple English, small examples with real output, and exercises with answers.">
 <link rel="canonical" href="https://nivos.co.in/book/06_loops.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Niv-Lang">
-<meta property="og:title" content="Chapter 6 - Loops: kaam baar-baar karna | Niv-Lang Book">
-<meta property="og:description" content="Niv-Lang book: Chapter 6 - Loops: kaam baar-baar karna. Simple Hinglish, small examples with real output, and exercises with answers.">
+<meta property="og:title" content="Chapter 6 - Loops: doing a job again and again | Niv-Lang Book">
+<meta property="og:description" content="Niv-Lang book: Chapter 6 - Loops: doing a job again and again. Simple English, small examples with real output, and exercises with answers.">
 <meta property="og:url" content="https://nivos.co.in/book/06_loops.html">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
 <link rel="stylesheet" href="../site.css?v=2">
 
-<link rel="icon" type="image/svg+xml" href="../logo.svg">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="../index.html"><img class="logo" height="30" style="height:30px;width:auto;vertical-align:middle;margin-right:8px" src="../logo.svg" alt="">Niv-Lang</a><nav><a href="../install.html">Install</a><a href="../learn.html" class="on">Learn</a><a href="../playground.html">Playground</a><a href="../tools.html">Tools</a><a href="../software.html">Software</a><a href="../governance.html">Governance</a></nav></div></header>
 <main>
-<h1>Chapter 6 - Loops: kaam baar-baar karna</h1>
-<p>Computer ko ek kaam 100 baar karwana ho to 100 <code>print</code> nahi likhte. <strong>Loop</strong> likhte hain.</p>
-<h2><code>repeat</code> - itni baar</h2>
+<h1>Chapter 6 - Loops: doing a job again and again</h1>
+<p>If you want the computer to do one job 100 times, you do not write 100 <code>print</code>s. You write a <strong>loop</strong>.</p>
+<h2><code>repeat</code> - this many times</h2>
 <pre><code class="language-niv">repeat 3 {
     print(&quot;Namaste&quot;)
 }
@@ -30,8 +30,8 @@
 Namaste
 Namaste
 </code></pre>
-<h2><code>for</code> aur range</h2>
-<p><code>0..5</code> ka matlab 0, 1, 2, 3, 4 (aakhri 5 <strong>nahi</strong> aata). <code>1..=5</code> ka matlab 1, 2, 3, 4, 5 (aakhri bhi aata hai).</p>
+<h2><code>for</code> and ranges</h2>
+<p><code>0..5</code> means 0, 1, 2, 3, 4 (the last 5 is <strong>not</strong> included). <code>1..=5</code> means 1, 2, 3, 4, 5 (the last one is included).</p>
 <pre><code class="language-niv">for i in 0..3 {
     print(&quot;i =&quot;, i)
 }
@@ -46,7 +46,7 @@ n = 1
 n = 2
 n = 3
 </code></pre>
-<p>Table banate hain:</p>
+<p>Let's make a times table:</p>
 <pre><code class="language-niv">for i in 1..=5 {
     print(&quot;7 x {i} = {7 * i}&quot;)
 }
@@ -57,7 +57,7 @@ n = 3
 7 x 4 = 28
 7 x 5 = 35
 </code></pre>
-<h2><code>while</code> - jab tak sach hai</h2>
+<h2><code>while</code> - as long as it is true</h2>
 <pre><code class="language-niv">let i = 1
 while i &lt;= 3 {
     print(&quot;gin raha hoon&quot;, i)
@@ -70,9 +70,9 @@ gin raha hoon 2
 gin raha hoon 3
 khatam
 </code></pre>
-<p><code>while</code> har baar pehle condition dekhta hai. <code>i += 1</code> bhool gaye to loop kabhi nahi rukega!</p>
-<h2><code>forever</code> aur <code>break</code></h2>
-<p><code>forever</code> hamesha chalta hai, jab tak tum <code>break</code> na likho.</p>
+<p><code>while</code> checks the condition first, every time. If you forget <code>i += 1</code> the loop will never stop!</p>
+<h2><code>forever</code> and <code>break</code></h2>
+<p><code>forever</code> runs always, until you write <code>break</code>.</p>
 <pre><code class="language-niv">let k = 0
 forever {
     k += 1
@@ -84,7 +84,7 @@ print(&quot;k =&quot;, k)
 </code></pre>
 <pre><code class="language-text">k = 3
 </code></pre>
-<h2><code>continue</code> - ye round chhodo</h2>
+<h2><code>continue</code> - skip this round</h2>
 <pre><code class="language-niv">for n in 1..=6 {
     if n % 2 == 0 {
         continue
@@ -96,8 +96,8 @@ print(&quot;k =&quot;, k)
 3
 5
 </code></pre>
-<p>Jod (even) numbers par <code>continue</code> se agle round par chale gaye, isliye sirf 1, 3, 5 chhape.</p>
-<h2>List ke saath <code>for</code></h2>
+<p>On even numbers <code>continue</code> jumped to the next round, so only 1, 3, 5 were printed.</p>
+<h2><code>for</code> with a list</h2>
 <pre><code class="language-niv">let phal = [&quot;aam&quot;, &quot;kela&quot;, &quot;seb&quot;]
 for p in phal {
     print(p)
@@ -113,8 +113,8 @@ seb
 1 kela
 2 seb
 </code></pre>
-<p><code>for i, p in phal</code> mein <code>i</code> number (0 se) hai aur <code>p</code> cheez.</p>
-<h2>Jodte jaana (total)</h2>
+<p>In <code>for i, p in phal</code>, <code>i</code> is the number (from 0) and <code>p</code> is the item.</p>
+<h2>Adding things up (a total)</h2>
 <pre><code class="language-niv">let total = 0
 for x in [10, 20, 30] {
     total += x
@@ -123,7 +123,7 @@ print(&quot;total&quot;, total)
 </code></pre>
 <pre><code class="language-text">total 60
 </code></pre>
-<h2>Loop ke andar loop</h2>
+<h2>A loop inside a loop</h2>
 <pre><code class="language-niv">for r in 1..=3 {
     for c in 1..=3 {
         print!(&quot;{r * c} &quot;)
@@ -135,25 +135,25 @@ print(&quot;total&quot;, total)
 2 4 6
 3 6 9
 </code></pre>
-<h2>Dhyan do</h2>
+<h2>Note</h2>
 <ul>
-<li><code>0..5</code> mein 5 nahi aata. <code>0..=5</code> mein aata hai.</li>
-<li><code>break</code> aur <code>continue</code> sirf loop ke andar likhe ja sakte hain.</li>
+<li><code>0..5</code> does not include 5. <code>0..=5</code> does.</li>
+<li><code>break</code> and <code>continue</code> can only be written inside a loop.</li>
 </ul>
-<h2>Abhyas</h2>
+<h2>Exercises</h2>
 <ol>
-<li>1 se 10 tak sab numbers print karo.</li>
-<li>1 se 20 tak sirf jod (even) numbers print karo.</li>
-<li>1 se 100 tak ka jod nikalo aur print karo (jawab 5050 hona chahiye).</li>
-<li>Ek tikon banao:</li>
+<li>Print all numbers from 1 to 10.</li>
+<li>Print only the even numbers from 1 to 20.</li>
+<li>Find and print the sum of 1 to 100 (the answer should be 5050).</li>
+<li>Make a triangle:</li>
 </ol>
 <pre><code>*
 **
 ***
 ****
 </code></pre>
-<p>(Hint: <code>for</code> ke andar <code>repeat</code> aur <code>print!("*")</code>.)</p>
-<h3>Jawab</h3>
+<p>(Hint: inside a <code>for</code>, use <code>repeat</code> and <code>print!("*")</code>.)</p>
+<h3>Answers</h3>
 <p><strong>1.</strong></p>
 <pre><code class="language-niv">for i in 1..=10 {
     print(i)
@@ -201,7 +201,7 @@ print(total)
 **
 ***
 ****
-</code></pre><div class="pager"><span><a href="05_if.html">&larr; Chapter 5 - Faisle: `if`, `elif`, `else`, `match`</a></span><a href="index.html">Contents</a><span><a href="07_functions.html">Chapter 7 - Functions: apne kaam ke naam &rarr;</a></span></div>
+</code></pre><div class="pager"><span><a href="05_if.html">&larr; Chapter 5 - Decisions: `if`, `elif`, `else`, `match`</a></span><a href="index.html">Contents</a><span><a href="07_functions.html">Chapter 7 - Functions: giving a name to your work &rarr;</a></span></div>
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a><a href="../guide.html">Guide for AI</a><a href="../llms.txt">llms.txt</a><a href="../index.html#fbModal">Feedback</a></div></footer>
 </body>

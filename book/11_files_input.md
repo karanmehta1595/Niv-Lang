@@ -1,8 +1,8 @@
-# Chapter 11 - Files aur keyboard se poochna
+# Chapter 11 - Files and asking from the keyboard
 
-Ab tak program ke saare numbers hum khud likhte the. Is chapter mein program **keyboard se poochega** aur **files** padhega-likhega.
+Until now we wrote all the numbers of the program ourselves. In this chapter the program will **ask from the keyboard** and read and write **files**.
 
-## Keyboard se poochna: `ask`
+## Asking from the keyboard: `ask`
 
 ```niv
 let naam = ask("Tera naam? ")
@@ -17,13 +17,13 @@ Asha
 Tera naam? Umar? Namaste Asha, agle saal tum 13 ke ho jaoge
 ```
 
-- `ask("...")` text poochta hai.
-- `ask_int("...")` Int, `ask_float("...")` Float. Galat likha to dobara poochta hai.
-- Upar "input" wale dibbe mein wo jawab hain jo tum keyboard par type karoge (Asha, 12). Output mein sawal ("Tera naam?") aur uske baad ka natija saath dikhta hai.
+- `ask("...")` asks for text.
+- `ask_int("...")` asks for an Int, `ask_float("...")` for a Float. If you type something wrong it asks again.
+- The "input" box above holds the answers you will type on the keyboard (Asha, 12). In the output, the questions ("Tera naam?") and the result after them are shown together.
 
-## Jab tak "stop" na likhe
+## Until you write "stop"
 
-`ask_int` ka doosra input ek "rukne ka shabd" hota hai. Wo shabd likhte hi `forever` loop ruk jata hai aur program loop ke baad wali line se aage chalta hai.
+The second input of `ask_int` is a "stop word". When you write that word, the `forever` loop stops and the program continues after the loop.
 
 ```niv
 let total = 0
@@ -45,11 +45,11 @@ number (rukne ke liye stop): ab tak 10
 number (rukne ke liye stop): jod 10
 ```
 
-(Output mein sawal aur jawab ek hi line mein jud gaye dikhte hain, kyunki yahan tumhare type kiye jawab hum "input" se de rahe hain. Asli terminal mein tum type karte ho to har sawal ke baad nayi line aati hai.)
+(In the output the question and the answer look joined on one line, because here we give your typed answers through "input". In a real terminal, when you type, a new line comes after every question.)
 
-## `stdin` - line-line padhna
+## `stdin` - reading line by line
 
-`stdin.read_line()` ek line padhta hai. Line khatam ho gayi to `none`. (Option yaad hai?)
+`stdin.read_line()` reads one line. When the lines are finished it gives `none`. (Remember Option?)
 
 ```niv
 import { stdin }
@@ -73,9 +73,9 @@ print("jod", total)
 jod 18
 ```
 
-## File likhna aur padhna
+## Writing and reading a file
 
-File ke kaam `files` library mein hain: `import { files }`. Ye sab "kaam fail ho sakta hai" wale hain, isliye **Result** dete hain.
+File jobs are in the `files` library: `import { files }`. All of them are "this job can fail" kind, so they give a **Result**.
 
 ```niv
 import { files }
@@ -91,12 +91,12 @@ pehli line
 dusri line
 ```
 
-- `files.write(naam, text)` nayi file banata hai (purani ho to mita ke).
-- `files.read(naam)` poori file text mein.
-- `files.exists(naam)` - hai ya nahi (`true`/`false`).
-- `files.size(naam)` - file kitne bytes ki hai (ye bhi Result deta hai, jaise `ok(13)`).
+- `files.write(name, text)` makes a new file (and wipes the old one if it exists).
+- `files.read(name)` the whole file as text.
+- `files.exists(name)` - is it there or not (`true`/`false`).
+- `files.size(name)` - how many bytes the file is (this also gives a Result, like `ok(13)`).
 
-Jodna aur line-line:
+Adding to a file, and going line by line:
 
 ```niv
 import { files }
@@ -122,7 +122,7 @@ ok(13)
 false
 ```
 
-## Jo file nahi hai
+## A file that is not there
 
 ```niv
 import { files }
@@ -136,11 +136,11 @@ match files.read("nahi_hai.txt") {
 galti: cannot read 'nahi_hai.txt': it does not exist
 ```
 
-Program girta nahi, balki `fail` ke saath wajah deta hai. Tum tay karte ho ki aage kya karna hai.
+The program does not crash, it gives a `fail` with the reason. You decide what to do next.
 
-## Command line se baatein (`args`)
+## Talking through the command line (`args`)
 
-Program chalate waqt file ke baad kuch shabd likh sakte ho: `niv run main.niv one two`. Program unhe `args` se padhta hai.
+When you run the program you can write some words after the file: `niv run main.niv one two`. The program reads them with `args`.
 
 ```niv
 import { args }
@@ -158,9 +158,9 @@ one two
 some("one")
 ```
 
-## Aur kuch kaam ki libraries
+## More useful libraries
 
-Har library ko `import { naam }` likhna padta hai (file ke sabse upar).
+Every library needs `import { name }` (at the very top of the file).
 
 ```niv
 import { math, env }
@@ -173,22 +173,22 @@ print(env.has("HOME"))
 true
 ```
 
-Aur bhi hain: `time` (waqt), `random` (ittefaq se number), `path`, `json`, `process`... Unki poori list `selfhost/STDLIB.md` mein hai.
+There are more: `time` (time), `random` (random numbers), `path`, `json`, `process`... Their full list is in `selfhost/STDLIB.md`.
 
-## Dhyan do
+## Note
 
-- Library ke liye hamesha file ke upar `import { naam }` likho. Isse dikhta hai ki program kaun si libraries use karta hai. (Abhi Niv kuch libraries bina import ke bhi chala deta hai, par achhi aadat import likhna hi hai.)
-- Sab file ke kaam Result dete hain: `.otherwise(...)` ya `match` se kholo.
-- File mein likhne se pehle soch lo: `write` purani file ko mita deta hai, `append` nahi.
+- For a library, always write `import { name }` at the top of the file. This shows which libraries the program uses. (Right now Niv runs some libraries even without an import, but the good habit is to write the import.)
+- All file jobs give a Result: open them with `.otherwise(...)` or `match`.
+- Think before writing to a file: `write` wipes the old file, `append` does not.
 
-## Abhyas
+## Exercises
 
-1. `ask` se naam poocho aur `"Salam <naam>"` print karo.
-2. Do numbers `ask_int` se poocho aur unka jod print karo.
-3. Ek file `diary.txt` mein do line likho (`write` aur `append`), phir `lines` se padhkar print karo, phir file delete kar do.
-4. `stdin` se saari lines padho aur batao kitni lines aayi (ek counter se).
+1. Ask a name with `ask` and print `"Salam <name>"`.
+2. Ask two numbers with `ask_int` and print their sum.
+3. Write two lines in a file `diary.txt` (`write` and `append`), then read them with `lines` and print them, then delete the file.
+4. Read all lines from `stdin` and say how many lines came (with a counter).
 
-### Jawab
+### Answers
 
 **1.**
 

@@ -1,18 +1,18 @@
-# Chapter 20 - Network: `http` aur `net`
+# Chapter 20 - Network: `http` and `net`
 
-Jab tum koi website kholte ho, tumhara computer kisi doosre computer (**server**) ko chitthi bhejta hai: "mujhe ye page do." Server jawab bhejta hai. Niv se ye chitthi tum bhi bhej sakte ho.
+When you open a website, your computer sends a letter to another computer (a **server**): "give me this page." The server sends back an answer. With Niv you can send such a letter too.
 
-Is chapter ke saare examples **tumhare apne computer** par chalte hain. Hum ek chhota server bhi khud banayenge, taaki internet ki zarurat hi na pade.
+All the examples of this chapter run on **your own computer**. We will even make a small server ourselves, so that no internet is needed.
 
-Shuru mein: `import { http, net }`.
+At the start: `import { http, net }`.
 
-## Pata kaise likhte hain
+## How to write the address
 
-`127.0.0.1` ka matlab hai "mera apna computer". Uske baad `:` aur **port** (ek number, jaise kamre ka darwaza). Jaise `127.0.0.1:9411`.
+`127.0.0.1` means "my own computer". After it comes `:` and the **port** (a number, like the door of a room). For example `127.0.0.1:9411`.
 
-## Ek chhota server aur uska grahak
+## A small server and its customer
 
-`net.listen_once(port, jawab)` ek aadmi (grahak) ka **intezar** karta hai, use `jawab` bhejta hai, aur khatam. Intezar karte-karte program atak jata hai, isliye server ko **alag job** (chapter 17: `threads.spawn`) mein chalate hain.
+`net.listen_once(port, answer)` **waits** for one person (a customer), sends them the `answer`, and is done. While waiting, the program gets stuck, so we run the server in a **separate job** (chapter 17: `threads.spawn`).
 
 ```niv
 import { threads, net, http, time }
@@ -37,17 +37,17 @@ s.wait()
 page: namaste app
 ```
 
-Kya hua:
+What happened:
 
-1. `server` ek job mein shuru hua aur port 9411 par intezar karne laga.
-2. `time.sleep(0.5)`: server ko taiyar hone ka thoda waqt diya.
-3. `http.get("http://...")` ne server se page maanga. Server ne `namaste app` bheja.
-4. `http.get` ek `Result` deta hai: `ok(page)` ya `fail(kaaran)`.
-5. Aakhir mein `s.wait()` se server job ke khatam hone tak ruke.
+1. `server` started in a job and began waiting on port 9411.
+2. `time.sleep(0.5)`: gave the server a little time to get ready.
+3. `http.get("http://...")` asked the server for a page. The server sent `namaste app`.
+4. `http.get` gives a `Result`: `ok(page)` or `fail(reason)`.
+5. At the end, `s.wait()` waited until the server job was finished.
 
-## Server ne kya dekha?
+## What did the server see?
 
-`listen_once` ko grahak ka bheja hua text bhi milta hai. Ek aur server banate hain jo wo text wapas de, aur hum `regex` (chapter 19) se pehli line dekhte hain.
+`listen_once` also gets the text that the customer sent. Let's make another server that gives back that text, and we look at the first line with `regex` (chapter 19).
 
 ```niv
 import { threads, net, http, time, regex }
@@ -72,11 +72,11 @@ ok("ok")
 some("GET /hello")
 ```
 
-Grahak ne `GET /hello` maanga tha, server ne wahi dekha.
+The customer asked for `GET /hello`, and the server saw exactly that.
 
-## `http.post`: kuch bhejna
+## `http.post`: sending something
 
-`http.get` page **maangta** hai, `http.post` kuch **bhejta** bhi hai (jaise form).
+`http.get` **asks for** a page, `http.post` also **sends** something (like a form).
 
 ```niv
 import { threads, net, http, time, regex }
@@ -105,9 +105,9 @@ some("POST /save")
 some("naam=Karan")
 ```
 
-## `net.send`: seedha baat
+## `net.send`: talking directly
 
-`http` ke bina, sirf text bhejna ho to `net.send("pata:port", "text")`. Jawab bhi text (`Result`) mein aata hai.
+Without `http`, if you only want to send text, use `net.send("address:port", "text")`. The answer also comes as text (a `Result`).
 
 ```niv
 import { threads, net, time }
@@ -127,9 +127,9 @@ ok("hi back")
 ok(1)
 ```
 
-## Jab koi sunne wala na ho
+## When nobody is listening
 
-Jis port par koi nahi sun raha, wahan bhejoge to `fail`.
+If you send to a port where nobody is listening, you get a `fail`.
 
 ```niv
 import { http, net }
@@ -142,21 +142,21 @@ true
 true
 ```
 
-## Dhyan do
+## Note
 
-- `http.get` / `http.post` / `net.send` sab `Result` dete hain. Hamesha `match` ya `.otherwise(..)` se kholo, kyunki network kabhi bhi gir sakta hai.
-- `net.listen_once` ek hi grahak ko sambhalta hai aur khatam. Isse program rukta hai, isliye `threads.spawn` mein chalao.
-- Server ko shuru hone ka waqt do (`time.sleep(0.5)`), warna grahak pehle aa jayega aur `fail` milega.
-- Error ka text (kaaran) computer (Mac, Linux) ke hisaab se alag likha aa sakta hai, isliye usse `print` karke match mat karo. `.is_fail()` poochna theek hai.
+- `http.get` / `http.post` / `net.send` all give a `Result`. Always open them with `match` or `.otherwise(..)`, because a network can fail at any time.
+- `net.listen_once` handles one customer and is done. It makes the program wait, so run it inside `threads.spawn`.
+- Give the server time to start (`time.sleep(0.5)`), otherwise the customer will come first and you will get a `fail`.
+- The text of an error (the reason) can be written differently on different computers (Mac, Linux), so do not `print` it and compare it. Asking `.is_fail()` is fine.
 
-## Abhyas
+## Exercises
 
-1. Port 9431 par ek server banao jo `"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag"` bheje. `http.get` se page lo aur print karo.
-2. Ek server banao (port 9432) jo `"pong"` bheje (seedha `net.listen_once(9432, "pong")`). `net.send("127.0.0.1:9432", "ping")` ka jawab print karo.
-3. Aisi jagah `http.get` karo jahan koi nahi sun raha (`http://127.0.0.1:1/`), aur `match` se "page nahi mila" print karo.
-4. Pehle example mein `time.sleep(0.5)` hata do to kya ho sakta hai? Likho (chalane ki zarurat nahi).
+1. Make a server on port 9431 that sends `"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag"`. Get the page with `http.get` and print it.
+2. Make a server (port 9432) that sends `"pong"` (directly with `net.listen_once(9432, "pong")`). Print the answer of `net.send("127.0.0.1:9432", "ping")`.
+3. Do an `http.get` at a place where nobody is listening (`http://127.0.0.1:1/`), and print "page nahi mila" (page not found) with `match`.
+4. In the first example, what could happen if you remove `time.sleep(0.5)`? Write it down (no need to run it).
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -212,4 +212,4 @@ match http.get("http://127.0.0.1:1/") {
 page nahi mila
 ```
 
-**4.** Grahak server se pehle pahunch sakta hai. Tab server abhi sun hi nahi raha hota, to `http.get` `fail` deta hai (page nahi milta). `sleep` server ko taiyar hone ka waqt deta hai.
+**4.** The customer can reach before the server. Then the server is not listening yet, so `http.get` gives a `fail` (the page is not found). `sleep` gives the server time to get ready.

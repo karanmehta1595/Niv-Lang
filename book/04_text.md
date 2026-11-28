@@ -1,6 +1,6 @@
-# Chapter 4 - Text (String) aur Char
+# Chapter 4 - Text (String) and Char
 
-Text ko Niv mein **String** kehte hain. Double quotes `" "` ke andar likhte hain.
+Niv calls text a **String**. You write it inside double quotes `" "`.
 
 ```niv
 let naam = "Asha"
@@ -12,9 +12,9 @@ Namaste Asha!
 2 + 3 = 5
 ```
 
-`{ }` ke andar variable ya hisaab likho, Niv uski value text mein daal deta hai. Asli `{` ya `}` chahiye to `\{` aur `\}` likho.
+Inside `{ }` write a variable or a calculation, and Niv puts its value into the text. If you want a real `{` or `}`, write `\{` and `\}`.
 
-## Text jodna
+## Joining text
 
 ```niv
 let pehla = "Ram"
@@ -27,7 +27,7 @@ Ram Lal
 abcd
 ```
 
-## Lambai aur badalna
+## Length and changing
 
 ```niv
 let s = "Hello"
@@ -47,9 +47,9 @@ HelloHello
 gap
 ```
 
-`len(s)` text ki lambai batata hai. Baaki "dot" wale kaam (`s.upper()`) text ko badal kar **nayi** text dete hain; `s` khud nahi badalta.
+`len(s)` gives the length of the text. The other "dot" functions (`s.upper()`) change the text and give you a **new** text; `s` itself does not change.
 
-## Dhoondhna, badalna, todna
+## Finding, replacing, splitting
 
 ```niv
 let line = "aam, kela, santra"
@@ -71,15 +71,15 @@ aam, seb, santra
 nam
 ```
 
-- `contains` - kya andar ye hai? (`true`/`false`)
-- `replace(purana, naya)` - badal do.
-- `split(alag-karne-wala)` - todkar **list** banata hai (list chapter 8 mein).
-- `words()` - space se tod kar list.
-- `slice(s, a, b)` - `a` se `b` se *pehle* tak ka tukda (0 se ginti).
+- `contains` - is this inside? (`true`/`false`)
+- `replace(old, new)` - swap it.
+- `split(separator)` - breaks the text into a **list** (lists come in chapter 8).
+- `words()` - breaks at spaces into a list.
+- `slice(s, a, b)` - the piece from `a` up to *before* `b` (counting starts at 0).
 
-## Text mein badlav: pop, push, clear (List jaise)
+## Changing text in place: pop, push, clear (like a List)
 
-Jo shabd List par hain wahi Text par bhi chalte hain. Ye text ko **wahin** badalte hain jahan wo rakha hai, isliye pehle `let` se naam do.
+The words that work on a List also work on Text. These change the text **right where it is kept**, so give it a name with `let` first.
 
 ```niv
 let digit = "123"
@@ -101,13 +101,13 @@ some("4") 123
 none true
 ```
 
-- `pop()` aakhri **akshar** hatata hai aur "shayad" (`some(..)`) mein wapas deta hai; khaali text par `none`. Calculator ka backspace bas `digit.pop()` hai.
-- `push(x)` aakhir mein jodta hai (`digit += x` jaisa). `clear()` khaali kar deta hai.
-- `insert(i, x)` index `i` par `x` daalta hai, `remove(i)` wahan ka akshar hatakar wapas deta hai.
-- Akshar wahi jo dikhta hai: Hindi `"नमस्ते"` mein 3 akshar hain, to `pop()` pura `स्ते` hatata hai, matra adha nahi.
-- Bina naam wale text par (`"abc".pop()`) error aata hai, kyunki badla hua text rakhne ki jagah nahi.
+- `pop()` removes the last **character** and gives it back inside a "maybe" (`some(..)`); on empty text it gives `none`. A calculator's backspace is just `digit.pop()`.
+- `push(x)` adds at the end (like `digit += x`). `clear()` empties it.
+- `insert(i, x)` puts `x` at position `i`, and `remove(i)` removes the character there and gives it back.
+- A character is what you see: in the Hindi `"नमस्ते"` there are 3 characters, so `pop()` removes the whole `स्ते`, not half a vowel sign.
+- On text without a name (`"abc".pop()`) you get an error, because there is no place to keep the changed text.
 
-## Text ko number mein badalna
+## Turning text into a number
 
 ```niv
 let a = "12".parse_int().otherwise(0)
@@ -121,9 +121,9 @@ print(c * 2.0)
 7.0
 ```
 
-`parse_int` text ko Int banane ki koshish karta hai. Text number na ho to galti ho sakti hai, isliye jawab "shayad" hota hai; `.otherwise(0)` kehta hai "agar na bane to 0 le lo". (Chapter 10 mein poora samjhenge.)
+`parse_int` tries to turn text into an Int. If the text is not a number it can fail, so the answer is a "maybe"; `.otherwise(0)` says "if it does not work, take 0". (We will understand this fully in chapter 10.)
 
-## Text sajana
+## Making text look nice
 
 ```niv
 print("{3.14159:.2}")
@@ -142,14 +142,14 @@ ff
 1,234,567
 ```
 
-- `:.2` point ke baad 2 digit. `:05` zero se bharke 5 jagah.
-- `:x` hex, `:b` binary.
-- `center(text, chaudai, bharne-ka-akshar)` beech mein rakhta hai.
-- `commas(n)` bade number mein comma lagata hai.
+- `:.2` means 2 digits after the point. `:05` fills 5 places with zeros.
+- `:x` is hex, `:b` is binary.
+- `center(text, width, filler)` puts the text in the middle.
+- `commas(n)` puts commas in a big number.
 
-## Char - ek akshar
+## Char - one character
 
-Text mein bahut akshar hote hain. **Char** sirf ek akshar hai, aur single quotes `' '` mein likhte hain: `'A'`. Dhyan rakho: `'A'` Char hai, `"A"` String hai. Dono alag hain.
+Text has many characters. A **Char** is just one character, written in single quotes `' '`: `'A'`. Remember: `'A'` is a Char, `"A"` is a String. They are different.
 
 ```niv
 let c = 'A'
@@ -165,9 +165,9 @@ B
 true
 ```
 
-`int('A')` akshar ka code deta hai (65), aur `from_code(66)` code se akshar.
+`int('A')` gives the code of the character (65), and `from_code(66)` gives the character from a code.
 
-## Text ke har akshar par ghumna
+## Going through every character of a text
 
 ```niv
 for ch in "hey" {
@@ -180,9 +180,9 @@ e
 y
 ```
 
-## Hindi aur emoji
+## Hindi and emoji
 
-Hindi, aur kisi bhi bhasha ke akshar chalte hain. `len` chhote-chhote hisse ginta hai (matra bhi alag), `letters` asli dikhne wale akshar ginta hai.
+Hindi, and characters of any language, work. `len` counts the small pieces (vowel signs too), `letters` counts the characters as they look.
 
 ```niv
 let h = "नमस्ते"
@@ -194,20 +194,20 @@ print(len(h), letters(h))
 6 3
 ```
 
-## Dhyan do
+## Note
 
-- `"Asha" + 5` galat hai; `"Asha" + text(5)` sahi.
-- `"A"` aur `'A'` alag hain.
-- `"abc"[0]` jaise text mein index abhi nahi chalta. Akshar chahiye to `for ch in ...` ya `slice` use karo.
+- `"Asha" + 5` is wrong; `"Asha" + text(5)` is right.
+- `"A"` and `'A'` are different.
+- An index like `"abc"[0]` does not work on text yet. If you need a character, use `for ch in ...` or `slice`.
 
-## Abhyas
+## Exercises
 
-1. Apna naam text mein rakho aur `"Namaste {naam}, tumhare naam mein {len(naam)} akshar hain"` print karo.
-2. `"mere dost ka naam Ravi hai"` mein `Ravi` ko `Sita` se badlo.
-3. `"a-b-c-d"` ko `-` par todkar print karo.
-4. `"Hello World"` mein kitne akshar hain, aur sab UPPER karke print karo.
+1. Keep your name in a text and print `"Namaste {naam}, tumhare naam mein {len(naam)} akshar hain"`.
+2. In `"mere dost ka naam Ravi hai"` replace `Ravi` with `Sita`.
+3. Split `"a-b-c-d"` at `-` and print it.
+4. How many characters are in `"Hello World"`? Print it in UPPER case too.
 
-### Jawab
+### Answers
 
 **1.**
 

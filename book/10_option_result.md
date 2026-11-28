@@ -1,11 +1,11 @@
-# Chapter 10 - "Shayad" wale jawab: Option aur Result
+# Chapter 10 - "Maybe" answers: Option and Result
 
-Kuch sawalon ka jawab hamesha nahi milta. "Is list mein 100 se bada number hai?" - ho sakta hai na ho. Aise jawab ke liye Niv do cheezein deta hai.
+Some questions do not always have an answer. "Is there a number bigger than 100 in this list?" - maybe there is not. For such answers Niv gives you two things.
 
-## Option: kuch hai ya kuch nahi
+## Option: there is something, or there is nothing
 
-- `some(5)` - "haan, ye raha: 5".
-- `none` - "kuch nahi mila".
+- `some(5)` - "yes, here it is: 5".
+- `none` - "nothing was found".
 
 ```niv
 fn safe_div(a: Int, b: Int) -> Option of Int {
@@ -23,11 +23,11 @@ some(5)
 none
 ```
 
-`-> Option of Int` ka matlab: "ya to Int milega (`some`), ya kuch nahi (`none`)".
+`-> Option of Int` means: "either you get an Int (`some`), or nothing (`none`)".
 
-## Option kholna
+## Opening an Option
 
-**Tareeka 1: `.otherwise(default)`** - kuch nahi mila to ye le lo.
+**Way 1: `.otherwise(default)`** - if nothing was found, take this.
 
 ```niv
 fn safe_div(a: Int, b: Int) -> Option of Int {
@@ -41,7 +41,7 @@ print(safe_div(1, 0).otherwise(-1))
 -1
 ```
 
-**Tareeka 2: `match`** - dono haalat alag sambhalo.
+**Way 2: `match`** - handle the two cases separately.
 
 ```niv
 fn safe_div(a: Int, b: Int) -> Option of Int {
@@ -61,7 +61,7 @@ mila: 3
 nahi mila
 ```
 
-**Tareeka 3: sawal poochna.**
+**Way 3: asking a question.**
 
 ```niv
 let x = [1, 2, 3].find(n => n > 5)
@@ -71,12 +71,12 @@ print(x.is_none(), x.is_some())
 true false
 ```
 
-## Result: kaam hua ya nahi (aur kyun nahi)
+## Result: did the job work or not (and why not)
 
-Option sirf "mila ya nahi" batata hai. **Result** kaam fail hone ka *kaaran* bhi batata hai.
+An Option only says "found or not". A **Result** also tells you the *reason* a job failed.
 
-- `ok(42)` - kaam hua, jawab 42.
-- `fail("kaaran")` - kaam nahi hua, ye wajah hai.
+- `ok(42)` - the job worked, the answer is 42.
+- `fail("reason")` - the job did not work, this is the cause.
 
 ```niv
 fn umar_check(n: Int) -> Result of Int {
@@ -94,7 +94,7 @@ ok(12)
 fail("umar ulti nahi ho sakti")
 ```
 
-Kholna `match` se (`ok v`, `fail why`) ya `.otherwise`:
+You open it with `match` (`ok v`, `fail why`) or with `.otherwise`:
 
 ```niv
 fn umar_check(n: Int) -> Result of Int {
@@ -115,9 +115,9 @@ true true
 umar ulti nahi ho sakti
 ```
 
-## Text se number
+## From text to number
 
-Text ko number banana fail ho sakta hai, isliye `parse_int` Result deta hai.
+Turning text into a number can fail, so `parse_int` gives a Result.
 
 ```niv
 print("12".parse_int())
@@ -134,9 +134,9 @@ fail("'abc' is not a whole number")
 ok(2.5)
 ```
 
-## `?` - fail ho to wahin ruk jao
+## `?` - if it fails, stop right there
 
-Kai kaam line se karne hon aur koi bhi fail ho to baaki chhod dena ho, to `?` lagao. Ye sirf aise function mein chalta hai jo khud `Result` ya `Option` deta ho.
+If you must do many jobs in a row and want to skip the rest when any one fails, add `?`. This works only inside a function that itself gives a `Result` or an `Option`.
 
 ```niv
 fn jodo(a: String, b: String) -> Result of Int {
@@ -152,22 +152,22 @@ ok(7)
 fail("'oops' is not a whole number")
 ```
 
-`?` ka matlab: "agar yahan fail hua to function turant wahi `fail` wapas de de, warna andar ki value le lo."
+`?` means: "if it failed here, the function immediately gives back that same `fail`, otherwise take the value inside."
 
-## Dhyan do
+## Note
 
-- `some(x)`/`none` -> `Option`. `ok(x)`/`fail(kaaran)` -> `Result`.
-- `.otherwise(default)` sabse aasaan tareeka hai.
-- Jis cheez ka jawab "shayad" ho (`find`, `get`, `pop`, `parse_int`, files padhna), use hamesha in tareeko se kholo.
+- `some(x)`/`none` -> `Option`. `ok(x)`/`fail(reason)` -> `Result`.
+- `.otherwise(default)` is the easiest way.
+- Anything whose answer is "maybe" (`find`, `get`, `pop`, `parse_int`, reading files) should always be opened in one of these ways.
 
-## Abhyas
+## Exercises
 
-1. `pehla_bada(list, n)` banao jo list ka pehla number de jo `n` se bada ho, `Option of Int` mein. (`find` use karo.) `[1, 5, 9]` aur `n = 3` try karo.
-2. `"7"` aur `"x"` ko `.otherwise(-1)` se number banakar print karo.
-3. `bhaag(a, b)` ko `Result of Int` banao: `b == 0` ho to `fail("zero se bhaag nahi")`. Dono haalat `match` se print karo.
-4. `teen_jod(a, b, c)` jisme teeno `String` hon, `?` se teeno ko `parse_int` karke jod de.
+1. Make `pehla_bada(list, n)` which gives the first number in the list that is bigger than `n`, as an `Option of Int`. (Use `find`.) Try `[1, 5, 9]` and `n = 3`.
+2. Turn `"7"` and `"x"` into numbers with `.otherwise(-1)` and print them.
+3. Make `bhaag(a, b)` a `Result of Int`: if `b == 0` give `fail("zero se bhaag nahi")`. Print both cases with `match`.
+4. Make `teen_jod(a, b, c)` where all three are `String`s, and add them after `parse_int` using `?`.
 
-### Jawab
+### Answers
 
 **1.**
 

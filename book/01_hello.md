@@ -1,6 +1,6 @@
-# Chapter 1 - Hello! `print` aur notes
+# Chapter 1 - Hello! `print` and notes
 
-## `print` - screen par likho
+## `print` - write on the screen
 
 ```niv
 print("Namaste Duniya")
@@ -13,14 +13,14 @@ Meri umar 12
 5
 ```
 
-- Text (shabd) ko double quotes `" "` ke andar likhte hain.
-- Number ko quotes ke bina.
-- `print` ke andar kai cheezein comma `,` se alag karke likh sakte ho; beech mein space aa jata hai.
-- `print(2 + 3)` pehle jod karta hai, phir 5 likhta hai.
+- Text (words) goes inside double quotes `" "`.
+- Numbers go without quotes.
+- Inside `print` you can write many things separated by commas `,`; a space is put between them.
+- `print(2 + 3)` adds first, then writes 5.
 
-## Bina nayi line ke: `print!`
+## Without a new line: `print!`
 
-`print` har baar nayi line par jata hai. Agar nayi line nahi chahiye to `print!` likho (usme `!` hai).
+`print` moves to a new line every time. If you do not want a new line, write `print!` (it has a `!`).
 
 ```niv
 print!("Ek ")
@@ -34,11 +34,11 @@ Ek do teen
 khatam
 ```
 
-`print("")` khaali line likhta hai, isse agla `print` nayi line se shuru hota hai.
+`print("")` writes an empty line, so the next `print` starts on a new line.
 
-## Notes (comments) - apne liye likhi baatein
+## Notes (comments) - things you write for yourself
 
-Computer `#` ke baad ki line ko chhod deta hai. Isse tum apne code mein yaad dilane wali baatein likh sakte ho.
+The computer skips the rest of a line after `#`. With this you can leave reminders in your code.
 
 ```niv
 # Ye ek note hai, computer isse nahi padhta
@@ -51,11 +51,11 @@ Note ke upar wali line nahi chalti
 Bas!
 ```
 
-## Dhyan do
+## Note
 
-- Text hamesha quotes ke andar: `"Namaste"`. Quote band karna mat bhoolna.
-- `print` chhota (lowercase) likhte hain, `Print` nahi.
-- Hindi bhi chalti hai text mein: `print("नमस्ते")`.
+- Text always goes inside quotes: `"Namaste"`. Do not forget to close the quote.
+- Write `print` in small letters, not `Print`.
+- Hindi works in text too: `print("नमस्ते")`.
 
 ```niv
 print("नमस्ते Niv")
@@ -64,14 +64,14 @@ print("नमस्ते Niv")
 नमस्ते Niv
 ```
 
-## Abhyas
+## Exercises
 
-1. Apna naam `print` se likho.
-2. Do alag lines mein apna naam aur apna sheher likho.
-3. `print!` se "A", "B", "C" ek hi line mein likho (aur phir ek khaali `print("")`).
-4. `print(4 * 5)` kya likhega? Pehle socho, phir chalao.
+1. Write your name with `print`.
+2. Write your name and your city on two separate lines.
+3. With `print!`, write "A", "B", "C" on one line (and then one empty `print("")`).
+4. What will `print(4 * 5)` write? Think first, then run it.
 
-### Jawab
+### Answers
 
 **1.**
 
@@ -114,4 +114,4 @@ print(4 * 5)
 20
 ```
 
-`*` ka matlab guna (multiply) hai.
+`*` means times (multiply).

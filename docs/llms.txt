@@ -15,30 +15,30 @@ How to use this site as an AI:
 - [Install](https://nivos.co.in/install.html)
 - [Tools: niv run, check, fmt, test, doc, repl](https://nivos.co.in/tools.html)
 
-## The Book (simple Hinglish, 23 chapters)
-- [Chapter 0: Shuru karne se pehle](https://nivos.co.in/book/00_shuru.html): Niv kya hai, niv run, kitaab kaise padhein
+## The Book (simple English, 23 chapters)
+- [Chapter 0: Before you start](https://nivos.co.in/book/00_shuru.html): What Niv is, niv run, how to read the book
 - [Chapter 1: Hello! `print`](https://nivos.co.in/book/01_hello.html): print, print!, notes (#)
-- [Chapter 2: Variable: `let`](https://nivos.co.in/book/02_let.html): let, badalna, const, kinds
-- [Chapter 3: Numbers](https://nivos.co.in/book/03_numbers.html): Int, Float, hisaab, math, sizes
-- [Chapter 4: Text aur Char](https://nivos.co.in/book/04_text.html): String, {x}, text ke kaam, Char
-- [Chapter 5: Faisle](https://nivos.co.in/book/05_if.html): Bool, if/elif/else, and/or/not, match
+- [Chapter 2: Variables: `let`](https://nivos.co.in/book/02_let.html): let, changing values, const, kinds
+- [Chapter 3: Numbers](https://nivos.co.in/book/03_numbers.html): Int, Float, arithmetic, math, sizes
+- [Chapter 4: Text and Char](https://nivos.co.in/book/04_text.html): String, {x}, text functions, Char
+- [Chapter 5: Decisions](https://nivos.co.in/book/05_if.html): Bool, if/elif/else, and/or/not, match
 - [Chapter 6: Loops](https://nivos.co.in/book/06_loops.html): repeat, for, while, forever, break, continue
-- [Chapter 7: Functions](https://nivos.co.in/book/07_functions.html): fn, return, &, closure x => ...
-- [Chapter 8: List, Map, Set](https://nivos.co.in/book/08_list_map.html): list ke kaam, map/filter/fold, Map, Set
-- [Chapter 9: struct, enum, match](https://nivos.co.in/book/09_struct_enum.html): apne type, struct ke function, enum
-- [Chapter 10: Option aur Result](https://nivos.co.in/book/10_option_result.html): some/none, ok/fail, ?
-- [Chapter 11: Files aur keyboard](https://nivos.co.in/book/11_files_input.html): ask, stdin, files, args
-- [Chapter 12: Package](https://nivos.co.in/book/12_package.html): kai files, pack.kind, src/main.niv, niv new
-- [Chapter 13: Galtiyan aur test](https://nivos.co.in/book/13_galtiyan.html): errors padhna, test/assert, niv test
-- [Chapter 14: Chhota project](https://nivos.co.in/book/14_project.html): sab jodkar "kaksha ka report"
-- [Chapter 15: Trait](https://nivos.co.in/book/15_traits.html): trait, "jo ye kaam kar sake", ek function kai struct par
+- [Chapter 7: Functions](https://nivos.co.in/book/07_functions.html): fn, return, &, closures x => ...
+- [Chapter 8: List, Map, Set](https://nivos.co.in/book/08_list_map.html): list functions, map/filter/fold, Map, Set
+- [Chapter 9: struct, enum, match](https://nivos.co.in/book/09_struct_enum.html): your own types, struct functions, enum
+- [Chapter 10: Option and Result](https://nivos.co.in/book/10_option_result.html): some/none, ok/fail, ?
+- [Chapter 11: Files and keyboard](https://nivos.co.in/book/11_files_input.html): ask, stdin, files, args
+- [Chapter 12: Packages](https://nivos.co.in/book/12_package.html): many files, pack.kind, src/main.niv, niv new
+- [Chapter 13: Mistakes and tests](https://nivos.co.in/book/13_galtiyan.html): reading errors, test/assert, niv test
+- [Chapter 14: A small project](https://nivos.co.in/book/14_project.html): put it all together: a class report
+- [Chapter 15: Traits](https://nivos.co.in/book/15_traits.html): trait, "anything that can do this", one function for many structs
 - [Chapter 16: Generics](https://nivos.co.in/book/16_generics.html): of T, Stack of Int, Pair of A to B, enum Maybe of T
-- [Chapter 17: Threads](https://nivos.co.in/book/17_threads.html): threads.spawn, wait, parallel, Shared, Chan, aur detach (package ka, thread nahi)
+- [Chapter 17: Threads](https://nivos.co.in/book/17_threads.html): threads.spawn, wait, parallel, Shared, Chan, and detach (of a package, not a thread)
 - [Chapter 18: JSON, hash, base64](https://nivos.co.in/book/18_json.html): json.parse, get_text, dig, json.write, hash.sha256, base64
-- [Chapter 19: Regex aur URL](https://nivos.co.in/book/19_regex.html): regex.matches/find/find_all/groups/replace/split, url.parts/query/encode/decode
-- [Chapter 20: Network: http, net](https://nivos.co.in/book/20_http.html): http.get/post, net.listen_once/send, apna chhota server
-- [Chapter 21: db: chhota database](https://nivos.co.in/book/21_db.html): db.set/get/has/keys/count/all/remove/clear
-- [Chapter 22: UI ka chhota parichay](https://nivos.co.in/book/22_ui.html): window, Panel, Button, NV_WIN_DUMP=1
+- [Chapter 19: Regex and URL](https://nivos.co.in/book/19_regex.html): regex.matches/find/find_all/groups/replace/split, url.parts/query/encode/decode
+- [Chapter 20: Network: http, net](https://nivos.co.in/book/20_http.html): http.get/post, net.listen_once/send, your own small server
+- [Chapter 21: db: a small database](https://nivos.co.in/book/21_db.html): db.set/get/has/keys/count/all/remove/clear
+- [Chapter 22: A short intro to UI](https://nivos.co.in/book/22_ui.html): window, Panel, Button, NV_WIN_DUMP=1
 
 ## Status
 - macOS only for now. Windows and Linux are coming.
