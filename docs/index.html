@@ -105,13 +105,22 @@ textarea.in{min-height:110px;resize:vertical}
 @media(max-width:520px){.two{grid-template-columns:1fr}}
 @media(max-width:520px){.glow{font-size:52px}.cmdrow{flex-direction:column}.copy{padding:12px}}
 @media(prefers-reduced-motion:reduce){.glow,.bt{animation:none}.book{transition:none}}
+.brandrow{display:flex;align-items:center;justify-content:flex-start;gap:18px;text-align:left}
+.logo{height:76px;width:auto}
+header{text-align:left}
+.topmenu a{color:var(--text);text-decoration:none;font-weight:600}
+.topmenu a:hover{color:var(--acc)}
+@media(max-width:520px){.logo{height:52px}}
+@media(prefers-color-scheme:light){:root{--bg:#ffffff;--card:#f5f5f7;--line:#d8d8dd;--text:#111113;--dim:#5c5c63}
+.learn{background:rgba(0,0,0,.05)}.in{background:#fff}pre{background:#f5f5f7!important}}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "Niv-Lang (command: niv) is a simple programming language for real apps. It aims for short code, clear error messages and no boilerplate, with a built-in native UI library. Its compiler, nivc, is written in Niv-Lang itself and uses LLVM."}}, {"@type": "Question", "name": "What is Nivos?", "acceptedAnswer": {"@type": "Answer", "text": "Nivos is the name of this website (nivos.co.in). The language itself is called Niv-Lang. If you searched for Nivos or Niv, this is the page for the Niv-Lang programming language."}}, {"@type": "Question", "name": "Who made Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "Niv-Lang is created and maintained by Karan Mehta."}}, {"@type": "Question", "name": "How do I install Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "On macOS: git clone https://github.com/karanmehta1595/Niv-Lang ~/niv, then run bash ~/niv/selfhost/pkg/install.sh and bash ~/niv/selfhost/pkg/tools/build_os.sh, and add export PATH=\"$HOME/.niv:$PATH\" to your shell. Xcode command line tools are needed. The install steps are still being tested on clean machines."}}, {"@type": "Question", "name": "Which systems does Niv-Lang run on?", "acceptedAnswer": {"@type": "Answer", "text": "macOS only for now. Windows and Linux are planned."}}, {"@type": "Question", "name": "Is Niv-Lang ready for production?", "acceptedAnswer": {"@type": "Answer", "text": "No. The project is early. Some code samples in the guide come from tests and the spec but have not each been run on their own yet."}}, {"@type": "Question", "name": "Can an AI assistant write Niv-Lang code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if it reads the guide first. Give it https://nivos.co.in/guide.html. Niv-Lang is not in AI training data, so the assistant must follow the guide and not guess syntax."}}]}</script>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 </head>
 <body>
 <div class="wrap">
 
-<div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:14px 20px;font-weight:600"><a href="install.html">Install</a> <a href="learn.html">Learn</a> <a href="playground.html">Playground</a> <a href="tools.html">Tools</a> <a href="governance.html">Governance</a> <a href="book/index.html">Book</a></div>
+<div class="topmenu" style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:14px 20px"><a href="install.html">Install</a> <a href="learn.html">Learn</a> <a href="playground.html">Playground</a> <a href="tools.html">Tools</a> <a href="governance.html">Governance</a> <a href="book/index.html">Book</a></div>
 <nav>
   <button class="learn" id="learnTop" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>
@@ -121,7 +130,7 @@ textarea.in{min-height:110px;resize:vertical}
 </nav>
 
 <header>
-  <h1 class="glow" data-t="Niv-Lang">Niv-Lang</h1>
+  <div class="brandrow"><img src="logo.svg" alt="Niv-Lang logo" class="logo"><h1 class="glow" data-t="Niv-Lang">Niv-Lang</h1></div>
   <p class="tag">A simple language for real apps. Short to write, clear errors, no boilerplate.</p>
 </header>
 
