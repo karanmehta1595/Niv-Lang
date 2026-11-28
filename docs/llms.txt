@@ -11,6 +11,7 @@ How to use this site as an AI:
 ## Docs
 - [Guide for AI as a web page](https://nivos.co.in/guide.html)
 - [Guide for AI, plain text](https://nivos.co.in/llms-full.txt)
+- [The whole Book in ONE plain text file (best for AI)](https://nivos.co.in/niv-book.txt)
 - [Guide as PDF](https://nivos.co.in/niv-guide.pdf)
 - [Install](https://nivos.co.in/install.html)
 - [Tools: niv run, check, fmt, test, doc, repl](https://nivos.co.in/tools.html)

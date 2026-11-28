@@ -257,6 +257,11 @@ software = """<h1>Software</h1>
 <p class="note">Nothing on this page can be downloaded yet. When a release is ready, this page will get a download button and the version number.</p>
 """ % {"repo": REPO}
 write("software.html", page("software.html", "Niv-Lang software: IDE and products", "Software built with Niv-Lang: the Niv IDE and upcoming products.", software, active="Software"))
+full = ["# The Niv-Lang Book (all 23 chapters in one plain text file)", "", "Source: https://nivos.co.in/book/index.html. Every code example was run with the real nivc compiler. Do not invent syntax that is not shown here.", ""]
+full.append(readme.strip()); full.append("")
+for f, t, src in chapters:
+    full.append("\n\n" + "=" * 70 + "\n" + src.strip() + "\n")
+write("niv-book.txt", "\n".join(full))
 write("site.css", CSS)
 
 # ---------- llms.txt and sitemap ----------
@@ -271,6 +276,7 @@ lines = ["# Niv-Lang", "",
  "## Docs",
  "- [Guide for AI as a web page](https://nivos.co.in/guide.html)",
  "- [Guide for AI, plain text](https://nivos.co.in/llms-full.txt)",
+ "- [The whole Book in ONE plain text file (best for AI)](https://nivos.co.in/niv-book.txt)",
  "- [Guide as PDF](https://nivos.co.in/niv-guide.pdf)",
  "- [Install](https://nivos.co.in/install.html)",
  "- [Tools: niv run, check, fmt, test, doc, repl](https://nivos.co.in/tools.html)", "",
@@ -282,7 +288,7 @@ lines += ["", "## Status", "- macOS only for now. Windows and Linux are coming."
 write("llms.txt", "\n".join(lines))
 
 urls = ["", "install.html", "learn.html", "playground.html", "tools.html", "software.html", "governance.html", "guide.html", "book/index.html"] + \
-       ["book/%s.html" % f[:-3] for f, _, _ in chapters] + ["niv-guide.pdf", "llms.txt"]
+       ["book/%s.html" % f[:-3] for f, _, _ in chapters] + ["niv-guide.pdf", "niv-book.txt", "llms.txt"]
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for u in urls:
     sm.append("<url><loc>%s/%s</loc><lastmod>2026-11-28</lastmod></url>" % (SITE, u))

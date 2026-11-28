@@ -1,0 +1,5253 @@
+# The Niv-Lang Book (all 23 chapters in one plain text file)
+
+Source: https://nivos.co.in/book/index.html. Every code example was run with the real nivc compiler. Do not invent syntax that is not shown here.
+
+# Learn Niv-Lang: the Book
+
+This book teaches the Niv programming language in simple English, one small step at a time, with practice. The idea is the same as Rust's "The Book": read, write, run, change. (The first version was written in Hinglish; that copy is in `book-hinglish/` in the repository.)
+
+Every chapter has small examples (code plus the real output), a "Note" section, and 3-4 **Exercises** with **Answers**. Try the exercise first, then look at the answer.
+
+**Promise:** every example in this book was really run with the real `nivc` compiler (176 code pieces in chapters 0-14 and 69 in chapters 15-22), and the output shown is what came out. If something does not work in Niv yet, it is not written in the book. The explanations are in English; the sample programs still print some Hindi/Hinglish words such as "Namaste", because the output was copied exactly from the real runs.
+
+## Contents
+
+| # | Chapter | What you will learn |
+|---|---|---|
+| 0 | [Before you start](00_shuru.md) | What Niv is, `niv run`, how to read the book |
+| 1 | [Hello! `print`](01_hello.md) | `print`, `print!`, notes (`#`) |
+| 2 | [Variables: `let`](02_let.md) | `let`, changing values, `const`, kinds |
+| 3 | [Numbers](03_numbers.md) | Int, Float, arithmetic, `math`, sizes |
+| 4 | [Text and Char](04_text.md) | String, `{x}`, text functions, Char |
+| 5 | [Decisions](05_if.md) | Bool, `if`/`elif`/`else`, `and`/`or`/`not`, `match` |
+| 6 | [Loops](06_loops.md) | `repeat`, `for`, `while`, `forever`, `break`, `continue` |
+| 7 | [Functions](07_functions.md) | `fn`, `return`, `&`, closures `x => ...` |
+| 8 | [List, Map, Set](08_list_map.md) | list functions, `map`/`filter`/`fold`, Map, Set |
+| 9 | [struct, enum, match](09_struct_enum.md) | your own types, struct functions, enum |
+| 10 | [Option and Result](10_option_result.md) | `some`/`none`, `ok`/`fail`, `?` |
+| 11 | [Files and keyboard](11_files_input.md) | `ask`, `stdin`, `files`, `args` |
+| 12 | [Packages](12_package.md) | many files, `pack.kind`, `src/main.niv`, `niv new` |
+| 13 | [Mistakes and tests](13_galtiyan.md) | reading errors, `test`/`assert`, `niv test` |
+| 14 | [A small project](14_project.md) | put it all together: a class report |
+| 15 | [Traits](15_traits.md) | `trait`, "anything that can do this", one function for many structs |
+| 16 | [Generics](16_generics.md) | `of T`, `Stack of Int`, `Pair of A to B`, `enum Maybe of T` |
+| 17 | [Threads](17_threads.md) | `threads.spawn`, `wait`, `parallel`, `Shared`, `Chan`, and `detach` (of a package, not a thread) |
+| 18 | [JSON, hash, base64](18_json.md) | `json.parse`, `get_text`, `dig`, `json.write`, `hash.sha256`, `base64` |
+| 19 | [Regex and URL](19_regex.md) | `regex.matches/find/find_all/groups/replace/split`, `url.parts/query/encode/decode` |
+| 20 | [Network: http, net](20_http.md) | `http.get/post`, `net.listen_once/send`, your own small server |
+| 21 | [db: a small database](21_db.md) | `db.set/get/has/keys/count/all/remove/clear` |
+| 22 | [A short intro to UI](22_ui.md) | `window`, `Panel`, `Button`, `NV_WIN_DUMP=1` |
+
+New to programming? Read from chapter 0 in order. If you already know how to code, you can start at chapter 7. Chapters 15-22 are advanced topics: finish chapter 14 first.
+
+## What the book does not cover yet
+
+- **Full UI (windows):** chapter 22 is only a short introduction (`window`, `Panel`, `Button`). The real window opens only on a Mac and has not been seen on screen yet, so the outputs in chapter 22 were checked from the window "map" (`NV_WIN_DUMP=1`).
+- **`http.get` for `https://` (the internet):** this uses the outside internet and the `curl` program and was not tested here, so chapter 20 only covers your own computer (`127.0.0.1`).
+- `niv repl` and `niv lsp` (tools): see `examples/lessons/36_doc_and_repl.md` and `38_language_server.md`.
+- Set / Deque / Heap: see `examples/lessons/29_set_deque_heap.niv`.
+
+## One small note
+
+In this book, anyone who is learning is simply "you". The real way to learn: **write, run, change, break it and see**.
+
+
+
+======================================================================
+# Chapter 0 - Before you start
+
+Hello! This book will teach you **Niv**. Niv is a programming language: you tell the computer, in simple words, what to do.
+
+Know nothing yet? No problem. You only need one thing: **practice**. Every chapter has small examples. Type them yourself, run them, then change them a little. This book is more for *doing* than for reading.
+
+## How the book works
+
+Every chapter has:
+
+1. A small example (code) and its **output** (what the computer wrote).
+2. "Note" - one or two important points.
+3. **Exercises** - 3-4 questions. Try them yourself first, then look at the "Answer".
+
+Every example in this book was run with the real Niv compiler (`nivc`). What is written here is the output you will get.
+
+## How to run a program
+
+Make a file whose name ends in `.niv`, for example `hello.niv`. Write your code in it. Then in the terminal:
+
+```sh
+niv run hello.niv
+```
+
+`niv run` means "run the file". Niv reads the file, checks it, and runs it.
+
+A tiny first program:
+
+```niv
+print("Namaste Niv!")
+```
+```text
+Namaste Niv!
+```
+
+That's all! A one-line program. `print` means "write on the screen".
+
+## What if I make a mistake?
+
+Don't be afraid. Every programmer makes mistakes. Niv tells you which line has the mistake and what it might be. In chapter 13 we will make mistakes on purpose, so that you become friends with them.
+
+## One important thing: `{ }`
+
+In Niv, a "bunch of lines" is written inside `{ }` (curly brackets). Spaces (indentation) do not matter to Niv, but to look neat we write every line inside a bunch a little further in. You will see this later.
+
+Let's start with chapter 1.
+
+
+
+======================================================================
+# Chapter 1 - Hello! `print` and notes
+
+## `print` - write on the screen
+
+```niv
+print("Namaste Duniya")
+print("Meri umar", 12)
+print(2 + 3)
+```
+```text
+Namaste Duniya
+Meri umar 12
+5
+```
+
+- Text (words) goes inside double quotes `" "`.
+- Numbers go without quotes.
+- Inside `print` you can write many things separated by commas `,`; a space is put between them.
+- `print(2 + 3)` adds first, then writes 5.
+
+## Without a new line: `print!`
+
+`print` moves to a new line every time. If you do not want a new line, write `print!` (it has a `!`).
+
+```niv
+print!("Ek ")
+print!("do ")
+print!("teen")
+print("")
+print("khatam")
+```
+```text
+Ek do teen
+khatam
+```
+
+`print("")` writes an empty line, so the next `print` starts on a new line.
+
+## Notes (comments) - things you write for yourself
+
+The computer skips the rest of a line after `#`. With this you can leave reminders in your code.
+
+```niv
+# Ye ek note hai, computer isse nahi padhta
+print("Note ke upar wali line nahi chalti")   # ye bhi note hai
+// Do slash bhi chalte hain
+print("Bas!")
+```
+```text
+Note ke upar wali line nahi chalti
+Bas!
+```
+
+## Note
+
+- Text always goes inside quotes: `"Namaste"`. Do not forget to close the quote.
+- Write `print` in small letters, not `Print`.
+- Hindi works in text too: `print("नमस्ते")`.
+
+```niv
+print("नमस्ते Niv")
+```
+```text
+नमस्ते Niv
+```
+
+## Exercises
+
+1. Write your name with `print`.
+2. Write your name and your city on two separate lines.
+3. With `print!`, write "A", "B", "C" on one line (and then one empty `print("")`).
+4. What will `print(4 * 5)` write? Think first, then run it.
+
+### Answers
+
+**1.**
+
+```niv
+print("Karan")
+```
+```text
+Karan
+```
+
+**2.**
+
+```niv
+print("Karan")
+print("Indore")
+```
+```text
+Karan
+Indore
+```
+
+**3.**
+
+```niv
+print!("A")
+print!("B")
+print!("C")
+print("")
+```
+```text
+ABC
+```
+
+**4.**
+
+```niv
+print(4 * 5)
+```
+```text
+20
+```
+
+`*` means times (multiply).
+
+
+
+======================================================================
+# Chapter 2 - Variables: `let`
+
+A variable is a **box** where you keep something and give it a name. To make a new box, write `let`.
+
+```niv
+let naam = "Karan"
+let umar = 26
+print(naam, umar)
+```
+```text
+Karan 26
+```
+
+`let naam = "Karan"` means: "make a new box, call it `naam`, and put `"Karan"` in it."
+
+## Changing what is in the box
+
+A new box is made with `let`. When the box already exists and you only want to change what is inside, you do **not** write `let`.
+
+```niv
+let umar = 26
+umar = 27
+print(umar)
+umar += 1
+print(umar)
+umar -= 3
+print(umar)
+```
+```text
+27
+28
+25
+```
+
+- `umar = 27` - put 27 in the box.
+- `umar += 1` - add 1 to the box (a short form of `umar = umar + 1`).
+- In the same way: `-=` (subtract), `*=` (multiply), `/=` (divide).
+
+Why are `let` and no `let` different? In a big program you can see at a glance: if you see `let`, "a new box is made here"; if there is no `let`, "something is only changed here".
+
+## Mistake: what if you forget `let`?
+
+```niv
+x = 5
+print(x)
+```
+```error
+'x' is not made yet
+a new variable is made with let
+```
+
+Niv says it clearly: a new variable is made with `let`.
+
+## A new box hides the old one
+
+If you write `let` again with the same name, a new box is made and the old one is hidden (this is called *shadowing*). The new box can even hold a different type of thing.
+
+```niv
+let x = 5
+print(x)
+let x = "paanch"
+print(x)
+```
+```text
+5
+paanch
+```
+
+## Spaces in names
+
+In Niv, a name can contain spaces too! The whole part is one name.
+
+```niv
+let total marks = 450
+let pass marks = 33
+print(total marks, pass marks)
+print(total marks - pass marks)
+```
+```text
+450 33
+417
+```
+
+## Two boxes in one line
+
+```niv
+let a, b = 1, 2
+print(a, b)
+let (x, y) = (10, 20)
+print(x + y)
+```
+```text
+1 2
+30
+```
+
+Names are separated by commas, with the same number of values. The values in brackets `( )` are a **tuple** (two things together); `let (x, y) = (10, 20)` opens it up.
+
+## `const` - something that never changes
+
+Some things are fixed, like pi. For these use `const`, at the very top of the file (outside any `{ }`).
+
+```niv
+const PI = 3.14
+let r = 2.0
+print(PI * r * r)
+```
+```text
+12.56
+```
+
+## What can you keep in a box?
+
+Every thing has a *kind*: `Int` (whole number), `Float` (number with a point), `String` (text), `Bool` (`true`/`false`). Niv finds this out itself, but you can also write it:
+
+```niv
+let umar: Int = 12
+let height: Float = 4.5
+let naam: String = "Asha"
+let khush: Bool = true
+print(umar, height, naam, khush)
+```
+```text
+12 4.5 Asha true
+```
+
+If you try to put a different kind of thing in, you get an error:
+
+```niv
+let umar = 12
+umar = "bara"
+print(umar)
+```
+```error
+'umar' holds Int but this value is String
+```
+
+## Note
+
+- New = `let`. Change = no `let`.
+- If you never read a variable, Niv gives a warning. If you leave it on purpose, start the name with `_`, like `_kaam`.
+- Give a variable a name that tells what it is for: `umar`, `total marks`.
+
+## Exercises
+
+1. Keep your name and age in variables and `print` them.
+2. Make a variable `score = 10`, add 5 to it, then multiply by 2 (`*=`), and print it.
+3. Make two variables `a = 7` and `b = 3`. Print their sum, difference and product in one `print`.
+4. Write `let x = 1`, then `let x = x + 1` two times. What is x at the end?
+
+### Answers
+
+**1.**
+
+```niv
+let naam = "Karan"
+let umar = 26
+print(naam, umar)
+```
+```text
+Karan 26
+```
+
+**2.**
+
+```niv
+let score = 10
+score += 5
+score *= 2
+print(score)
+```
+```text
+30
+```
+
+**3.**
+
+```niv
+let a = 7
+let b = 3
+print(a + b, a - b, a * b)
+```
+```text
+10 4 21
+```
+
+**4.**
+
+```niv
+let x = 1
+let x = x + 1
+let x = x + 1
+print(x)
+```
+```text
+3
+```
+
+Every `let x` makes a new box, and the new box starts from the old x.
+
+
+
+======================================================================
+# Chapter 3 - Numbers
+
+Niv has two main kinds of number:
+
+| Kind | Meaning | Example |
+|---|---|---|
+| `Int` | whole number | `5`, `-3`, `1000` |
+| `Float` | number with a point | `2.5`, `0.1` |
+
+A Float needs a digit **after** the point: `2.5` is fine, `2.` or `.5` is not.
+
+## Arithmetic
+
+```niv
+print(5 + 3)
+print(5 - 3)
+print(5 * 3)
+print(7 % 2)
+print(2 + 3 * 4)
+print((2 + 3) * 4)
+```
+```text
+8
+2
+15
+1
+14
+20
+```
+
+- `%` gives the remainder: 7 has three 2s, and 1 is left over.
+- Multiply (`*`) and divide (`/`) happen before add and subtract. Brackets `( )` happen first.
+
+## Division: the difference between Int and Float
+
+```niv
+print(7 / 2)
+print(7.0 / 2)
+print(10 / 4)
+print(10 / 4.0)
+print(1.5 + 2)
+```
+```text
+3
+3.5
+2
+2.5
+3.5
+```
+
+**Very important:** the answer of `Int / Int` stays an Int (the leftover part is dropped). `7 / 2` = 3. If you want an answer with a point, write one side as a Float: `7.0 / 2` = 3.5. Mixing Int and Float gives a Float.
+
+## Changing numbers
+
+```niv
+print(int(3.9))
+print(float(4))
+print(text(5) + "0")
+```
+```text
+3
+4.0
+50
+```
+
+- `int(3.9)` = 3 (the part after the point is cut off).
+- `float(4)` = 4.0.
+- `text(5)` turns a number into text, and now `+` joins text: `"5" + "0"` = `"50"`.
+
+## Handy small functions
+
+```niv
+print(abs(-5))
+print(min(3, 9), max(3, 9))
+print(sqrt(16.0))
+print(pow(2, 10))
+print(floor(3.7), ceil(3.2))
+print(round(3.14159, 2))
+print(sum([1, 2, 3, 4]))
+```
+```text
+5
+3 9
+4.0
+1024
+3 4
+3.14
+10
+```
+
+- `abs` = without the minus sign. `min`/`max` = smaller/bigger.
+- `sqrt` = square root. `pow(2, 10)` = 2 to the power 10.
+- `floor` is the whole number below, `ceil` the one above.
+- `round(x, 2)` = up to 2 digits after the point.
+
+## The `math` library
+
+Some functions live in `math`. You bring the library in with `import { math }` at the very top of the file.
+
+```niv
+import { math }
+print(math.pi)
+print(math.gcd(12, 18))
+print(math.factorial(5))
+print(math.is_prime(7), math.is_prime(8))
+```
+```text
+3.141592653589793
+6
+120
+true false
+```
+
+## Number sizes
+
+For everyday work `Int` is enough. Sometimes you need a smaller or bigger size: `u8` (0 to 255), `i32`, `i128` (very big), `f32`.
+
+```niv
+let a: u8 = 250
+print(a)
+print(u8(200) + 50)
+let bada = i128(5) * 100000000000
+print(bada)
+```
+```text
+250
+250
+500000000000
+```
+
+If you go outside the size, Niv does not quietly give a wrong answer, the **program stops**:
+
+```niv
+let a: u8 = 250
+a += 10
+print(a)
+```
+```error
+a number got too big or too small for its size
+```
+
+## Divide by zero
+
+```niv
+let n = 0
+print(100 / n)
+```
+```error
+divided by zero
+```
+
+## Numbers inside text
+
+```niv
+let price = 12.5
+let qty = 4
+print("Total: {price * 4.0}")
+print("pi = {3.14159:.2}")
+print("{qty:05}")
+```
+```text
+Total: 50.0
+pi = 3.14
+00004
+```
+
+Inside `{ }` you can write any calculation. `:.2` means 2 digits after the point, `:05` means 5 places, with zeros in front.
+
+## Note
+
+- `7 / 2` = 3, `7.0 / 2` = 3.5.
+- Text and numbers are not joined directly: `"umar " + 5` is an error. Use `text(5)`.
+
+```niv
+print("umar " + text(5))
+```
+```text
+umar 5
+```
+
+## Exercises
+
+1. Print `17 / 5` and `17 % 5`. What do the two tell you?
+2. A rectangle is 6 long and 4 wide. Print its area and its perimeter (the length around all four sides).
+3. Change Celsius `c = 37.0` to Fahrenheit: `c * 9 / 5 + 32`.
+4. Print `floor`, `ceil` and `round(x, 0)` of `x = 7.8`.
+
+### Answers
+
+**1.**
+
+```niv
+print(17 / 5)
+print(17 % 5)
+```
+```text
+3
+2
+```
+
+5 goes into 17 three times (`/`), and 2 is left over (`%`).
+
+**2.**
+
+```niv
+let lamba = 6
+let chauda = 4
+print("area", lamba * chauda)
+print("parimeter", 2 * (lamba + chauda))
+```
+```text
+area 24
+parimeter 20
+```
+
+**3.**
+
+```niv
+let c = 37.0
+let f = c * 9 / 5 + 32
+print(f)
+```
+```text
+98.6
+```
+
+**4.**
+
+```niv
+let x = 7.8
+print(floor(x), ceil(x), round(x, 0))
+```
+```text
+7 8 8.0
+```
+
+
+
+======================================================================
+# Chapter 4 - Text (String) and Char
+
+Niv calls text a **String**. You write it inside double quotes `" "`.
+
+```niv
+let naam = "Asha"
+print("Namaste {naam}!")
+print("2 + 3 = {2 + 3}")
+```
+```text
+Namaste Asha!
+2 + 3 = 5
+```
+
+Inside `{ }` write a variable or a calculation, and Niv puts its value into the text. If you want a real `{` or `}`, write `\{` and `\}`.
+
+## Joining text
+
+```niv
+let pehla = "Ram"
+let doosra = "Lal"
+print(pehla + " " + doosra)
+print("ab" + "cd")
+```
+```text
+Ram Lal
+abcd
+```
+
+## Length and changing
+
+```niv
+let s = "Hello"
+print(len(s))
+print(s.upper())
+print(s.lower())
+print(s.reverse())
+print(s.repeat(2))
+print("  gap  ".trim())
+```
+```text
+5
+HELLO
+hello
+olleH
+HelloHello
+gap
+```
+
+`len(s)` gives the length of the text. The other "dot" functions (`s.upper()`) change the text and give you a **new** text; `s` itself does not change.
+
+## Finding, replacing, splitting
+
+```niv
+let line = "aam, kela, santra"
+print(line.contains("kela"))
+print(line.starts_with("aam"))
+print(line.ends_with("santra"))
+print(line.replace("kela", "seb"))
+print(line.split(", "))
+print("ek do teen".words())
+print(slice("namaste", 0, 3))
+```
+```text
+true
+true
+true
+aam, seb, santra
+["aam", "kela", "santra"]
+["ek", "do", "teen"]
+nam
+```
+
+- `contains` - is this inside? (`true`/`false`)
+- `replace(old, new)` - swap it.
+- `split(separator)` - breaks the text into a **list** (lists come in chapter 8).
+- `words()` - breaks at spaces into a list.
+- `slice(s, a, b)` - the piece from `a` up to *before* `b` (counting starts at 0).
+
+## Changing text in place: pop, push, clear (like a List)
+
+The words that work on a List also work on Text. These change the text **right where it is kept**, so give it a name with `let` first.
+
+```niv
+let digit = "123"
+digit.push("4")
+print(digit)
+let gaya = digit.pop()
+print(gaya, digit)
+digit.insert(1, "-")
+print(digit)
+print(digit.remove(1), digit)
+digit.clear()
+print(digit.pop(), digit.is_empty())
+```
+```text
+1234
+some("4") 123
+1-23
+- 123
+none true
+```
+
+- `pop()` removes the last **character** and gives it back inside a "maybe" (`some(..)`); on empty text it gives `none`. A calculator's backspace is just `digit.pop()`.
+- `push(x)` adds at the end (like `digit += x`). `clear()` empties it.
+- `insert(i, x)` puts `x` at position `i`, and `remove(i)` removes the character there and gives it back.
+- A character is what you see: in the Hindi `"नमस्ते"` there are 3 characters, so `pop()` removes the whole `स्ते`, not half a vowel sign.
+- On text without a name (`"abc".pop()`) you get an error, because there is no place to keep the changed text.
+
+## Turning text into a number
+
+```niv
+let a = "12".parse_int().otherwise(0)
+let b = "abc".parse_int().otherwise(0)
+print(a + 1, b)
+let c = "3.5".parse_float().otherwise(0.0)
+print(c * 2.0)
+```
+```text
+13 0
+7.0
+```
+
+`parse_int` tries to turn text into an Int. If the text is not a number it can fail, so the answer is a "maybe"; `.otherwise(0)` says "if it does not work, take 0". (We will understand this fully in chapter 10.)
+
+## Making text look nice
+
+```niv
+print("{3.14159:.2}")
+print("{7:05}")
+print("{255:x}")
+print("{255:b}")
+print(center("hi", 10, '-'))
+print(commas(1234567))
+```
+```text
+3.14
+00007
+ff
+11111111
+----hi----
+1,234,567
+```
+
+- `:.2` means 2 digits after the point. `:05` fills 5 places with zeros.
+- `:x` is hex, `:b` is binary.
+- `center(text, width, filler)` puts the text in the middle.
+- `commas(n)` puts commas in a big number.
+
+## Char - one character
+
+Text has many characters. A **Char** is just one character, written in single quotes `' '`: `'A'`. Remember: `'A'` is a Char, `"A"` is a String. They are different.
+
+```niv
+let c = 'A'
+print(c, c.is_letter(), c.is_digit())
+print(int(c))
+print(from_code(66))
+print('7'.is_digit())
+```
+```text
+A true false
+65
+B
+true
+```
+
+`int('A')` gives the code of the character (65), and `from_code(66)` gives the character from a code.
+
+## Going through every character of a text
+
+```niv
+for ch in "hey" {
+    print(ch)
+}
+```
+```text
+h
+e
+y
+```
+
+## Hindi and emoji
+
+Hindi, and characters of any language, work. `len` counts the small pieces (vowel signs too), `letters` counts the characters as they look.
+
+```niv
+let h = "नमस्ते"
+print(h)
+print(len(h), letters(h))
+```
+```text
+नमस्ते
+6 3
+```
+
+## Note
+
+- `"Asha" + 5` is wrong; `"Asha" + text(5)` is right.
+- `"A"` and `'A'` are different.
+- An index like `"abc"[0]` does not work on text yet. If you need a character, use `for ch in ...` or `slice`.
+
+## Exercises
+
+1. Keep your name in a text and print `"Namaste {naam}, tumhare naam mein {len(naam)} akshar hain"`.
+2. In `"mere dost ka naam Ravi hai"` replace `Ravi` with `Sita`.
+3. Split `"a-b-c-d"` at `-` and print it.
+4. How many characters are in `"Hello World"`? Print it in UPPER case too.
+
+### Answers
+
+**1.**
+
+```niv
+let naam = "Karan"
+print("Namaste {naam}, tumhare naam mein {len(naam)} akshar hain")
+```
+```text
+Namaste Karan, tumhare naam mein 5 akshar hain
+```
+
+**2.**
+
+```niv
+let s = "mere dost ka naam Ravi hai"
+print(s.replace("Ravi", "Sita"))
+```
+```text
+mere dost ka naam Sita hai
+```
+
+**3.**
+
+```niv
+print("a-b-c-d".split("-"))
+```
+```text
+["a", "b", "c", "d"]
+```
+
+**4.**
+
+```niv
+let s = "Hello World"
+print(len(s))
+print(s.upper())
+```
+```text
+11
+HELLO WORLD
+```
+
+
+
+======================================================================
+# Chapter 5 - Decisions: `if`, `elif`, `else`, `match`
+
+We want to teach the program to decide: "if this is true do that, otherwise do the other."
+
+## Bool: `true` or `false`
+
+The answer to a question is only yes or no. Niv calls it a **Bool**: `true` or `false`.
+
+```niv
+print(3 > 2)
+print(3 == 4)
+print(3 != 4)
+print(5 >= 5)
+print(5 <= 4)
+```
+```text
+true
+false
+true
+true
+false
+```
+
+`==` means "is it equal?" (two equals signs). `!=` means "is not equal". A single `=` is for putting a value in a box (chapter 2).
+
+## `if` and `else`
+
+```niv
+let age = 15
+if age >= 18 {
+    print("Vote de sakte ho")
+} else {
+    print("Abhi thoda ruko")
+}
+```
+```text
+Abhi thoda ruko
+```
+
+If the condition is `true`, the first `{ }` runs, otherwise the `else` one.
+
+## `elif` - many paths
+
+```niv
+let marks = 75
+if marks >= 90 {
+    print("A")
+} elif marks >= 60 {
+    print("B")
+} else {
+    print("C")
+}
+```
+```text
+B
+```
+
+Niv checks from top to bottom. The first one that is `true` is the only one that runs.
+
+## `and`, `or`, `not`
+
+```niv
+let age = 20
+let student = true
+if age >= 18 and student {
+    print("Bada vidyarthi")
+}
+if age < 10 or age > 60 {
+    print("Chhoot milegi")
+} else {
+    print("Poora ticket")
+}
+if not (age > 60) {
+    print("Abhi jawan ho")
+}
+```
+```text
+Bada vidyarthi
+Poora ticket
+Abhi jawan ho
+```
+
+- `and` - both must be true.
+- `or` - at least one is true.
+- `not` - the opposite.
+
+## `if` can give a value too
+
+```niv
+let marks = 55
+let result = if marks >= 33 { "pass" } else { "fail" }
+print(result)
+```
+```text
+pass
+```
+
+This works when both sides give the same kind of value. And `else` is required.
+
+## The condition must be a Bool
+
+```niv
+if 5 {
+    print("x")
+}
+```
+```error
+a condition must be true or false (Bool)
+```
+
+## `match` - choosing from many options
+
+When you want to compare one value with many things, `match` is neat.
+
+```niv
+let din = 3
+match din {
+    1 { print("Somvar") }
+    2 { print("Mangalvar") }
+    3 { print("Budhvar") }
+    err { print("Kuch aur din") }
+}
+```
+```text
+Budhvar
+```
+
+`err { }` means "everything else". It is always written **last**.
+
+Ranges (from-to) work too, and `match` can give a value:
+
+```niv
+let m = 85
+let grade = match m {
+    90..100 { "A" }
+    80..89 { "B" }
+    err { "C" }
+}
+print(grade)
+```
+```text
+B
+```
+
+In `90..100` both ends (90 and 100) are included. Many values together with `or`:
+
+```niv
+let n = 20
+match n {
+    10 or 20 or 30 { print("gol number") }
+    err { print("aam number") }
+}
+```
+```text
+gol number
+```
+
+`match` on text too:
+
+```niv
+let phal = "kela"
+match phal {
+    "aam" { print("meetha") }
+    "kela" { print("peela") }
+    err { print("pata nahi") }
+}
+```
+```text
+peela
+```
+
+## Note
+
+- Compare with `==`, put a value with `=`. In a condition always write `if x == 3`.
+- The work of every `if` and `else` goes inside `{ }`.
+
+## Exercises
+
+1. Take `number = 7`. Print whether it is **even** or **odd**. (Remember `%`.)
+2. From `age`, say: 0-12 "bachcha" (child), 13-19 "kishore" (teenager), 20 or more "bada" (adult). (Use `elif`.)
+3. With `match`: if `signal = "red"` print "ruko" (stop), if `"green"` print "chalo" (go), otherwise "dhyan se" (careful).
+4. Find the biggest of three numbers `a = 4`, `b = 9`, `c = 6` with `if` and print it.
+
+### Answers
+
+**1.**
+
+```niv
+let number = 7
+if number % 2 == 0 {
+    print("even")
+} else {
+    print("odd")
+}
+```
+```text
+odd
+```
+
+**2.**
+
+```niv
+let age = 15
+if age <= 12 {
+    print("bachcha")
+} elif age <= 19 {
+    print("kishore")
+} else {
+    print("bada")
+}
+```
+```text
+kishore
+```
+
+**3.**
+
+```niv
+let signal = "red"
+match signal {
+    "red" { print("ruko") }
+    "green" { print("chalo") }
+    err { print("dhyan se") }
+}
+```
+```text
+ruko
+```
+
+**4.**
+
+```niv
+let a = 4
+let b = 9
+let c = 6
+let bada = a
+if b > bada {
+    bada = b
+}
+if c > bada {
+    bada = c
+}
+print("sabse bada", bada)
+```
+```text
+sabse bada 9
+```
+
+(You can also write `max(a, max(b, c))` directly!)
+
+
+
+======================================================================
+# Chapter 6 - Loops: doing a job again and again
+
+If you want the computer to do one job 100 times, you do not write 100 `print`s. You write a **loop**.
+
+## `repeat` - this many times
+
+```niv
+repeat 3 {
+    print("Namaste")
+}
+```
+```text
+Namaste
+Namaste
+Namaste
+```
+
+## `for` and ranges
+
+`0..5` means 0, 1, 2, 3, 4 (the last 5 is **not** included). `1..=5` means 1, 2, 3, 4, 5 (the last one is included).
+
+```niv
+for i in 0..3 {
+    print("i =", i)
+}
+for n in 1..=3 {
+    print("n =", n)
+}
+```
+```text
+i = 0
+i = 1
+i = 2
+n = 1
+n = 2
+n = 3
+```
+
+Let's make a times table:
+
+```niv
+for i in 1..=5 {
+    print("7 x {i} = {7 * i}")
+}
+```
+```text
+7 x 1 = 7
+7 x 2 = 14
+7 x 3 = 21
+7 x 4 = 28
+7 x 5 = 35
+```
+
+## `while` - as long as it is true
+
+```niv
+let i = 1
+while i <= 3 {
+    print("gin raha hoon", i)
+    i += 1
+}
+print("khatam")
+```
+```text
+gin raha hoon 1
+gin raha hoon 2
+gin raha hoon 3
+khatam
+```
+
+`while` checks the condition first, every time. If you forget `i += 1` the loop will never stop!
+
+## `forever` and `break`
+
+`forever` runs always, until you write `break`.
+
+```niv
+let k = 0
+forever {
+    k += 1
+    if k == 3 {
+        break
+    }
+}
+print("k =", k)
+```
+```text
+k = 3
+```
+
+## `continue` - skip this round
+
+```niv
+for n in 1..=6 {
+    if n % 2 == 0 {
+        continue
+    }
+    print(n)
+}
+```
+```text
+1
+3
+5
+```
+
+On even numbers `continue` jumped to the next round, so only 1, 3, 5 were printed.
+
+## `for` with a list
+
+```niv
+let phal = ["aam", "kela", "seb"]
+for p in phal {
+    print(p)
+}
+for i, p in phal {
+    print(i, p)
+}
+```
+```text
+aam
+kela
+seb
+0 aam
+1 kela
+2 seb
+```
+
+In `for i, p in phal`, `i` is the number (from 0) and `p` is the item.
+
+## Adding things up (a total)
+
+```niv
+let total = 0
+for x in [10, 20, 30] {
+    total += x
+}
+print("total", total)
+```
+```text
+total 60
+```
+
+## A loop inside a loop
+
+```niv
+for r in 1..=3 {
+    for c in 1..=3 {
+        print!("{r * c} ")
+    }
+    print("")
+}
+```
+```text
+1 2 3
+2 4 6
+3 6 9
+```
+
+## Note
+
+- `0..5` does not include 5. `0..=5` does.
+- `break` and `continue` can only be written inside a loop.
+
+## Exercises
+
+1. Print all numbers from 1 to 10.
+2. Print only the even numbers from 1 to 20.
+3. Find and print the sum of 1 to 100 (the answer should be 5050).
+4. Make a triangle:
+```
+*
+**
+***
+****
+```
+(Hint: inside a `for`, use `repeat` and `print!("*")`.)
+
+### Answers
+
+**1.**
+
+```niv
+for i in 1..=10 {
+    print(i)
+}
+```
+```text
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+```
+
+**2.**
+
+```niv
+for i in 1..=20 {
+    if i % 2 == 0 {
+        print!("{i} ")
+    }
+}
+print("")
+```
+```text
+2 4 6 8 10 12 14 16 18 20
+```
+
+**3.**
+
+```niv
+let total = 0
+for i in 1..=100 {
+    total += i
+}
+print(total)
+```
+```text
+5050
+```
+
+**4.**
+
+```niv
+for row in 1..=4 {
+    repeat row {
+        print!("*")
+    }
+    print("")
+}
+```
+```text
+*
+**
+***
+****
+```
+
+
+
+======================================================================
+# Chapter 7 - Functions: giving a name to your work
+
+A **function** is a small machine. Make it once, use it again and again. Put something in (input), get something back (the answer).
+
+## The first function
+
+```niv
+fn double(x) -> x * 2
+
+print(double(21))
+print(double(5))
+```
+```text
+42
+10
+```
+
+- `fn` = make a function. `double` is its name. `(x)` is the input. `-> x * 2` means "the answer is this".
+- To call the function, write `double(21)`.
+
+## A function with many lines
+
+When the work is bigger, write it inside `{ }`. The value of the **last line** comes back.
+
+```niv
+fn area(w, h) {
+    let a = w * h
+    a
+}
+print(area(3, 4))
+```
+```text
+12
+```
+
+You can also write `return`; it stops the function anywhere and gives the answer:
+
+```niv
+fn pehla_bada(a, b) {
+    if a > b {
+        return a
+    }
+    return b
+}
+print(pehla_bada(3, 9))
+```
+```text
+9
+```
+
+## Writing the kind (not required, but clear)
+
+```niv
+fn circle(r: Float) -> Float {
+    3.14 * r * r
+}
+fn greet(name: String) {
+    print("Namaste {name}!")
+}
+print(circle(2.0))
+greet("Asha")
+```
+```text
+12.56
+Namaste Asha!
+```
+
+`r: Float` = the kind of the input. `-> Float` = the kind of the answer. `greet` gives nothing back, it only does a job.
+
+## One function, many kinds
+
+A function written without kinds works on every kind:
+
+```niv
+fn twice(x) {
+    x + x
+}
+print(twice(21))
+print(twice(2.5))
+print(twice("ab"))
+```
+```text
+42
+5.0
+abab
+```
+
+## Giving back the value of an if
+
+```niv
+fn bada(a, b) {
+    if a > b { a } else { b }
+}
+print(bada(3, 9))
+```
+```text
+9
+```
+
+## A function can call itself (recursion)
+
+The factorial of 5 = 5 x 4 x 3 x 2 x 1.
+
+```niv
+fn fact(n: Int) -> Int {
+    if n <= 1 {
+        1
+    } else {
+        n * fact(n - 1)
+    }
+}
+print(fact(5))
+print(fact(10))
+```
+```text
+120
+3628800
+```
+
+## Giving back two things (a tuple)
+
+```niv
+fn chhota_bada(a: Int, b: Int) -> (Int, Int) {
+    (min(a, b), max(a, b))
+}
+let (lo, hi) = chhota_bada(9, 2)
+print(lo, hi)
+```
+```text
+2 9
+```
+
+## Changing a variable outside: `&`
+
+A normal function gets a **copy** of the value, so the variable outside does not change. If you want to change it, write `&` before the input, and write `&` when you call it too.
+
+```niv
+fn ek_badhao(&n: Int) {
+    n += 1
+}
+let c = 5
+ek_badhao(&c)
+print(c)
+```
+```text
+6
+```
+
+## A small function in a variable (closure)
+
+```niv
+let sq = x => x * x
+let jod = (a, b) => a + b
+print(sq(7), jod(2, 3))
+```
+```text
+49 5
+```
+
+`x => x * x` means "give x, get x * x". This is very useful with lists later (chapter 8).
+
+## Write a function anywhere
+
+You can write a function before or after it is used, Niv finds it either way:
+
+```niv
+print(salam("Ravi"))
+
+fn salam(naam: String) -> String {
+    "Salam, {naam}"
+}
+```
+```text
+Salam, Ravi
+```
+
+## Note
+
+- Functions are written only at the top of the file (top level), not inside any `{ }`.
+- If the number of inputs is wrong you get an error: `f needs 1 input(s) but gets 2`.
+
+```niv
+fn f(a) -> a
+print(f(1, 2))
+```
+```error
+f needs 1 input(s) but gets 2
+```
+
+## Exercises
+
+1. Make `teen_guna(x)` which gives three times x. Print `teen_guna(7)`.
+2. Make `even(n)` which gives `true` if n is even, otherwise `false`. Try `even(4)` and `even(7)`.
+3. Make `jod_tak(n)` which gives the sum from 1 to n. `jod_tak(10)` = 55.
+4. Make `batao(naam, umar)` which prints something like `"Karan 26 saal ka hai"`.
+
+### Answers
+
+**1.**
+
+```niv
+fn teen_guna(x) -> x * 3
+print(teen_guna(7))
+```
+```text
+21
+```
+
+**2.**
+
+```niv
+fn even(n: Int) -> Bool {
+    n % 2 == 0
+}
+print(even(4), even(7))
+```
+```text
+true false
+```
+
+**3.**
+
+```niv
+fn jod_tak(n: Int) -> Int {
+    let total = 0
+    for i in 1..=n {
+        total += i
+    }
+    total
+}
+print(jod_tak(10))
+```
+```text
+55
+```
+
+**4.**
+
+```niv
+fn batao(naam: String, umar: Int) {
+    print("{naam} {umar} saal ka hai")
+}
+batao("Karan", 26)
+```
+```text
+Karan 26 saal ka hai
+```
+
+
+
+======================================================================
+# Chapter 8 - List, Map and Set
+
+Until now a box held one thing. A **List** is a box that holds many things in a row.
+
+## Making and reading a list
+
+```niv
+let nums = [5, 3, 8, 1]
+print(nums)
+print(len(nums))
+print(nums[0])
+print(nums[-1])
+print(nums[1..3])
+```
+```text
+[5, 3, 8, 1]
+4
+5
+1
+[3, 8]
+```
+
+- Inside `[ ]`, things are separated by commas.
+- Counting **starts at 0**: `nums[0]` is the first thing.
+- `nums[-1]` is the last thing, `nums[-2]` the one before the last.
+- `nums[1..3]` = index 1 and 2 (3 is not included), just like in a range.
+
+A list holds things of one kind (all Int, or all String).
+
+## Adding and taking out
+
+```niv
+let nums = [5, 3, 8]
+nums.add(10)
+print(nums)
+nums.remove(0)
+print(nums)
+let last = nums.pop()
+print(last, nums)
+```
+```text
+[5, 3, 8, 10]
+[3, 8, 10]
+some(10) [3, 8]
+```
+
+- `add(x)` adds at the end.
+- `remove(i)` removes the thing at index `i`.
+- `pop()` takes out the last thing. The answer comes as `some(10)` (a "maybe", because if the list is empty there is nothing to get). We will learn to open it in chapter 10.
+
+## The same words on other kinds
+
+`push(x)` is the same as `add(x)`. The same words (`pop`, `push`, `insert`, `remove`, `clear`) also work on Text (chapter 4), and on a Deque too (`pop` = take the last).
+
+```niv
+let t = "abc"
+t.push("d")
+print(t.pop(), t)
+let d = deque([1, 2])
+d.push(3)
+print(d.pop(), d.first())
+let m = {"a": 1}
+print(m.has("a"), m.contains("z"))
+let s = set([1, 2])
+s.push(3)
+print(s.contains(3))
+```
+```text
+some("d") abc
+some(3) 1
+true false
+true
+```
+
+When you make an empty list, you must say what will go in it:
+
+```niv
+let naam: List of String = []
+naam.add("Raj")
+naam.add("Asha")
+print(naam)
+print(naam.join(" aur "))
+```
+```text
+["Raj", "Asha"]
+Raj aur Asha
+```
+
+## Work on all the things
+
+```niv
+let nums = [4, 8, 1, 9]
+print(sum(nums))
+print(nums.min(), nums.max())
+print(average(nums))
+print(sorted(nums))
+print(sorted_desc(nums))
+print(reversed(nums))
+print(nums.contains(8))
+print(nums.index_of(9))
+```
+```text
+22
+1 9
+5.5
+[1, 4, 8, 9]
+[9, 8, 4, 1]
+[9, 1, 8, 4]
+true
+3
+```
+
+`sorted` gives a new list, and the old one stays as it was. To change the old one itself use `nums.sort()` (it gives nothing back).
+
+```niv
+let nums = [3, 1, 2]
+nums.sort()
+print(nums)
+```
+```text
+[1, 2, 3]
+```
+
+## `map`, `filter`, `fold` - with a small function
+
+The `x => ...` from chapter 7 is useful here.
+
+```niv
+let nums = [1, 2, 3, 4, 5]
+print(nums.map(x => x * 10))
+print(nums.filter(x => x % 2 == 1))
+print(nums.fold(0, (acc, x) => acc + x))
+print(nums.any(x => x > 4))
+print(nums.all(x => x > 0))
+print(nums.find(x => x > 3))
+```
+```text
+[10, 20, 30, 40, 50]
+[1, 3, 5]
+15
+true
+true
+some(4)
+```
+
+- `map(f)` - apply `f` to every thing, giving a new list.
+- `filter(f)` - only those for which `f` gives `true`.
+- `fold(start, (total, x) => ...)` - gather everything into one.
+- `any` / `all` - true for at least one / for all?
+- `find` - the first thing that matches (or `none`, chapter 10).
+
+## A few more
+
+```niv
+print(take([1, 2, 3, 4], 2))
+print(skip([1, 2, 3, 4], 2))
+print(unique([1, 1, 2, 2, 3]))
+print(zip([1, 2], ["a", "b"]))
+```
+```text
+[1, 2]
+[3, 4]
+[1, 2, 3]
+[(1, "a"), (2, "b")]
+```
+
+## Map - finding by name
+
+A **Map** holds pairs of "key -> value", like a dictionary: word -> meaning.
+
+```niv
+let stock: Map of String to Int = {}
+stock["aam"] = 5
+stock["kela"] = 12
+print(stock)
+print(stock["aam"])
+stock["aam"] += 3
+print(stock["aam"])
+print(len(stock))
+```
+```text
+{"aam": 5, "kela": 12}
+5
+8
+2
+```
+
+Going through a Map:
+
+```niv
+let stock = {"aam": 5, "kela": 12}
+for naam, qty in stock {
+    print(naam, qty)
+}
+print(stock.keys())
+print(stock.values())
+```
+```text
+aam 5
+kela 12
+["aam", "kela"]
+[5, 12]
+```
+
+Is the key in the map? Or remove it:
+
+```niv
+let stock = {"aam": 5, "kela": 12}
+print("aam" in stock)
+print("seb" in stock)
+print(stock.get("seb"))
+print(stock.get("aam"))
+stock.remove("aam")
+print(stock)
+```
+```text
+true
+false
+none
+some(5)
+{"kela": 12}
+```
+
+`get` does not give the answer directly, it gives a "maybe" (`some(5)` or `none`). We will see it in chapter 10. `stock["seb"]` for a key that is not there stops the program.
+
+## Set - things without repeats
+
+```niv
+let s = set([1, 1, 2, 3, 3])
+print(s)
+print(s.has(2), s.len())
+```
+```text
+Set {1, 2, 3}
+true 3
+```
+
+## Note
+
+- Counting starts at 0. If the index goes outside the list, the program stops.
+- One kind in a list. `[1, "a"]` is an error.
+- For an empty list/map you must write the kind.
+
+```niv
+let l = [1, 2]
+print(l[5])
+```
+```error
+l has 2 item(s), but you asked for item 5
+```
+
+## Exercises
+
+1. Print the sum, the smallest and the biggest of `[3, 7, 1, 9, 4]`.
+2. A list `marks = [45, 80, 33, 91, 60]`. Print only the marks that are 60 or above (`filter`).
+3. Print `["a", "b", "c"]` with `for i, x in ...` like this: `0 a`, `1 b`, `2 c`.
+4. Make a Map `daam` (prices): `"chai"` -> 10, `"samosa"` -> 15. Find the total price of both (with `for`).
+
+### Answers
+
+**1.**
+
+```niv
+let nums = [3, 7, 1, 9, 4]
+print(sum(nums), nums.min(), nums.max())
+```
+```text
+24 1 9
+```
+
+**2.**
+
+```niv
+let marks = [45, 80, 33, 91, 60]
+print(marks.filter(m => m >= 60))
+```
+```text
+[80, 91, 60]
+```
+
+**3.**
+
+```niv
+for i, x in ["a", "b", "c"] {
+    print(i, x)
+}
+```
+```text
+0 a
+1 b
+2 c
+```
+
+**4.**
+
+```niv
+let daam = {"chai": 10, "samosa": 15}
+let total = 0
+for _naam, d in daam {
+    total += d
+}
+print(total)
+```
+```text
+25
+```
+
+
+
+======================================================================
+# Chapter 9 - `struct`, `enum` and `match`
+
+Until now, things were in separate boxes. A **struct** joins many things under one name, like a student's name and marks.
+
+## Making a struct
+
+```niv
+struct Student {
+    name
+    marks
+}
+
+let s = Student("Asha", 80)
+print(s)
+print(s.name)
+print(s.marks)
+```
+```text
+Student { name: "Asha", marks: 80 }
+Asha
+80
+```
+
+- `struct Student { ... }` makes a new "type". Names start with a capital letter.
+- `Student("Asha", 80)` makes a student (in the order of the fields).
+- `s.name` reads one part.
+
+Changing and comparing:
+
+```niv
+struct Point { x: Int, y: Int }
+
+let p = Point(1, 2)
+p.x += 10
+print(p)
+print(p == Point(11, 2))
+```
+```text
+Point { x: 11, y: 2 }
+true
+```
+
+You can also write it in one line (with a comma), and you can write the kind too (`x: Int`). `==` compares every part.
+
+## Functions inside a struct
+
+Write `fn` inside the struct. It can use the parts of the struct directly by name.
+
+```niv
+struct Bank {
+    balance: Int
+
+    fn deposit(n: Int) {
+        balance += n
+    }
+
+    fn show() {
+        print("balance", balance)
+    }
+}
+
+let b = Bank(100)
+b.deposit(50)
+b.show()
+```
+```text
+balance 150
+```
+
+## A starting value (`is`)
+
+```niv
+struct Cat {
+    lives: Int is 9
+
+    fn speak() {
+        print("meow! meri {lives} jaanein hain")
+    }
+}
+
+Cat().speak()
+```
+```text
+meow! meri 9 jaanein hain
+```
+
+## enum - a few fixed options
+
+An **enum** is a type that is exactly one of a few set options.
+
+```niv
+enum Light { Red Green Yellow }
+
+let l = Light.Green
+match l {
+    Red { print("ruko") }
+    Green { print("chalo") }
+    Yellow { print("dheere") }
+}
+```
+```text
+chalo
+```
+
+## Values inside enum options
+
+Every option can carry a value with it.
+
+```niv
+enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+    Empty
+}
+
+fn area(s: Shape) -> Float {
+    match s {
+        Circle(r) { 3.14 * r * r }
+        Rect(w, h) { w * h }
+        Empty { 0.0 }
+    }
+}
+
+print(area(Circle(2.0)))
+print(area(Rect(2.0, 3.0)))
+print(area(Empty))
+```
+```text
+12.56
+6.0
+0.0
+```
+
+`match` opens the option and gives a name to its value (`r` in `Circle(r)`).
+
+## `if x is ...`
+
+If you only want to look at one option:
+
+```niv
+enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+}
+let sh = Rect(1.0, 2.0)
+if sh is Rect(w, h) {
+    print("rect", w, h)
+} else {
+    print("rect nahi hai")
+}
+```
+```text
+rect 1.0 2.0
+```
+
+## More ways to use `match`
+
+A guard (`if`) and two values together:
+
+```niv
+fn kaisa(n: Int) -> String {
+    match n {
+        0 { "zero" }
+        v if v < 0 { "ulta" }
+        1..9 { "chhota" }
+        err { "bada" }
+    }
+}
+print(kaisa(0), kaisa(-4), kaisa(5), kaisa(50))
+```
+```text
+zero ulta chhota bada
+```
+
+```niv
+let jodi = ("Raj", 5)
+match jodi {
+    ("Raj", n) { print("Raj ke paas", n) }
+    err { print("koi aur") }
+}
+```
+```text
+Raj ke paas 5
+```
+
+## Your own print
+
+If you write nothing, `print(struct)` shows everything. If you want your own way of showing, write `fn text()` inside the struct:
+
+```niv
+struct Dost {
+    naam: String
+    umar: Int
+
+    fn text() -> String {
+        "{naam} ({umar})"
+    }
+}
+print(Dost("Ravi", 12))
+```
+```text
+Ravi (12)
+```
+
+## Note
+
+- `struct` and `enum` are written only at the top of the file (top level).
+- In a function inside a struct, write the names of the parts directly (`balance`, no `self.` needed).
+- Call a function that changes things like `b.deposit(50)`.
+
+## Exercises
+
+1. Make a `struct Kitaab` (book) with `naam` and `pages`. Make one book and print it.
+2. Make a `Rectangle` struct (`w`, `h`) with a `fn area()`. Print `Rectangle(3, 4).area()`.
+3. Make `enum Din { Somvar Mangalvar Budhvar }`. With `match`: if it is Somvar print "shuru" (start), otherwise "aage" (next).
+4. Make a `Counter` struct with `n: Int is 0`, `fn badhao()` (n += 1), and `fn dikhao()` (show). Increase it three times and show it.
+
+### Answers
+
+**1.**
+
+```niv
+struct Kitaab { naam: String, pages: Int }
+let k = Kitaab("Niv seekho", 120)
+print(k)
+```
+```text
+Kitaab { naam: "Niv seekho", pages: 120 }
+```
+
+**2.**
+
+```niv
+struct Rectangle {
+    w: Int
+    h: Int
+
+    fn area() -> Int {
+        w * h
+    }
+}
+print(Rectangle(3, 4).area())
+```
+```text
+12
+```
+
+**3.**
+
+```niv
+enum Din { Somvar Mangalvar Budhvar }
+let aaj = Din.Somvar
+match aaj {
+    Somvar { print("shuru") }
+    err { print("aage") }
+}
+```
+```text
+shuru
+```
+
+**4.**
+
+```niv
+struct Counter {
+    n: Int is 0
+
+    fn badhao() {
+        n += 1
+    }
+
+    fn dikhao() {
+        print("n =", n)
+    }
+}
+let c = Counter()
+c.badhao()
+c.badhao()
+c.badhao()
+c.dikhao()
+```
+```text
+n = 3
+```
+
+
+
+======================================================================
+# Chapter 10 - "Maybe" answers: Option and Result
+
+Some questions do not always have an answer. "Is there a number bigger than 100 in this list?" - maybe there is not. For such answers Niv gives you two things.
+
+## Option: there is something, or there is nothing
+
+- `some(5)` - "yes, here it is: 5".
+- `none` - "nothing was found".
+
+```niv
+fn safe_div(a: Int, b: Int) -> Option of Int {
+    if b == 0 {
+        none
+    } else {
+        some(a / b)
+    }
+}
+print(safe_div(10, 2))
+print(safe_div(1, 0))
+```
+```text
+some(5)
+none
+```
+
+`-> Option of Int` means: "either you get an Int (`some`), or nothing (`none`)".
+
+## Opening an Option
+
+**Way 1: `.otherwise(default)`** - if nothing was found, take this.
+
+```niv
+fn safe_div(a: Int, b: Int) -> Option of Int {
+    if b == 0 { none } else { some(a / b) }
+}
+print(safe_div(10, 2).otherwise(0))
+print(safe_div(1, 0).otherwise(-1))
+```
+```text
+5
+-1
+```
+
+**Way 2: `match`** - handle the two cases separately.
+
+```niv
+fn safe_div(a: Int, b: Int) -> Option of Int {
+    if b == 0 { none } else { some(a / b) }
+}
+match safe_div(9, 3) {
+    some v { print("mila:", v) }
+    none { print("nahi mila") }
+}
+match safe_div(9, 0) {
+    some v { print("mila:", v) }
+    none { print("nahi mila") }
+}
+```
+```text
+mila: 3
+nahi mila
+```
+
+**Way 3: asking a question.**
+
+```niv
+let x = [1, 2, 3].find(n => n > 5)
+print(x.is_none(), x.is_some())
+```
+```text
+true false
+```
+
+## Result: did the job work or not (and why not)
+
+An Option only says "found or not". A **Result** also tells you the *reason* a job failed.
+
+- `ok(42)` - the job worked, the answer is 42.
+- `fail("reason")` - the job did not work, this is the cause.
+
+```niv
+fn umar_check(n: Int) -> Result of Int {
+    if n < 0 {
+        fail("umar ulti nahi ho sakti")
+    } else {
+        ok(n)
+    }
+}
+print(umar_check(12))
+print(umar_check(-1))
+```
+```text
+ok(12)
+fail("umar ulti nahi ho sakti")
+```
+
+You open it with `match` (`ok v`, `fail why`) or with `.otherwise`:
+
+```niv
+fn umar_check(n: Int) -> Result of Int {
+    if n < 0 { fail("umar ulti nahi ho sakti") } else { ok(n) }
+}
+match umar_check(-5) {
+    ok v { print("theek:", v) }
+    fail why { print("galti:", why) }
+}
+print(umar_check(-5).otherwise(0))
+print(umar_check(7).is_ok(), umar_check(-5).is_fail())
+print(umar_check(-5).message())
+```
+```text
+galti: umar ulti nahi ho sakti
+0
+true true
+umar ulti nahi ho sakti
+```
+
+## From text to number
+
+Turning text into a number can fail, so `parse_int` gives a Result.
+
+```niv
+print("12".parse_int())
+print("abc".parse_int())
+print("12".parse_int().otherwise(0) + 1)
+print("abc".parse_int().otherwise(0) + 1)
+print("2.5".parse_float())
+```
+```text
+ok(12)
+fail("'abc' is not a whole number")
+13
+1
+ok(2.5)
+```
+
+## `?` - if it fails, stop right there
+
+If you must do many jobs in a row and want to skip the rest when any one fails, add `?`. This works only inside a function that itself gives a `Result` or an `Option`.
+
+```niv
+fn jodo(a: String, b: String) -> Result of Int {
+    let x = a.parse_int()?
+    let y = b.parse_int()?
+    ok(x + y)
+}
+print(jodo("3", "4"))
+print(jodo("3", "oops"))
+```
+```text
+ok(7)
+fail("'oops' is not a whole number")
+```
+
+`?` means: "if it failed here, the function immediately gives back that same `fail`, otherwise take the value inside."
+
+## Note
+
+- `some(x)`/`none` -> `Option`. `ok(x)`/`fail(reason)` -> `Result`.
+- `.otherwise(default)` is the easiest way.
+- Anything whose answer is "maybe" (`find`, `get`, `pop`, `parse_int`, reading files) should always be opened in one of these ways.
+
+## Exercises
+
+1. Make `pehla_bada(list, n)` which gives the first number in the list that is bigger than `n`, as an `Option of Int`. (Use `find`.) Try `[1, 5, 9]` and `n = 3`.
+2. Turn `"7"` and `"x"` into numbers with `.otherwise(-1)` and print them.
+3. Make `bhaag(a, b)` a `Result of Int`: if `b == 0` give `fail("zero se bhaag nahi")`. Print both cases with `match`.
+4. Make `teen_jod(a, b, c)` where all three are `String`s, and add them after `parse_int` using `?`.
+
+### Answers
+
+**1.**
+
+```niv
+fn pehla_bada(list: List of Int, n: Int) -> Option of Int {
+    list.find(x => x > n)
+}
+print(pehla_bada([1, 5, 9], 3))
+print(pehla_bada([1, 5, 9], 50))
+```
+```text
+some(5)
+none
+```
+
+**2.**
+
+```niv
+print("7".parse_int().otherwise(-1))
+print("x".parse_int().otherwise(-1))
+```
+```text
+7
+-1
+```
+
+**3.**
+
+```niv
+fn bhaag(a: Int, b: Int) -> Result of Int {
+    if b == 0 {
+        fail("zero se bhaag nahi")
+    } else {
+        ok(a / b)
+    }
+}
+match bhaag(8, 2) {
+    ok v { print("jawab", v) }
+    fail why { print("galti:", why) }
+}
+match bhaag(8, 0) {
+    ok v { print("jawab", v) }
+    fail why { print("galti:", why) }
+}
+```
+```text
+jawab 4
+galti: zero se bhaag nahi
+```
+
+**4.**
+
+```niv
+fn teen_jod(a: String, b: String, c: String) -> Result of Int {
+    let x = a.parse_int()?
+    let y = b.parse_int()?
+    let z = c.parse_int()?
+    ok(x + y + z)
+}
+print(teen_jod("1", "2", "3"))
+print(teen_jod("1", "dos", "3"))
+```
+```text
+ok(6)
+fail("'dos' is not a whole number")
+```
+
+
+
+======================================================================
+# Chapter 11 - Files and asking from the keyboard
+
+Until now we wrote all the numbers of the program ourselves. In this chapter the program will **ask from the keyboard** and read and write **files**.
+
+## Asking from the keyboard: `ask`
+
+```niv
+let naam = ask("Tera naam? ")
+let umar = ask_int("Umar? ")
+print("Namaste {naam}, agle saal tum {umar + 1} ke ho jaoge")
+```
+```input
+Asha
+12
+```
+```text
+Tera naam? Umar? Namaste Asha, agle saal tum 13 ke ho jaoge
+```
+
+- `ask("...")` asks for text.
+- `ask_int("...")` asks for an Int, `ask_float("...")` for a Float. If you type something wrong it asks again.
+- The "input" box above holds the answers you will type on the keyboard (Asha, 12). In the output, the questions ("Tera naam?") and the result after them are shown together.
+
+## Until you write "stop"
+
+The second input of `ask_int` is a "stop word". When you write that word, the `forever` loop stops and the program continues after the loop.
+
+```niv
+let total = 0
+forever {
+    let n = ask_int("number (rukne ke liye stop): ", "stop")
+    total += n
+    print("ab tak", total)
+}
+print("jod", total)
+```
+```input
+4
+6
+stop
+```
+```text
+number (rukne ke liye stop): ab tak 4
+number (rukne ke liye stop): ab tak 10
+number (rukne ke liye stop): jod 10
+```
+
+(In the output the question and the answer look joined on one line, because here we give your typed answers through "input". In a real terminal, when you type, a new line comes after every question.)
+
+## `stdin` - reading line by line
+
+`stdin.read_line()` reads one line. When the lines are finished it gives `none`. (Remember Option?)
+
+```niv
+import { stdin }
+
+let total = 0
+forever {
+    let line = stdin.read_line()
+    match line {
+        some s { total += s.parse_int().otherwise(0) }
+        none { break }
+    }
+}
+print("jod", total)
+```
+```input
+5
+6
+7
+```
+```text
+jod 18
+```
+
+## Writing and reading a file
+
+File jobs are in the `files` library: `import { files }`. All of them are "this job can fail" kind, so they give a **Result**.
+
+```niv
+import { files }
+
+let _w = files.write("note.txt", "pehli line\ndusri line\n")
+print(files.exists("note.txt"))
+let text = files.read("note.txt").otherwise("")
+print(text)
+```
+```text
+true
+pehli line
+dusri line
+```
+
+- `files.write(name, text)` makes a new file (and wipes the old one if it exists).
+- `files.read(name)` the whole file as text.
+- `files.exists(name)` - is it there or not (`true`/`false`).
+- `files.size(name)` - how many bytes the file is (this also gives a Result, like `ok(13)`).
+
+Adding to a file, and going line by line:
+
+```niv
+import { files }
+
+let _a = files.write("list.txt", "aam\n")
+let _b = files.append("list.txt", "kela\n")
+let _c = files.append("list.txt", "seb\n")
+let lines = files.lines("list.txt").otherwise([])
+print(lines)
+for l in lines {
+    print("-", l)
+}
+print(files.size("list.txt"))
+let _d = files.delete("list.txt")
+print(files.exists("list.txt"))
+```
+```text
+["aam", "kela", "seb"]
+- aam
+- kela
+- seb
+ok(13)
+false
+```
+
+## A file that is not there
+
+```niv
+import { files }
+
+match files.read("nahi_hai.txt") {
+    ok s { print(s) }
+    fail why { print("galti:", why) }
+}
+```
+```text
+galti: cannot read 'nahi_hai.txt': it does not exist
+```
+
+The program does not crash, it gives a `fail` with the reason. You decide what to do next.
+
+## Talking through the command line (`args`)
+
+When you run the program you can write some words after the file: `niv run main.niv one two`. The program reads them with `args`.
+
+```niv
+import { args }
+
+print(args.count())
+print(args.list())
+print(args.get(0))
+```
+```args
+one two
+```
+```text
+2
+["one", "two"]
+some("one")
+```
+
+## More useful libraries
+
+Every library needs `import { name }` (at the very top of the file).
+
+```niv
+import { math, env }
+
+print(math.gcd(12, 18))
+print(env.has("HOME"))
+```
+```text
+6
+true
+```
+
+There are more: `time` (time), `random` (random numbers), `path`, `json`, `process`... Their full list is in `selfhost/STDLIB.md`.
+
+## Note
+
+- For a library, always write `import { name }` at the top of the file. This shows which libraries the program uses. (Right now Niv runs some libraries even without an import, but the good habit is to write the import.)
+- All file jobs give a Result: open them with `.otherwise(...)` or `match`.
+- Think before writing to a file: `write` wipes the old file, `append` does not.
+
+## Exercises
+
+1. Ask a name with `ask` and print `"Salam <name>"`.
+2. Ask two numbers with `ask_int` and print their sum.
+3. Write two lines in a file `diary.txt` (`write` and `append`), then read them with `lines` and print them, then delete the file.
+4. Read all lines from `stdin` and say how many lines came (with a counter).
+
+### Answers
+
+**1.**
+
+```niv
+let naam = ask("Naam? ")
+print("Salam {naam}")
+```
+```input
+Asha
+```
+```text
+Naam? Salam Asha
+```
+
+**2.**
+
+```niv
+let a = ask_int("pehla: ")
+let b = ask_int("doosra: ")
+print("jod", a + b)
+```
+```input
+20
+22
+```
+```text
+pehla: doosra: jod 42
+```
+
+**3.**
+
+```niv
+import { files }
+
+let _a = files.write("diary.txt", "aaj maine Niv seekha\n")
+let _b = files.append("diary.txt", "kal aur seekhunga\n")
+for l in files.lines("diary.txt").otherwise([]) {
+    print(l)
+}
+let _c = files.delete("diary.txt")
+```
+```text
+aaj maine Niv seekha
+kal aur seekhunga
+```
+
+**4.**
+
+```niv
+import { stdin }
+
+let count = 0
+forever {
+    match stdin.read_line() {
+        some _s { count += 1 }
+        none { break }
+    }
+}
+print("lines:", count)
+```
+```input
+ek
+do
+teen
+chaar
+```
+```text
+lines: 4
+```
+
+
+
+======================================================================
+# Chapter 12 - Packages: a program made of many files
+
+A small program fits in one file. Writing a big program in one file is like putting a whole book on a single page. So we split the program into many files. Such a folder is called a **package**.
+
+## The map of a package
+
+```
+dukaan/
+    pack.kind          <- introduction of the package (name, version)
+    src/
+        main.niv       <- the program starts here
+        greetings.niv  <- the other files (only functions, structs, enums, consts)
+        bill.niv
+```
+
+- `pack.kind` has simple lines: `name = "dukaan"` and so on.
+- `src/main.niv` is the **main file**. When the package runs, only its "open" lines (the ones outside functions) run.
+- The other files only make things: `fn`, `struct`, `enum`, `const`, `test`. You do **not** write open lines like `print(...)` in them.
+
+## The first package
+
+Below is a whole package. After every `--- name` comes the code of that file.
+
+```package
+--- pack.kind
+name = "dukaan"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+let item = "kela"
+print(greeting(item))
+print("bill:", bill(12, 5))
+--- src/greetings.niv
+fn greeting(name: String) -> String {
+    "Swagat hai, {name} ke grahak!"
+}
+--- src/bill.niv
+const GST = 5
+
+fn bill(qty: Int, price: Int) -> Int {
+    let base = qty * price
+    base + base * GST / 100
+}
+```
+```text
+Swagat hai, kela ke grahak!
+bill: 63
+```
+
+Look: in `main.niv` we called `greeting` and `bill` **without any import**. All the functions in a package's `src/` can see each other directly.
+
+Go inside the package folder and run it:
+
+```sh
+cd dukaan
+niv run
+```
+
+## Making a new package
+
+```sh
+niv new dukaan
+```
+
+This makes the `dukaan` folder, `pack.kind` and a small `src/main.niv` that prints "Hello". To run it use `niv run dukaan`.
+
+## Calling by the file name
+
+You can also call a function as `file.function()`. This shows clearly which file the function is from.
+
+```package
+--- pack.kind
+name = "jod"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+print(mera.square(7))
+print(square(5))
+--- src/mera.niv
+fn square(x: Int) -> Int {
+    x * x
+}
+```
+```text
+49
+25
+```
+
+Both `mera.square(7)` and plain `square(7)` work.
+
+## Mistake: an open line in another file
+
+```package
+--- pack.kind
+name = "galat"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+print("shuru")
+--- src/dusri.niv
+print("main ke bahar likhi")
+```
+```error
+top-level code can only be written in the main file
+```
+
+Niv said it clearly: open lines only in the main file.
+
+## Running one file on its own
+
+Even inside a package you can run a single file directly: `niv run src/bill.niv`. Then only the open lines of that file run (for trying it out). To run the package, use `niv run` inside the folder.
+
+## Folders inside folders
+
+Inside `src/` you can make more folders (like `src/tools/math.niv`). Niv finds all the files.
+
+## Note
+
+- The name of the entry file is `main.niv`.
+- Open lines only in `main.niv`.
+- Writing `file.function()` shows which file a function is from.
+- In `pack.kind` you write `name`, `version`, `year`.
+
+## Exercises
+
+1. Make a package `salaam` with `main.niv` and `batein.niv`. `batein.niv` has `fn namaste(naam: String) -> String`, and `main.niv` calls it.
+2. In `batein.niv` make a `const SHEHER = "Indore"` and a function that uses it. Call it from `main.niv`.
+3. Three files: `main.niv`, `ganit.niv` (add and multiply functions), `dikhao.niv` (a function that prints nicely). `main.niv` should join both and show `3 + 4` and `3 * 4`.
+4. Use `niv new` and `niv run` on your own computer: `niv new mera`, then `niv run mera`. What was written?
+
+### Answers
+
+**1.**
+
+```package
+--- pack.kind
+name = "salaam"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+print(namaste("Asha"))
+--- src/batein.niv
+fn namaste(naam: String) -> String {
+    "Namaste {naam}!"
+}
+```
+```text
+Namaste Asha!
+```
+
+**2.**
+
+```package
+--- pack.kind
+name = "sheher"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+print(mera_sheher())
+--- src/batein.niv
+const SHEHER = "Indore"
+
+fn mera_sheher() -> String {
+    "Mera sheher {SHEHER} hai"
+}
+```
+```text
+Mera sheher Indore hai
+```
+
+**3.**
+
+```package
+--- pack.kind
+name = "teen"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+dikhao("jod", jod(3, 4))
+dikhao("guna", guna(3, 4))
+--- src/ganit.niv
+fn jod(a: Int, b: Int) -> Int {
+    a + b
+}
+
+fn guna(a: Int, b: Int) -> Int {
+    a * b
+}
+--- src/dikhao.niv
+fn dikhao(naam: String, v: Int) {
+    print("== {naam}: {v} ==")
+}
+```
+```text
+== jod: 7 ==
+== guna: 12 ==
+```
+
+**4.** Do this on your own computer. After `niv new mera`, `niv run mera` writes `Hello from mera!` (we ran it this way and saw it).
+
+
+
+======================================================================
+# Chapter 13 - Making friends with mistakes, and tests
+
+Do not think of a mistake as an enemy. The mistake message of Niv is your friend: it tells you what, where, and often what to do. Let's make some mistakes on purpose.
+
+There are two kinds of mistakes:
+
+1. **Before running** - Niv reads the code and tells you ("error: ..."). The program does not run at all.
+2. **While running** - the program stops in the middle ("The program stopped: ...").
+
+## Reading an error
+
+```niv
+let a = 5
+print(b)
+```
+```error
+'b' is not defined
+--> main.niv:2
+```
+
+In an error look at three things: **what** is wrong (`'b' is not defined` - the name `b` was never made), **where** (`main.niv:2`, the second line of the file), and below it a glimpse of that line.
+
+## An album of mistakes
+
+**1. Forgot `let`**
+
+```niv
+x = 5
+print(x)
+```
+```error
+'x' is not made yet
+let x = ...
+```
+
+**2. Joining text and a number**
+
+```niv
+print("umar " + 5)
+```
+```error
+cannot use '+' between String and Int
+use text(x)
+```
+
+Cure: `"umar " + text(5)`.
+
+**3. The condition is not a Bool**
+
+```niv
+if 5 {
+    print("x")
+}
+```
+```error
+a condition must be true or false (Bool)
+```
+
+**4. A function with the wrong number of inputs**
+
+```niv
+fn f(a) -> a
+print(f(1, 2))
+```
+```error
+f needs 1 input(s) but gets 2
+```
+
+**5. A function name spelled wrong**
+
+```niv
+fn double(x) -> x * 2
+print(duble(2))
+```
+```error
+unknown function 'duble'
+```
+
+Cure: fix the spelling: `double`.
+
+**6. Two different kinds in a list**
+
+```niv
+let a = [1, "x"]
+print(a)
+```
+```error
+a List holds one kind of value
+```
+
+## Stopping while running
+
+**7. An item outside the list**
+
+```niv
+let l = [1, 2]
+print(l[5])
+```
+```error
+The program stopped
+l has 2 item(s), but you asked for item 5
+```
+
+**8. Divide by zero**
+
+```niv
+let n = 0
+print(100 / n)
+```
+```error
+The program stopped
+divided by zero
+```
+
+**9. Outside the size of a number**
+
+```niv
+let a: u8 = 250
+a += 10
+print(a)
+```
+```error
+The program stopped
+too big or too small for its size
+```
+
+**10. A key in a map that is not there**
+
+```niv
+let m = {"a": 1}
+print(m["z"])
+```
+```error
+The program stopped
+no key
+```
+
+To avoid all these "program stopped" mistakes, check first (`if`), or use the `Option`/`Result` ways (chapter 10) for such jobs, like `m.get("z")`.
+
+## Warning: not a mistake, a hint
+
+Sometimes Niv runs the program but gives a *warning*. For example, you made a variable but never read it:
+
+```niv
+let khali = 5
+print("hello")
+```
+```error
+variable `khali` is never used
+_khali
+the program still runs
+```
+
+If you leave it on purpose, start the name with `_` (`_khali`) and the warning will not come.
+
+## Tests: checking your own code
+
+When you make bigger programs you will want to know whether a function works right. For that you write **tests**.
+
+```niv-test
+fn double(x) -> x * 2
+
+test "double 4 ka 8 hota hai" {
+    assert double(4) == 8
+}
+
+test "double 0 ka 0 hota hai" {
+    assert double(0) == 0
+}
+
+test "text ko upar karna" {
+    assert "ab".upper() == "AB", "upper galat chal raha hai"
+}
+```
+```text
+  ok      double 4 ka 8 hota hai
+  ok      double 0 ka 0 hota hai
+  ok      text ko upar karna
+
+all 3 test(s) passed
+```
+
+- `test "name" { ... }` is one check.
+- `assert condition` means "this must be true". If it turns out false, the test fails.
+- In `assert condition, "message"` that message is shown when it fails.
+- Tests run with `niv test file.niv`. `niv run` skips them.
+
+Make a test fail on purpose and look:
+
+```niv-test
+fn double(x) -> x * 2
+
+test "galat umeed" {
+    assert double(4) == 9
+}
+```
+```error
+galat umeed
+FAIL
+```
+
+## Note
+
+- Read the first part of an error, that is the part that matters.
+- "error" = before running, "The program stopped" = while running.
+- Fix the mistake and run again. You do not find all mistakes at once, fix them one by one.
+
+## Exercises
+
+1. Write `naam = "Ravi"` without `let` and see the error. Then fix it.
+2. Read the error of `print("total: " + 10)`. Then fix it with `text(10)`.
+3. Print `[3]` of the list `[1, 2, 3]`. Which message came? Then print the last thing with `l[-1]`.
+4. Write two tests for `fn teen(x) -> x * 3` (`teen(2) == 6`, `teen(0) == 0`) and run them with `niv test`.
+
+### Answers
+
+**1.**
+
+```niv
+naam = "Ravi"
+print(naam)
+```
+```error
+'naam' is not made yet
+```
+
+Fixed:
+
+```niv
+let naam = "Ravi"
+print(naam)
+```
+```text
+Ravi
+```
+
+**2.**
+
+```niv
+print("total: " + 10)
+```
+```error
+cannot use '+' between String and Int
+```
+
+Fixed:
+
+```niv
+print("total: " + text(10))
+```
+```text
+total: 10
+```
+
+**3.**
+
+```niv
+let l = [1, 2, 3]
+print(l[3])
+```
+```error
+l has 3 item(s), but you asked for item 3
+```
+
+Counting starts at 0, so a list of 3 items has only index 0, 1, 2. The last thing:
+
+```niv
+let l = [1, 2, 3]
+print(l[-1])
+```
+```text
+3
+```
+
+**4.**
+
+```niv-test
+fn teen(x) -> x * 3
+
+test "teen 2 ka 6" {
+    assert teen(2) == 6
+}
+
+test "teen 0 ka 0" {
+    assert teen(0) == 0
+}
+```
+```text
+  ok      teen 2 ka 6
+  ok      teen 0 ka 0
+
+all 2 test(s) passed
+```
+
+
+
+======================================================================
+# Chapter 14 - A small project: the class report
+
+Let's join all the pieces so far. We will make a small package that:
+
+- keeps the marks of some students (`struct`, list),
+- tells each student's grade (`match`),
+- finds the average and the topper (loop, function),
+- writes the report to a file and reads it back to show it (files, Result).
+
+## The map
+
+```
+kaksha/
+    pack.kind
+    src/
+        main.niv      <- joins everything
+        student.niv   <- the Student struct and grade
+        report.niv    <- the calculation functions
+```
+
+## The whole code
+
+```package
+--- pack.kind
+name = "kaksha"
+version = "1.0.0"
+year = "2026"
+--- src/student.niv
+struct Student {
+    naam: String
+    marks: Int
+
+    fn grade() -> String {
+        match marks {
+            90..100 { "A" }
+            75..89 { "B" }
+            50..74 { "C" }
+            err { "D" }
+        }
+    }
+
+    fn line() -> String {
+        "{naam}: {marks} ({self.grade()})"
+    }
+}
+--- src/report.niv
+fn average_marks(list: List of Student) -> Float {
+    let total = 0
+    for s in list {
+        total += s.marks
+    }
+    float(total) / float(len(list))
+}
+
+fn topper(list: List of Student) -> Student {
+    let best = list[0]
+    for s in list {
+        if s.marks > best.marks {
+            best = s
+        }
+    }
+    best
+}
+
+fn pass_count(list: List of Student) -> Int {
+    list.filter(s => s.marks >= 33).len()
+}
+--- src/main.niv
+import { files }
+
+let class: List of Student = []
+class.add(Student("Asha", 92))
+class.add(Student("Ravi", 68))
+class.add(Student("Meena", 81))
+class.add(Student("Karan", 30))
+
+print("--- Kaksha ka report ---")
+let report = ""
+for s in class {
+    print(s.line())
+    report += s.line() + "\n"
+}
+
+let best = topper(class)
+print("Topper:", best.naam)
+print("Average: {average_marks(class):.1}")
+print("Pass:", pass_count(class), "/", len(class))
+
+let _w = files.write("report.txt", report)
+let back = files.read("report.txt").otherwise("")
+print("File mein", len(back.split("\n")) - 1, "lines likhi gayi")
+let _d = files.delete("report.txt")
+```
+```text
+--- Kaksha ka report ---
+Asha: 92 (A)
+Ravi: 68 (C)
+Meena: 81 (B)
+Karan: 30 (D)
+Topper: Asha
+Average: 67.8
+Pass: 3 / 4
+File mein 4 lines likhi gayi
+```
+
+## What was used here
+
+- **struct** `Student`, with `grade()` inside it (which uses `match` and ranges) and `line()`.
+- **Package**: three files; in `main.niv` all the functions were found without an import.
+- **List**: `class.add(...)`, `for s in class`.
+- **Loop**: adding up a total, finding the biggest.
+- **Closure**: `list.filter(s => s.marks >= 33)`.
+- **Files**: wrote the report, read it back, deleted it (the `Result` was opened with `.otherwise`).
+- **Making text look nice**: `{average_marks(class):.1}` (one digit after the point).
+
+## What next?
+
+Change this project yourself. This is the real learning:
+
+1. Add a new student, or change the marks. How did the output change?
+2. With `ask` and `ask_int`, ask for the students from the keyboard and add them (chapter 11).
+3. Make a function for the one with the least marks (`lowest`).
+4. Keep a count of how many A, B, C, D there are by grade, in a `Map`.
+
+## Exercises
+
+1. Make a `lowest` function like `topper` that gives the student with the least marks. Run it and see.
+2. Make a `fn grade_count(list: List of Student, g: String) -> Int` which tells how many students got grade `g`.
+3. Also write the line `"=== Report ==="` at the very top of the report in the file.
+
+### Answers
+
+**1 and 2.**
+
+```package
+--- pack.kind
+name = "kaksha2"
+version = "1.0.0"
+year = "2026"
+--- src/student.niv
+struct Student {
+    naam: String
+    marks: Int
+
+    fn grade() -> String {
+        match marks {
+            90..100 { "A" }
+            75..89 { "B" }
+            50..74 { "C" }
+            err { "D" }
+        }
+    }
+}
+--- src/report.niv
+fn lowest(list: List of Student) -> Student {
+    let low = list[0]
+    for s in list {
+        if s.marks < low.marks {
+            low = s
+        }
+    }
+    low
+}
+
+fn grade_count(list: List of Student, g: String) -> Int {
+    let n = 0
+    for s in list {
+        if s.grade() == g {
+            n += 1
+        }
+    }
+    n
+}
+--- src/main.niv
+let class: List of Student = []
+class.add(Student("Asha", 92))
+class.add(Student("Ravi", 68))
+class.add(Student("Meena", 81))
+class.add(Student("Karan", 30))
+print("Sabse kam:", lowest(class).naam)
+print("A:", grade_count(class, "A"), "B:", grade_count(class, "B"), "D:", grade_count(class, "D"))
+```
+```text
+Sabse kam: Karan
+A: 1 B: 1 D: 1
+```
+
+**3.**
+
+```niv
+import { files }
+
+let report = "=== Report ===\n"
+report += "Asha: 92\n"
+let _w = files.write("report.txt", report)
+print(files.read("report.txt").otherwise(""))
+let _d = files.delete("report.txt")
+```
+```text
+=== Report ===
+Asha: 92
+```
+
+
+
+======================================================================
+# Chapter 15 - Traits: "anything that can do this"
+
+Imagine a game at school: "Whoever can **speak**, raise your hand!" The cat raises its hand, so does the parrot, so does the dog. The game does not care who you are. Only one question: *can you speak?*
+
+In Niv this game is called a **trait**. A trait is only a **list**: "whoever has these functions is on my team."
+
+## The first trait
+
+```niv
+trait Shape {
+    fn area() -> Float
+    fn name() -> String
+}
+
+struct Circle {
+    r: Float is 0.0
+    fn area() -> Float { 3.0 * r * r }
+    fn name() -> String { "circle" }
+}
+
+struct Square {
+    side: Float is 0.0
+    fn area() -> Float { side * side }
+    fn name() -> String { "square" }
+}
+
+fn describe(x: Shape) {
+    print("{x.name()} ka area {x.area()}")
+}
+
+describe(Circle(2.0))
+describe(Square(3.0))
+```
+```text
+circle ka area 12.0
+square ka area 9.0
+```
+
+What happened?
+
+- `trait Shape { ... }` wrote only the **names**: `area()` and `name()`. It did not write any work inside, only "these functions are needed".
+- `Circle` and `Square` wrote their own `area()` and `name()`. We did not have to write "implements" or "is a Shape" anywhere. Niv sees for itself that the functions exist.
+- `describe(x: Shape)` means: "give me any struct, as long as it has the `Shape` functions."
+
+One `describe` worked for both. This is the power of a trait: **one piece of code, many kinds of struct**.
+
+## A trait can have extras too
+
+A struct may have more functions than the trait. The trait only asks for what is in its list.
+
+```niv
+trait Animal {
+    fn speak() -> String
+    fn legs() -> Int
+}
+
+struct Cat {
+    name: String is "Mini"
+    fn speak() -> String { "meow" }
+    fn legs() -> Int { 4 }
+    fn purr() -> String { "{name} purrs" }
+}
+
+struct Bird {
+    fn speak() -> String { "tweet" }
+    fn legs() -> Int { 2 }
+}
+
+fn intro(a: Animal) {
+    print("main bolta hoon {a.speak()}, mere {a.legs()} pair hain")
+}
+
+intro(Cat())
+intro(Bird())
+print(Cat().purr())
+```
+```text
+main bolta hoon meow, mere 4 pair hain
+main bolta hoon tweet, mere 2 pair hain
+Mini purrs
+```
+
+`purr()` was not in the list of `Animal`, but `Cat` has it, so `Cat().purr()` works directly. But inside `intro` you cannot write `a.purr()`: `intro` only knows that `a` is an `Animal`.
+
+## A trait function can take inputs too
+
+```niv
+trait Greeter {
+    fn greet(who: String) -> String
+}
+
+struct Hindi {
+    fn greet(who: String) -> String { "Namaste {who}!" }
+}
+
+struct English {
+    fn greet(who: String) -> String { "Hello {who}!" }
+}
+
+fn welcome(g: Greeter) {
+    print(g.greet("Karan"))
+}
+
+welcome(Hindi())
+welcome(English())
+```
+```text
+Namaste Karan!
+Hello Karan!
+```
+
+## Different structs, a function with the same name (without a trait)
+
+Even without a trait, two structs can have a function with the same name. Niv picks the right one.
+
+```niv
+struct Cat {
+    fn speak() { print("meow") }
+}
+struct Dog {
+    fn speak() { print("woof") }
+}
+Cat().speak()
+Dog().speak()
+```
+```text
+meow
+woof
+```
+
+## Note
+
+- In a trait you write only the function's **name, inputs and the kind of the answer**, not the work inside.
+- A struct does not have to say which trait it is. It just has to have the functions.
+- If a struct is missing a function of the trait, the program is not built. Then look directly: which function from the trait's list is left unwritten in the struct.
+- A trait is written in a function's input: `fn describe(x: Shape)`.
+
+## Exercises
+
+1. Make a `trait Speaker` with `fn say() -> String`. Make structs `Robot` and `Parrot`, each with its own `say()`. Write a function `listen(s: Speaker)` that prints `s.say()`.
+2. Make a `trait Counter`: `fn count() -> Int`. Make a `Pair` struct (holds 2 numbers) and a `Trio` struct (3 numbers), where `count()` of each gives how many numbers it has. Print both with `show(c: Counter)`.
+3. In the `Shape` example with `Square` and `Circle`, add one more struct `Rect` (`w`, `h`, `area()`, `name()`). Run `describe(Rect(2.0, 5.0))`.
+4. `Cat` has an extra function `purr()`. Can you write `a.purr()` inside `intro(a: Animal)`? Write your answer by thinking (do not run it, just say why).
+
+### Answers
+
+**1.**
+
+```niv
+trait Speaker {
+    fn say() -> String
+}
+struct Robot {
+    fn say() -> String { "beep boop" }
+}
+struct Parrot {
+    fn say() -> String { "polly wants a cracker" }
+}
+fn listen(s: Speaker) {
+    print(s.say())
+}
+listen(Robot())
+listen(Parrot())
+```
+```text
+beep boop
+polly wants a cracker
+```
+
+**2.**
+
+```niv
+trait Counter {
+    fn count() -> Int
+}
+struct Pair {
+    a: Int is 0
+    b: Int is 0
+    fn count() -> Int { 2 }
+}
+struct Trio {
+    a: Int is 0
+    b: Int is 0
+    c: Int is 0
+    fn count() -> Int { 3 }
+}
+fn show(c: Counter) {
+    print("ginti:", c.count())
+}
+show(Pair(1, 2))
+show(Trio(1, 2, 3))
+```
+```text
+ginti: 2
+ginti: 3
+```
+
+**3.**
+
+```niv
+trait Shape {
+    fn area() -> Float
+    fn name() -> String
+}
+struct Rect {
+    w: Float is 0.0
+    h: Float is 0.0
+    fn area() -> Float { w * h }
+    fn name() -> String { "rect" }
+}
+fn describe(x: Shape) {
+    print("{x.name()} ka area {x.area()}")
+}
+describe(Rect(2.0, 5.0))
+```
+```text
+rect ka area 10.0
+```
+
+**4.** No. `intro` only knows that `a` is an `Animal`, and the list of `Animal` has `speak()` and `legs()`, not `purr()`. And think: `intro(Bird())` works too, and `Bird` does not have `purr()` at all! So inside `intro` only the functions from the trait can be called.
+
+
+
+======================================================================
+# Chapter 16 - Generics: one piece of code, many kinds
+
+Think of a **tiffin box**. Put roti in it or rice, the box does not care. The box is one, the thing inside changes.
+
+Niv can work like this too: one function or struct that works with different **kinds** (Int, Float, String...). This is called **generics**.
+
+## A function that works on every kind
+
+You do not have to write anything special for the function. Niv looks every time at what you gave it.
+
+```niv
+fn twice(x) {
+    x + x
+}
+print(twice(4))
+print(twice(2.5))
+print(twice("ab"))
+```
+```text
+8
+5.0
+abab
+```
+
+The double of `4` is `8`, of `2.5` is `5.0`, and the double of a text is the same text two times. One `twice`.
+
+```niv
+fn biggest(a, b) {
+    if a > b { a } else { b }
+}
+print(biggest(3, 8))
+print(biggest(2.5, 1.5))
+print(biggest("apple", "banana"))
+```
+```text
+8
+2.5
+banana
+```
+
+For text, "bigger" means the one that comes later in dictionary order.
+
+## A struct that learns its kind later: `of T`
+
+Now let's make a **Stack**: like a pile of plates. The plate you put last is the first one you pick up. What goes in the stack (numbers? names?) will be decided later. That is why we write `of T`. `T` is a name for "the kind that we will learn later".
+
+```niv
+struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn size() -> Int {
+        items.len()
+    }
+    fn top() -> T {
+        items[-1]
+    }
+}
+
+let numbers = Stack of Int()
+numbers.push(5)
+numbers.push(7)
+
+let words = Stack of String()
+words.push("hi")
+
+print(numbers.size(), words.size())
+print(numbers.top(), words.top())
+```
+```text
+2 1
+7 hi
+```
+
+- `Stack of Int()` = "a Stack in which Ints will be kept".
+- `Stack of String()` = "a Stack in which text will be kept".
+- The code was written once, but the two work separately. If you do `numbers.push("hi")` by mistake, Niv will stop you.
+
+## Taking out of a Stack
+
+Make `pop()` an `Option`: if the stack is empty it gives `none`.
+
+```niv
+struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn pop() -> Option of T {
+        if items.len() == 0 {
+            none
+        } else {
+            some(items.remove(items.len() - 1))
+        }
+    }
+    fn size() -> Int {
+        items.len()
+    }
+}
+
+let plates = Stack of String()
+plates.push("neeli")
+plates.push("lal")
+print(plates.pop(), plates.size())
+print(plates.pop(), plates.pop())
+```
+```text
+some("lal") 1
+some("neeli") none
+```
+
+Remember chapter 10 on Option: if something is found you get `some(..)`, otherwise `none`.
+
+## Two kinds together: `Pair of A to B`
+
+```niv
+struct Pair of A to B {
+    first: A
+    second: B
+    fn show() {
+        print("{first} aur {second}")
+    }
+}
+
+let p = Pair of Int to String()
+p.first = 1
+p.second = "ek"
+p.show()
+
+let q = Pair of String to Float()
+q.first = "pi"
+q.second = 3.14
+q.show()
+```
+```text
+1 aur ek
+pi aur 3.14
+```
+
+`A` and `B` can be two different kinds (here Int and String).
+
+## enum too
+
+```niv
+enum Maybe of T {
+    Has(value: T)
+    Nothing
+}
+
+fn show_maybe(m: Maybe of Int) {
+    match m {
+        Has(v) { print("hai {v}") }
+        Nothing { print("kuch nahi") }
+    }
+}
+
+show_maybe(Has(5))
+show_maybe(Nothing)
+```
+```text
+hai 5
+kuch nahi
+```
+
+For now an enum can hold only one `T`.
+
+## Note
+
+- The `T` in `of T` is only a name (the T of "type"). You can write `of Item` too, but `T` works everywhere.
+- When you make a struct, you must write the kind: `Stack of Int()`.
+- Do not use Niv's own names for your struct. For example `Box` is Niv's own: if you make `struct Box of T` the program is not built. Names like `Stack`, `Dabba`, `Line` are fine.
+- A generic function (like `twice(x)`) is the easiest: you do not have to write anything.
+
+## Exercises
+
+1. Write `fn pehla(a, b)` that gives back only `a` out of the two (any kind). Run it with both Int and String.
+2. Make `struct Line of T` (a queue: first in, first out). Functions: `add(x)`, `next()` (gives an `Option of T` and takes out the oldest item), `len()`. Run it with `String`: add "Amit", "Neha", call `next()` twice, and then once more.
+3. In `struct Pair of A to B` add a function `swapped()` that gives the text `"{second} aur {first}"`. Make a `Pair of Int to String` and run it.
+4. Make a `Stack of Float`, put 1.5 and 2.5 in it, and print `top()`.
+
+### Answers
+
+**1.**
+
+```niv
+fn pehla(a, b) {
+    a
+}
+print(pehla(1, 2))
+print(pehla("x", "y"))
+```
+```text
+1
+x
+```
+
+**2.**
+
+```niv
+struct Line of T {
+    items: List of T
+    fn add(x: T) {
+        items.add(x)
+    }
+    fn next() -> Option of T {
+        if items.len() == 0 {
+            none
+        } else {
+            some(items.remove(0))
+        }
+    }
+    fn len() -> Int {
+        items.len()
+    }
+}
+let l = Line of String()
+l.add("Amit")
+l.add("Neha")
+print(l.next(), l.next(), l.next())
+print(l.len())
+```
+```text
+some("Amit") some("Neha") none
+0
+```
+
+**3.**
+
+```niv
+struct Pair of A to B {
+    first: A
+    second: B
+    fn swapped() -> String {
+        "{second} aur {first}"
+    }
+}
+let p = Pair of Int to String()
+p.first = 1
+p.second = "ek"
+print(p.swapped())
+```
+```text
+ek aur 1
+```
+
+**4.**
+
+```niv
+struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn top() -> T {
+        items[-1]
+    }
+}
+let s = Stack of Float()
+s.push(1.5)
+s.push(2.5)
+print(s.top())
+```
+```text
+2.5
+```
+
+
+
+======================================================================
+# Chapter 17 - Threads: many jobs at the same time
+
+Can one cook chop the vegetables and put the dal on at the same time? No, but if there are **two cooks**, one chops the vegetables and the other makes the dal, and the work takes half the time.
+
+In a computer this is done with a **thread** (or a "job"). You start a function in a separate job, and the rest of the program keeps moving on.
+
+At the start write: `import { threads }`. (Some examples below also need `time`.)
+
+## `spawn`: run a function in a separate job
+
+```niv
+import { threads, time }
+
+fn slow_square(n: Int) -> Int {
+    time.sleep(0.2)
+    return n * n
+}
+
+let a = threads.spawn(slow_square, 6)
+let b = threads.spawn(slow_square, 7)
+print("dono job chal rahe hain...")
+print(a.wait(), b.wait())
+```
+```text
+dono job chal rahe hain...
+ok(36) ok(49)
+```
+
+- `threads.spawn(function, inputs...)`: give the **name** of the function (without `()`), then its inputs. You get back a **Task** (like giving someone a job and getting a slip).
+- `a.wait()`: "wait until this job is finished." The answer comes in `ok(..)`, because a job can crash too.
+- Both jobs ran at the same time, so the total time was about 0.2 seconds, not 0.4.
+
+## When a job crashes
+
+If a mistake happens inside a job (like dividing by zero), the whole program does not crash. `wait()` gives a `fail(..)`.
+
+```niv
+import { threads }
+
+fn bhaag(n: Int) -> Int {
+    return 10 / n
+}
+
+let t = threads.spawn(bhaag, 0)
+print(t.wait())
+let u = threads.spawn(bhaag, 5)
+print(u.wait())
+```
+```text
+fail("the task crashed: a whole number was divided by zero - check the number before dividing")
+ok(2)
+```
+
+## `parallel`: on every item of a list, at the same time
+
+```niv
+import { threads }
+
+fn shout(s: String) -> String {
+    s + "!"
+}
+
+print(threads.parallel(["a", "b", "c"], shout))
+```
+```text
+["a!", "b!", "c!"]
+```
+
+`threads.parallel(list, function)`: runs the function on every item of the list, all at the same time, and gives a new list of the answers (in the same order).
+
+How many CPUs there are: `threads.cpus()` (gives a number).
+
+```niv
+import { threads }
+print(threads.cpus() > 0)
+```
+```text
+true
+```
+
+## `Shared`: one value that all jobs can use
+
+If many jobs raise the same counter, things can go wrong (like two people writing on the same page at the same time). `Shared` is for this: it is a safe box.
+
+```niv
+import { threads }
+
+fn bump(h: Shared of Int) -> Int {
+    for i in 0..10 {
+        h.add(1)
+    }
+    return 0
+}
+
+let hits = threads.shared(0)
+let jobs = [threads.spawn(bump, hits), threads.spawn(bump, hits), threads.spawn(bump, hits)]
+for j in jobs {
+    j.wait()
+}
+print(hits.get())
+```
+```text
+30
+```
+
+Three jobs did `add(1)` 10 times each, so 30. You read the value with `hits.get()`.
+
+## `Chan`: a post office between jobs
+
+A `Chan` is a letterbox. One job does `send`, another does `receive`.
+
+```niv
+import { threads }
+
+fn adder(box: Chan of Int, total: Shared of Int) {
+    forever {
+        match box.receive() {
+            some n { total.add(n) }
+            none { break }
+        }
+    }
+}
+
+let box: Chan of Int = threads.channel()
+let total = threads.shared(0)
+let workers = [threads.spawn(adder, box, total), threads.spawn(adder, box, total)]
+for i in 1..=100 {
+    box.send(i)
+}
+box.close()
+for w in workers {
+    w.wait()
+}
+print(total.get())
+```
+```text
+5050
+```
+
+- With `threads.channel()` you must write the kind: `let box: Chan of Int = ...`.
+- Two `adder` jobs take numbers out of the letterbox and add them to `total`.
+- `box.receive()` waits for the next number. After `box.close()`, when the box is empty you get `none`, and the job does `break` and stops.
+- The sum of 1 to 100 is 5050.
+
+## `detach`: this is not a thread!
+
+Do not be fooled by the name. `detach` does not run a thread. It is a word for **packages**: it says "keep this file apart from the package" (remember chapter 12). You write it only in `src/main.niv`.
+
+```package
+--- pack.kind
+name = "demo"
+version = "1.0.0"
+year = "2026"
+--- src/main.niv
+detach { notes }
+print(double(4))
+--- src/helper.niv
+fn double(x: Int) -> Int {
+    x * 2
+}
+--- src/notes.niv
+yahan kuch bhi likha ho, galti bhi, koi dikkat nahi
+```
+```text
+8
+```
+
+`notes.niv` stays lying in `src` (like your own notes), but because of `detach` Niv does not run it at all, so its mistakes do not show up either.
+
+## Note
+
+- In `threads.spawn` write the name of the function, without `()`: `spawn(slow_square, 6)`.
+- `wait()` always gives a `Result` (`ok(..)` or `fail(..)`).
+- With `Shared` and `Chan` you must write the kind when you put them in a function's input: `h: Shared of Int`, `box: Chan of Int`.
+- Right now the part that cleans up memory (GC) is not fully fixed in big threaded programs. It is fine for small jobs, but test carefully in big programs.
+- `detach` is only for packages (it has nothing to do with threads).
+
+## Exercises
+
+1. Write a function `cube(n: Int)` that gives `n * n * n`. Run it on `3` with `threads.spawn` and print `wait()`.
+2. With `threads.parallel` double every number of `[1, 2, 3, 4]` (`fn double(n: Int) -> Int`).
+3. Make a `Shared of Int`. Let 4 jobs each do `add(1)` 5 times. Print the total at the end (say by thinking what it should be).
+4. True or false: "`detach { notes }` starts a new thread." Why?
+
+### Answers
+
+**1.**
+
+```niv
+import { threads }
+
+fn cube(n: Int) -> Int {
+    return n * n * n
+}
+
+let t = threads.spawn(cube, 3)
+print(t.wait())
+```
+```text
+ok(27)
+```
+
+**2.**
+
+```niv
+import { threads }
+
+fn double(n: Int) -> Int {
+    return n * 2
+}
+
+print(threads.parallel([1, 2, 3, 4], double))
+```
+```text
+[2, 4, 6, 8]
+```
+
+**3.** 4 jobs x 5 = 20.
+
+```niv
+import { threads }
+
+fn bump(h: Shared of Int) -> Int {
+    for i in 0..5 {
+        h.add(1)
+    }
+    return 0
+}
+
+let hits = threads.shared(0)
+let jobs = [threads.spawn(bump, hits), threads.spawn(bump, hits), threads.spawn(bump, hits), threads.spawn(bump, hits)]
+for j in jobs {
+    j.wait()
+}
+print(hits.get())
+```
+```text
+20
+```
+
+**4.** False. `detach` is a word for packages: it keeps the file outside the package, and does not start any thread. For threads there is `threads.spawn`.
+
+
+
+======================================================================
+# Chapter 18 - JSON, hash and base64
+
+**JSON** is a kind of text that computers use to send things to each other. It looks like this:
+
+`{"naam": "Karan", "umar": 30}`
+
+It has pairs of name and value. Websites, apps and files all use JSON. Niv has its own way to read and write JSON.
+
+At the start: `import { json }`.
+
+## One important thing: escaping braces
+
+In Niv text, `{ }` means "put the value of a variable here" (chapter 4: `"{x}"`). So the braces of JSON text itself are written as `\{` and `\}`. And a quote inside the text as `\"`.
+
+## Reading JSON: `json.parse`
+
+```niv
+import { json }
+
+let text = "\{\"naam\": \"Karan\", \"umar\": 30, \"ghar\": \{\"sheher\": \"Indore\"\}, \"bhasha\": [\"hindi\", \"english\"]\}"
+
+match json.parse(text) {
+    ok j {
+        print(j.get_text("naam"), j.get_int("umar"))
+        print(j.get_text("ghar.sheher"))
+        print(j.get_text("bhasha.1"))
+        print(j.get_text("kuch nahi"))
+    }
+    fail why {
+        print("JSON galat hai:", why)
+    }
+}
+```
+```text
+some("Karan") some(30)
+some("Indore")
+some("english")
+none
+```
+
+- `json.parse(text)` gives a `Result`: `ok(JSON)` or `fail(reason)`.
+- `j.get_text("naam")`, `j.get_int("umar")`, `j.get_float(..)`, `j.get_bool(..)`: give a name, and you get an `Option` (`some(..)`, or `none` if that thing is not there).
+- For a thing inside, **join the names with a dot (.)**: `"ghar.sheher"`. For an item of a list use the number: `"bhasha.1"` (counting starts at 0, so `1` is the second item).
+
+## Smaller and bigger things
+
+```niv
+import { json }
+
+match json.parse("\{\"ok\": true, \"pi\": 3.5, \"a\": [10, 20, 30]\}") {
+    ok j {
+        print(j.get_bool("ok"), j.get_float("pi"), j.get_int("a.2"))
+        print(j.keys())
+        print(j.get("a"))
+    }
+    fail why {
+        print(why)
+    }
+}
+```
+```text
+some(true) some(3.5) some(30)
+["ok", "pi", "a"]
+some([10,20,30])
+```
+
+`j.keys()` gives all the names (in the order they were written). `j.get("a")` gives the whole thing.
+
+## Going through a list: `dig`, `items`
+
+```niv
+import { json }
+
+match json.parse("\{\"bhasha\": [\"hindi\", \"english\", \"gujarati\"]\}") {
+    ok j {
+        for item in j.dig("bhasha").otherwise(json.null()).items() {
+            print("bhasha:", item.as_text().otherwise("?"))
+        }
+    }
+    fail why {
+        print(why)
+    }
+}
+```
+```text
+bhasha: hindi
+bhasha: english
+bhasha: gujarati
+```
+
+- `j.dig("bhasha")` is also an `Option`: `some` if the thing is found, `none` if not.
+- `.otherwise(json.null())`: if it is not found, take an empty JSON (then nothing runs in the loop).
+- `.items()` gives all the items of a list. `item.as_text()` makes each item into text (an `Option`, so `.otherwise("?")`).
+
+## The nice form: `pretty`
+
+```niv
+import { json }
+
+match json.parse("\{\"a\": 1, \"b\": [2, 3]\}") {
+    ok j { print(j.pretty()) }
+    fail why { print(why) }
+}
+```
+```text
+{
+  "a": 1,
+  "b": [
+    2,
+    3
+  ]
+}
+```
+
+## Wrong JSON
+
+```niv
+import { json }
+print(json.parse("[1, 2,"))
+```
+```text
+fail("not valid json at line 1, column 7: the text ended too early")
+```
+
+## Writing JSON: `json.write`
+
+Turn your own things (struct, list, map) into JSON text.
+
+```niv
+import { json }
+
+struct Person {
+    name
+    langs: List of String
+    score: Option of Float
+}
+
+let p = Person("Neha", ["hindi", "english"], some(9.5))
+print(json.write(p))
+print(json.write([1, 2, 3]))
+print(json.write({"a": 1, "b": 2}))
+```
+```text
+{"name":"Neha","langs":["hindi","english"],"score":9.5}
+[1,2,3]
+{"a":1,"b":2}
+```
+
+## Hash and base64 (the little brothers)
+
+```niv
+import { hash, base64 }
+
+print(hash.sha256("abc"))
+print(hash.md5("abc"))
+
+let code = base64.encode("Hello, Niv!")
+print(code)
+print(base64.decode(code))
+```
+```text
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+900150983cd24fb0d6963f7d28e17f72
+SGVsbG8sIE5pdiE=
+ok("Hello, Niv!")
+```
+
+- **hash**: a "fingerprint" of a text. The same text always gives the same code, and if the text changes the code changes completely. With this you can tell whether a file/text has changed.
+- **base64**: changing text into characters that can be sent safely anywhere, and can be changed back. `decode` gives a `Result`.
+
+## Note
+
+- In JSON text do not forget to write braces as `\{ \}` and quotes as `\"`.
+- `get_text`, `get_int`... all give an `Option`: open them with `.otherwise(..)` or `match`.
+- `json.parse` gives a `Result`: `match ... { ok j { } fail why { } }`.
+- `hash` is not a lock-and-key (encryption), it is only a fingerprint. `base64` does not hide anything either, it only changes the form.
+
+## Exercises
+
+1. Parse `{"x": 5, "y": 7}` and print `x + y` (use `get_int(..).otherwise(0)`).
+2. In `{"naam": "Neha"}` look for `"umar"` and print `-1` if it is not found (`.otherwise(-1)`).
+3. Turn a Map `{"a": 1, "b": 2, "c": 3}` into text with `json.write` and print it.
+4. Make the base64 of `"Niv"`, then decode it back and print it.
+
+### Answers
+
+**1.**
+
+```niv
+import { json }
+
+match json.parse("\{\"x\": 5, \"y\": 7\}") {
+    ok j {
+        print(j.get_int("x").otherwise(0) + j.get_int("y").otherwise(0))
+    }
+    fail why {
+        print(why)
+    }
+}
+```
+```text
+12
+```
+
+**2.**
+
+```niv
+import { json }
+
+match json.parse("\{\"naam\": \"Neha\"\}") {
+    ok j {
+        print(j.get_int("umar").otherwise(-1))
+    }
+    fail why {
+        print(why)
+    }
+}
+```
+```text
+-1
+```
+
+**3.**
+
+```niv
+import { json }
+print(json.write({"a": 1, "b": 2, "c": 3}))
+```
+```text
+{"a":1,"b":2,"c":3}
+```
+
+**4.**
+
+```niv
+import { base64 }
+
+let code = base64.encode("Niv")
+print(code)
+print(base64.decode(code))
+```
+```text
+Tml2
+ok("Niv")
+```
+
+
+
+======================================================================
+# Chapter 19 - Regex and URL: finding patterns in text
+
+Suppose you must take out all the **phone numbers** from a long text. Every number looks different, but all of them have **digits**. Such a "way of looking" is called a **pattern**, and finding text with a pattern is called **regex**.
+
+At the start: `import { regex }`.
+
+## The letters of a pattern
+
+| Pattern | Meaning |
+|---|---|
+| `[0-9]` or `\d` | one digit |
+| `[a-z]` | one small letter from a to z |
+| `\w` | one letter, digit or `_` |
+| `\s` | one blank space |
+| `.` | any one character |
+| `+` | the previous part **one or more** times |
+| `*` | the previous part **zero or more** times |
+| `?` | the previous part **may or may not be there** |
+| `( )` | a group (catch one part separately) |
+| `\|` | or |
+| `^` | the start of the text |
+| `$` | the end of the text |
+
+To make a `.` (dot) inside a pattern a real dot, write `\.`.
+
+## `matches`: is the whole text like the pattern?
+
+```niv
+import { regex }
+
+print(regex.matches("^[a-z]+@[a-z]+\.com$", "karan@mail.com"))
+print(regex.matches("^[a-z]+@[a-z]+\.com$", "karan@mail"))
+print(regex.matches("^[0-9]+$", "12345"))
+print(regex.matches("^[0-9]+$", "123a5"))
+```
+```text
+true
+false
+true
+false
+```
+
+With `^` and `$` it checks the "whole text". Without them it checks "anywhere inside the text".
+
+## `find` and `find_all`: look for it
+
+```niv
+import { regex }
+
+print(regex.find("[0-9]+", "kamra 42 aur 7"))
+print(regex.find_all("[0-9]+", "kamra 42 aur 7"))
+print(regex.find("[0-9]+", "koi number nahi"))
+```
+```text
+some("42")
+["42", "7"]
+none
+```
+
+`find` gives the first match (an `Option`), `find_all` gives a list of all of them.
+
+## `groups`: the part inside brackets
+
+```niv
+import { regex }
+
+print(regex.groups("(\w+)@(\w+)\.com", "mail karan@site.com"))
+print(regex.groups("(\w+)@(\w+)\.com", "kuch nahi"))
+```
+```text
+some(["karan", "site"])
+none
+```
+
+Every `( )` is a group. `karan` is in the first group, `site` in the second.
+
+## `replace` and `split`
+
+```niv
+import { regex }
+
+print(regex.replace("(\d+)-(\d+)", "phone 98-76", "$2/$1"))
+print(regex.split(",\s*", "a, b,c"))
+```
+```text
+phone 76/98
+["a", "b", "c"]
+```
+
+- `replace(pattern, text, new)`: swaps the matching part with `new`. `$1`, `$2` are the parts of the groups.
+- `split(pattern, text)`: cuts the text at the pattern and makes a list. `,\s*` = "a comma, then any spaces".
+
+## Braces for counting
+
+For "how many times" in a pattern you write `a{2,3}`. In Niv text the braces must be written as `\{` and `\}`.
+
+```niv
+import { regex }
+
+print(regex.matches("^a\{2,3\}$", "aa"))
+print(regex.matches("^a\{2,3\}$", "aaaa"))
+```
+```text
+true
+false
+```
+
+## URL: breaking up a website address
+
+A URL like `https://site.com:8080/a/b?x=1#top` has many parts. At the start: `import { url }`.
+
+```niv
+import { url }
+
+match url.parts("https://site.com:8080/a/b?x=1#top") {
+    ok p {
+        print(p.get("host"), p.get("port"))
+        print(p.get("path"))
+    }
+    fail why {
+        print(why)
+    }
+}
+print(url.query("naam=Karan&sheher=Indore"))
+print(url.encode("a b&c"))
+print(url.decode("a%20b"))
+```
+```text
+some("site.com") some("8080")
+some("/a/b")
+{"naam": "Karan", "sheher": "Indore"}
+a%20b%26c
+ok("a b")
+```
+
+- `url.parts(..)` gives a `Result`, and in it there are `scheme`, `host`, `port`, `path`, `query`, `fragment`.
+- `url.query("x=1&y=2")` makes a Map from the part after `?`.
+- `url.encode` changes spaces and special characters into `%20`-type codes (so that it is safe in a URL), `url.decode` changes them back (a `Result`).
+
+## Note
+
+- In a pattern text you can write `\d`, `\w`, `\s`, `\.` directly (one backslash).
+- For braces use `\{` `\}`.
+- Questions like `find`, `groups` give an `Option`: `none` if nothing is found.
+- For small jobs `matches` and `find_all` are the most useful.
+
+## Exercises
+
+1. From `"tel 98765 aur 12345 ya 777"` take out all the numbers with `find_all`.
+2. With `regex.matches` check that `"ab12"` has only letters and digits (`^[a-z0-9]+$`). Then try `"ab 12"`.
+3. `split` `"a1b22c333"` at the digits (`[0-9]+`).
+4. From `url.query("naam=Neha&umar=12")` take out `"umar"`.
+
+### Answers
+
+**1.**
+
+```niv
+import { regex }
+print(regex.find_all("[0-9]+", "tel 98765 aur 12345 ya 777"))
+```
+```text
+["98765", "12345", "777"]
+```
+
+**2.**
+
+```niv
+import { regex }
+print(regex.matches("^[a-z0-9]+$", "ab12"))
+print(regex.matches("^[a-z0-9]+$", "ab 12"))
+```
+```text
+true
+false
+```
+
+**3.**
+
+```niv
+import { regex }
+print(regex.split("[0-9]+", "a1b22c333"))
+```
+```text
+["a", "b", "c", ""]
+```
+
+(Nothing was left after `333` at the end, so you get one empty text `""`.)
+
+**4.**
+
+```niv
+import { url }
+print(url.query("naam=Neha&umar=12").get("umar"))
+```
+```text
+some("12")
+```
+
+
+
+======================================================================
+# Chapter 20 - Network: `http` and `net`
+
+When you open a website, your computer sends a letter to another computer (a **server**): "give me this page." The server sends back an answer. With Niv you can send such a letter too.
+
+All the examples of this chapter run on **your own computer**. We will even make a small server ourselves, so that no internet is needed.
+
+At the start: `import { http, net }`.
+
+## How to write the address
+
+`127.0.0.1` means "my own computer". After it comes `:` and the **port** (a number, like the door of a room). For example `127.0.0.1:9411`.
+
+## A small server and its customer
+
+`net.listen_once(port, answer)` **waits** for one person (a customer), sends them the `answer`, and is done. While waiting, the program gets stuck, so we run the server in a **separate job** (chapter 17: `threads.spawn`).
+
+```niv
+import { threads, net, http, time }
+
+fn server(port: Int) -> String {
+    match net.listen_once(9411, "HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\nnamaste app") {
+        ok mila { return mila }
+        fail why { return "server fail" }
+    }
+}
+
+let s = threads.spawn(server, 9411)
+time.sleep(0.5)
+
+match http.get("http://127.0.0.1:9411/hello") {
+    ok page { print("page:", page) }
+    fail why { print("page nahi mila") }
+}
+s.wait()
+```
+```text
+page: namaste app
+```
+
+What happened:
+
+1. `server` started in a job and began waiting on port 9411.
+2. `time.sleep(0.5)`: gave the server a little time to get ready.
+3. `http.get("http://...")` asked the server for a page. The server sent `namaste app`.
+4. `http.get` gives a `Result`: `ok(page)` or `fail(reason)`.
+5. At the end, `s.wait()` waited until the server job was finished.
+
+## What did the server see?
+
+`listen_once` also gets the text that the customer sent. Let's make another server that gives back that text, and we look at the first line with `regex` (chapter 19).
+
+```niv
+import { threads, net, http, time, regex }
+
+fn server(port: Int) -> String {
+    match net.listen_once(9421, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok") {
+        ok mila { return mila }
+        fail why { return "server fail" }
+    }
+}
+
+let s = threads.spawn(server, 9421)
+time.sleep(0.5)
+print(http.get("http://127.0.0.1:9421/hello"))
+match s.wait() {
+    ok mila { print(regex.find("GET [a-z/]+", mila)) }
+    fail why { print("server fail") }
+}
+```
+```text
+ok("ok")
+some("GET /hello")
+```
+
+The customer asked for `GET /hello`, and the server saw exactly that.
+
+## `http.post`: sending something
+
+`http.get` **asks for** a page, `http.post` also **sends** something (like a form).
+
+```niv
+import { threads, net, http, time, regex }
+
+fn server(port: Int) -> String {
+    match net.listen_once(9422, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok") {
+        ok mila { return mila }
+        fail why { return "server fail" }
+    }
+}
+
+let s = threads.spawn(server, 9422)
+time.sleep(0.5)
+print(http.post("http://127.0.0.1:9422/save", "naam=Karan"))
+match s.wait() {
+    ok mila {
+        print(regex.find("POST [a-z/]+", mila))
+        print(regex.find("naam=[A-Za-z]+", mila))
+    }
+    fail why { print("server fail") }
+}
+```
+```text
+ok("ok")
+some("POST /save")
+some("naam=Karan")
+```
+
+## `net.send`: talking directly
+
+Without `http`, if you only want to send text, use `net.send("address:port", "text")`. The answer also comes as text (a `Result`).
+
+```niv
+import { threads, net, time }
+
+fn listener(n: Int) -> Int {
+    net.listen_once(9412, "hi back")
+    return n
+}
+
+let s = threads.spawn(listener, 1)
+time.sleep(0.5)
+print(net.send("127.0.0.1:9412", "hello"))
+print(s.wait())
+```
+```text
+ok("hi back")
+ok(1)
+```
+
+## When nobody is listening
+
+If you send to a port where nobody is listening, you get a `fail`.
+
+```niv
+import { http, net }
+
+print(http.get("http://127.0.0.1:1/").is_fail())
+print(net.send("127.0.0.1:2", "hello").is_fail())
+```
+```text
+true
+true
+```
+
+## Note
+
+- `http.get` / `http.post` / `net.send` all give a `Result`. Always open them with `match` or `.otherwise(..)`, because a network can fail at any time.
+- `net.listen_once` handles one customer and is done. It makes the program wait, so run it inside `threads.spawn`.
+- Give the server time to start (`time.sleep(0.5)`), otherwise the customer will come first and you will get a `fail`.
+- The text of an error (the reason) can be written differently on different computers (Mac, Linux), so do not `print` it and compare it. Asking `.is_fail()` is fine.
+
+## Exercises
+
+1. Make a server on port 9431 that sends `"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag"`. Get the page with `http.get` and print it.
+2. Make a server (port 9432) that sends `"pong"` (directly with `net.listen_once(9432, "pong")`). Print the answer of `net.send("127.0.0.1:9432", "ping")`.
+3. Do an `http.get` at a place where nobody is listening (`http://127.0.0.1:1/`), and print "page nahi mila" (page not found) with `match`.
+4. In the first example, what could happen if you remove `time.sleep(0.5)`? Write it down (no need to run it).
+
+### Answers
+
+**1.**
+
+```niv
+import { threads, net, http, time }
+
+fn server(port: Int) -> String {
+    match net.listen_once(9431, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbaag") {
+        ok mila { return mila }
+        fail why { return "server fail" }
+    }
+}
+
+let s = threads.spawn(server, 9431)
+time.sleep(0.5)
+print(http.get("http://127.0.0.1:9431/"))
+s.wait()
+```
+```text
+ok("baag")
+```
+
+**2.**
+
+```niv
+import { threads, net, time }
+
+fn server(n: Int) -> Int {
+    net.listen_once(9432, "pong")
+    return n
+}
+
+let s = threads.spawn(server, 1)
+time.sleep(0.5)
+print(net.send("127.0.0.1:9432", "ping"))
+s.wait()
+```
+```text
+ok("pong")
+```
+
+**3.**
+
+```niv
+import { http }
+
+match http.get("http://127.0.0.1:1/") {
+    ok page { print(page) }
+    fail why { print("page nahi mila") }
+}
+```
+```text
+page nahi mila
+```
+
+**4.** The customer can reach before the server. Then the server is not listening yet, so `http.get` gives a `fail` (the page is not found). `sleep` gives the server time to get ready.
+
+
+
+======================================================================
+# Chapter 21 - db: a small database (in a file)
+
+Think of a shopkeeper's **register**: on one page it is written "doodh - 20", "chai - 10". You can look at it, change it, strike it out whenever you want. Even if the program closes, the register stays where it is.
+
+In Niv `db` is such a register: **one file**, with pairs of a `key` (name) and a `value` (what is written). Everything stays in the file even after the program closes.
+
+At the start: `import { db }`.
+
+## Write and read
+
+```niv
+import { db }
+
+let file = "dukaan.db"
+
+db.set(file, "dukaan", "Karan Store")
+db.set(file, "khulta", "9 se 6")
+
+print(db.get(file, "dukaan"))
+print(db.get(file, "kuch nahi"))
+
+db.clear(file)
+```
+```text
+some("Karan Store")
+none
+```
+
+- `db.set(file, key, value)`: write. The first input is the **name of the file** (if the file is not there, it is made).
+- `db.get(file, key)`: read. The answer is in an `Option`: `some(..)` if found, otherwise `none`.
+- `db.clear(file)`: clean everything (here at the end of the example we clean the file).
+
+## More jobs
+
+```niv
+import { db }
+
+let file = "dukaan.db"
+
+db.set(file, "khulta", "9 se 6")
+db.set(file, "dukaan", "Karan Store")
+
+print(db.has(file, "khulta"))
+print(db.keys(file))
+print(db.count(file))
+print(db.all(file))
+
+db.remove(file, "khulta")
+print(db.has(file, "khulta"))
+print(db.count(file))
+
+db.clear(file)
+```
+```text
+true
+["dukaan", "khulta"]
+2
+{"dukaan": "Karan Store", "khulta": "9 se 6"}
+false
+1
+```
+
+| Job | Meaning |
+|---|---|
+| `db.has(file, key)` | is this key there? (`true`/`false`) |
+| `db.keys(file)` | a list of all the keys |
+| `db.count(file)` | how many keys there are |
+| `db.all(file)` | everything, in a Map |
+| `db.remove(file, key)` | remove one key |
+| `db.clear(file)` | clean the whole file |
+
+## Keeping numbers: from text to Int
+
+In `db` every value is **text**. If you want to keep a number, keep it as text, and when you read it, make it a number with `parse_int()` (chapter 10).
+
+```niv
+import { db }
+
+fn gino(file: String) -> Int {
+    let purana = db.get(file, "baar").otherwise("0").parse_int().otherwise(0)
+    let naya = purana + 1
+    db.set(file, "baar", "{naya}")
+    return naya
+}
+
+print(gino("gina.db"))
+print(gino("gina.db"))
+print(gino("gina.db"))
+
+db.clear("gina.db")
+```
+```text
+1
+2
+3
+```
+
+Every time, `gino(..)` reads the old number from the file (the first time there was nothing, so `"0"`), adds 1, and writes it back. If you remove the `db.clear(file)` line, then **the next time you run the program** the counting will go on from 4, 5, 6, because the file keeps it safe.
+
+## Note
+
+- Every value is text. For numbers make text with `"{x}"` and go back with `parse_int()` / `parse_float()`.
+- `get` gives an `Option`: give a default with `.otherwise(..)`.
+- The file is made in the same **folder** from which you run the program. If you want, clean it with `db.clear` or delete the file.
+- This is a small register (all the keys and values in one file). It is not for very big data.
+
+## Exercises
+
+1. Write `"naam"` = `"Neha"` in `"naam.db"`, then read it and print it. Do `db.clear` at the end.
+2. Write 3 things in `"khel.db"` (keys `"a"`, `"b"`, `"c"`, any values). Print `db.count`.
+3. Write one key, print `db.has`, do `db.remove`, then print `db.has` again.
+4. Put `"score"` = `"10"` in `"score.db"`. Read it, add 5, and `db.set` the new score. Then read and print it (the output when run: `15`).
+
+### Answers
+
+**1.**
+
+```niv
+import { db }
+
+db.set("naam.db", "naam", "Neha")
+print(db.get("naam.db", "naam"))
+db.clear("naam.db")
+```
+```text
+some("Neha")
+```
+
+**2.**
+
+```niv
+import { db }
+
+let f = "khel.db"
+db.set(f, "a", "1")
+db.set(f, "b", "2")
+db.set(f, "c", "3")
+print(db.count(f))
+db.clear(f)
+```
+```text
+3
+```
+
+**3.**
+
+```niv
+import { db }
+
+let f = "ek.db"
+db.set(f, "k", "v")
+print(db.has(f, "k"))
+db.remove(f, "k")
+print(db.has(f, "k"))
+db.clear(f)
+```
+```text
+true
+false
+```
+
+**4.**
+
+```niv
+import { db }
+
+let f = "score.db"
+db.set(f, "score", "10")
+let s = db.get(f, "score").otherwise("0").parse_int().otherwise(0)
+db.set(f, "score", "{s + 5}")
+print(db.get(f, "score").otherwise("?").parse_int().otherwise(0))
+db.clear(f)
+```
+```text
+15
+```
+
+
+
+======================================================================
+# Chapter 22 - A short introduction to UI: window, Panel, Button
+
+Until now your programs ran in the **terminal** (the black screen). In this chapter we look at the start of a **window** (like a real app): a title, parts (**Panel**), and a **Button**.
+
+**Important first:** UI is still being built in Niv. This chapter only has what is certain in Niv's own UI tests. A full book-style description of windows is still to come (see `selfhost/UI_WORDS.md` and `selfhost/UI_MAP.md`). And: the real window opens only on a **Mac**.
+
+## Looking without opening a window: `NV_WIN_DUMP=1`
+
+Without opening a window, Niv can tell you what it will build. In the terminal write this before the command:
+
+```
+NV_WIN_DUMP=1 niv run app.niv
+```
+
+Then the window does not open, it just writes in text what will be in the window. (All the UI examples of this book were checked this way, and only the needed lines are shown.) To see the real window just use `niv run app.niv` (on a Mac).
+
+## Window: `window { }`
+
+```niv-ui
+window {
+    title "Meri pehli window"
+    size 400 300
+}
+```
+```text
+window 1
+title: "Meri pehli window"
+size: 400 x 300
+```
+
+- `window { ... }` makes a window.
+- `title "..."`: the name written at the top.
+- `size 400 300`: width 400, height 300 (in pixels).
+
+## Panel: the parts of a window
+
+We split a window into parts. Every part is a **Panel**. You first write which side the part is on: `left`, `right`, `top`, `bottom`, or `center` (whatever is left).
+
+```niv-ui
+window {
+    title "Do hisse"
+    size 500 300
+}
+nivui {
+    Panel(left, fixed size 140, color default, stroke 1)
+    Panel(center)
+}
+```
+```text
+panels: 2  (laid out in an area of 500 x 300)
+panel 1: panel left, claim
+rect: 0 0 140 300
+panel 2: panel center, claim
+rect: 140 0 360 300
+```
+
+- `nivui { ... }` is the UI part (what will show inside the window).
+- `Panel(left, fixed size 140, ...)`: a part 140 pixels wide on the left side.
+- `Panel(center)`: the space that was left (500 - 140 = 360) went to this part.
+- `rect: 0 0 140 300` means: x=0, y=0, width 140, height 300.
+
+## Button: inside a Panel
+
+You write a Button inside the `.show { }` of a Panel. This is the way used in Niv's tests.
+
+```niv-ui
+window {
+    title "Do hisse"
+    size 500 300
+}
+nivui {
+    let clicks = 0
+    Panel(left, fixed size 140, color default, stroke 1).show {
+        let hello = Button(size (120, 36), text(Text("Namaste")))
+        let bye = Button(size (120, 36), stroke 1.2, radius 10, text(Text("Alvida")))
+        if hello.clicked {
+            clicks += 1
+            print("namaste dabaya {clicks}")
+        }
+        if bye.clicked {
+            print("alvida dabaya")
+        }
+    }
+    Panel(center)
+}
+```
+```text
+widgets: 2 buttons
+button 1 in panel 1: rect 0 0 120 36
+text: "Namaste", color default
+button 2 in panel 1: rect 0 36 120 36
+stroke: top 1.20 left 1.20 bottom 1.20 right 1.20
+radius: tl 10 tr 10 bl 10 br 10
+text: "Alvida", color default
+```
+
+- `Button(size (120, 36), text(Text("Namaste")))`: 120 wide, 36 tall, with `Namaste` written on it.
+- `stroke 1.2` = the thickness of the edge line. `radius 10` = round corners.
+- The two buttons were placed one below the other (`rect: 0 0 ..` and `rect: 0 36 ..`): Niv places them from top to bottom by itself.
+- `hello.clicked` = "was this button pressed?" When it is pressed, the work inside the `if` runs. (In `NV_WIN_DUMP` nobody clicks, so that `print` is not printed here. In a real window, when you click, it is written in the Terminal.)
+
+## Note
+
+- `window { }` sets the name, size and so on of the window. In `nivui { }` go the Panels and Buttons.
+- First write the **sides** of the Panels (`left`, `top`...), and at the end `center`, which takes the space that is left.
+- Put a Button inside `Panel(..).show { }`.
+- How the real window looks on a Mac (colors, glass effect, clicks) has not yet been seen on screen by Karan. All the outputs of this chapter were checked from the "map" (dump) of the window.
+
+## Exercises
+
+1. In the first `window` example make the title `"Hello"` and the size `300 200`, and run `NV_WIN_DUMP=1 niv run`. What changed in the dump?
+2. In the two-part example also add `Panel(top, fixed size 44)` (before Panel(left)). From the dump see how much space each Panel takes.
+3. In the `Button` example add a third button `"Wapas"`.
+4. True or false: "`Panel(center)` must be given a `fixed size`." Why?
+
+### Answers
+
+**1.**
+
+```niv-ui
+window {
+    title "Hello"
+    size 300 200
+}
+```
+```text
+title: "Hello"
+size: 300 x 200
+```
+
+In the dump the lines `title:` and `size:` changed.
+
+**2.** The `top` Panel took the top 44 pixels, `left` took 140 on the left, and `center` got what was left.
+
+```niv-ui
+window {
+    title "Teen hisse"
+    size 500 300
+}
+nivui {
+    Panel(top, fixed size 44, color default)
+    Panel(left, fixed size 140, color default, stroke 1)
+    Panel(center)
+}
+```
+```text
+panels: 3  (laid out in an area of 500 x 300)
+panel 1: panel top, claim
+rect: 0 0 500 44
+panel 2: panel left, claim
+rect: 0 44 140 256
+panel 3: panel center, claim
+rect: 140 44 360 256
+```
+
+**3.**
+
+```niv-ui
+window {
+    title "Teen button"
+    size 500 300
+}
+nivui {
+    Panel(left, fixed size 140, color default, stroke 1).show {
+        let a = Button(size (120, 36), text(Text("Namaste")))
+        let b = Button(size (120, 36), text(Text("Alvida")))
+        let c = Button(size (120, 36), text(Text("Wapas")))
+        if a.clicked { print("a") }
+        if b.clicked { print("b") }
+        if c.clicked { print("c") }
+    }
+    Panel(center)
+}
+```
+```text
+widgets: 3 buttons
+button 3 in panel 1: rect 0 72 120 36
+text: "Wapas", color default
+```
+
+**4.** False. `center` always takes the **space that is left**, so there is no need to write its size. `fixed size` is for left, right, top, bottom.
