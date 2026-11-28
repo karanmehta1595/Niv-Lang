@@ -55,6 +55,10 @@ select,input[type=text]{background:var(--card);color:var(--text);border:1px soli
 @media(prefers-color-scheme:light){:root{--bg:#fff;--card:#f5f5f7;--line:#d8d8dd;--text:#111113;--dim:#5c5c63}
 pre,textarea.code{background:#f5f5f7;color:#111113}:not(pre)>code{background:#ececf0}header.top{background:rgba(255,255,255,.92)}th{background:#f0f0f3}}
 .logo{height:30px;width:auto;vertical-align:middle;margin-right:8px}
+pre{position:relative}
+.cpbtn{position:absolute;top:8px;right:8px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:600 .75rem system-ui;cursor:pointer;opacity:.85}
+.cpbtn:hover{opacity:1;border-color:var(--acc);color:var(--acc)}
+pre{padding-top:34px}
 .tag{display:inline-block;background:rgba(255,145,0,.15);color:var(--acc);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
 """
 
@@ -87,6 +91,7 @@ def page(rel, title, desc, body, active="", depth=0, extra_head="", jsonld=None)
 {body}
 </main>
 <footer class="site"><div class="in"><span>Niv-Lang by Karan Mehta</span><a href="{REPO}">GitHub</a><a href="{up}guide.html">Guide for AI</a><a href="{up}llms.txt">llms.txt</a><a href="{up}index.html#fbModal">Feedback</a></div></footer>
+<script src="{up}site.js?v=1"></script>
 </body>
 </html>
 """
@@ -262,6 +267,8 @@ full.append(readme.strip()); full.append("")
 for f, t, src in chapters:
     full.append("\n\n" + "=" * 70 + "\n" + src.strip() + "\n")
 write("niv-book.txt", "\n".join(full))
+JS = """document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("pre").forEach(function(pre){if(pre.querySelector(".cpbtn"))return;var b=document.createElement("button");b.className="cpbtn";b.type="button";b.textContent="Copy";b.onclick=function(){var t=(pre.querySelector("code")||pre).innerText;var done=function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1500)};if(navigator.clipboard){navigator.clipboard.writeText(t).then(done)}else{var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();done()}};pre.appendChild(b)})});"""
+write("site.js", JS)
 write("site.css", CSS)
 
 # ---------- llms.txt and sitemap ----------
