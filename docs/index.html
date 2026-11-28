@@ -113,6 +113,7 @@ header{text-align:left}
 @media(max-width:520px){.logo{height:52px}}
 @media(prefers-color-scheme:light){:root{--bg:#ffffff;--card:#f5f5f7;--line:#d8d8dd;--text:#111113;--dim:#5c5c63}
 .learn{background:rgba(0,0,0,.05)}.in{background:#fff}pre{background:#f5f5f7!important}}
+.corner{position:absolute;top:14px;left:18px;display:block;line-height:0}.corner img{height:44px;width:auto}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "Niv-Lang (command: niv) is a simple programming language for real apps. It aims for short code, clear error messages and no boilerplate, with a built-in native UI library. Its compiler, nivc, is written in Niv-Lang itself and uses LLVM."}}, {"@type": "Question", "name": "What is Nivos?", "acceptedAnswer": {"@type": "Answer", "text": "Nivos is the name of this website (nivos.co.in). The language itself is called Niv-Lang. If you searched for Nivos or Niv, this is the page for the Niv-Lang programming language."}}, {"@type": "Question", "name": "Who made Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "Niv-Lang is created and maintained by Karan Mehta."}}, {"@type": "Question", "name": "How do I install Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "On macOS: git clone https://github.com/karanmehta1595/Niv-Lang ~/niv, then run bash ~/niv/selfhost/pkg/install.sh and bash ~/niv/selfhost/pkg/tools/build_os.sh, and add export PATH=\"$HOME/.niv:$PATH\" to your shell. Xcode command line tools are needed. The install steps are still being tested on clean machines."}}, {"@type": "Question", "name": "Which systems does Niv-Lang run on?", "acceptedAnswer": {"@type": "Answer", "text": "macOS only for now. Windows and Linux are planned."}}, {"@type": "Question", "name": "Is Niv-Lang ready for production?", "acceptedAnswer": {"@type": "Answer", "text": "No. The project is early. Some code samples in the guide come from tests and the spec but have not each been run on their own yet."}}, {"@type": "Question", "name": "Can an AI assistant write Niv-Lang code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if it reads the guide first. Give it https://nivos.co.in/guide.html. Niv-Lang is not in AI training data, so the assistant must follow the guide and not guess syntax."}}]}</script>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
@@ -120,6 +121,7 @@ header{text-align:left}
 <body>
 <div class="wrap">
 
+<a class="corner" href="index.html" aria-label="Niv-Lang home"><img src="logo.svg" alt="Niv-Lang logo"></a>
 <div class="topmenu" style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:14px 20px"><a href="install.html">Install</a> <a href="learn.html">Learn</a> <a href="playground.html">Playground</a> <a href="tools.html">Tools</a> <a href="governance.html">Governance</a> <a href="book/index.html">Book</a></div>
 <nav>
   <button class="learn" id="learnTop" aria-haspopup="dialog">
@@ -130,7 +132,7 @@ header{text-align:left}
 </nav>
 
 <header>
-  <div class="brandrow"><img src="logo.svg" alt="Niv-Lang logo" class="logo"><h1 class="glow" data-t="Niv-Lang">Niv-Lang</h1></div>
+  <h1 class="glow" data-t="Niv-Lang">Niv-Lang</h1>
   <p class="tag">A simple language for real apps. Short to write, clear errors, no boilerplate.</p>
 </header>
 
