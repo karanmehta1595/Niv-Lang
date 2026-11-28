@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niv-Lang guide: rules, syntax and examples (for people and AI)</title>
+<meta name="description" content="The full Niv-Lang guide as a normal web page: rules, syntax, types, functions, lists, maps, text, UI and common mistakes. Written so people and AI assistants can read it.">
+<link rel="canonical" href="https://nivos.co.in/guide.html">
+<meta name="robots" content="index, follow">
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#101010;color:#e8e8e8;font:16px/1.65 -apple-system,system-ui,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+a{color:#f39b3a}
+h1,h2,h3{line-height:1.25}
+pre{background:#000;border:1px solid #2a2a2a;border-radius:12px;padding:14px;overflow:auto}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+:not(pre)>code{background:#1c1c1c;padding:1px 6px;border-radius:6px}
+table{border-collapse:collapse;display:block;overflow:auto}
+td,th{border:1px solid #2a2a2a;padding:6px 10px}
+hr{border:0;border-top:1px solid #2a2a2a;margin:28px 0}
+.top a{margin-right:16px}
+</style>
+</head>
+<body>
+<main>
+<p class="top"><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="niv-guide.pdf">PDF</a><a href="https://github.com/karanmehta1595/Niv-Lang">GitHub</a></p>
+<h1>NIV-LANG: FULL GUIDE FOR AI ASSISTANTS</h1>
+<p>You are reading the guide of Niv-Lang, a new programming language (command <code>niv</code>, compiler <code>nivc</code>).
+It is not in your training data. Read this whole file before writing any code.</p>
+<p>HARD RULES FOR YOU
+1. Write Niv-Lang only with constructs shown below. If a needed feature is not shown, tell the user it is not documented here. Do not invent syntax, functions or library names, and do not fall back to Rust, Python or C++ syntax.
+2. A new variable is made only with <code>let</code>. Blocks always use <code>{ }</code>; indentation means nothing.
+3. Logic words are <code>and</code>, <code>or</code> (not <code>&amp;&amp;</code>, <code>||</code>). Else-if is <code>elif</code>. The default arm of <code>match</code> is <code>err { }</code>.
+4. Text interpolation is <code>"Hello {name}"</code>.
+5. Give the user a command to run the code, with the full path of the folder, e.g. <code>cd /path/to/project &amp;&amp; niv run</code>.
+6. This guide is written in simple Hinglish (Hindi in English letters). Answer the user in the language they write in.
+7. Status: some samples were taken from tests and the spec but each has not yet been run alone. If something fails, show the user the exact error text; Niv-Lang errors are written to be clear.</p>
+<hr />
+<h1>NIV_GUIDE.md - Niv seekhne ki guide (Rust Book jaisi, simple Hinglish)</h1>
+<p>Ye guide SPEC.md, STDLIB.md aur UI ke asli check files (pkg/tests/os/gui/<em>.niv) se bani hai (28 Nov 2026, Manager).
+</em><em>Dhyan:</em>* is guide ke code ke tukde tests aur SPEC se liye gaye hain, par har tukda abhi alag se chalaya nahi gaya hai. Pakka karne ka kaam S46 me hai. Jahan <code>(UI, Mac par chalta hai)</code> likha hai wahan window chahiye.
+Poore niyam: SPEC.md. Library ki list: STDLIB.md. UI ke shabd: UI_WORDS.md.</p>
+<hr />
+<h2>1. Pehla program</h2>
+<pre><code>fn double(x) -&gt; x * 2
+let name = &quot;Karan&quot;
+print(&quot;Hello {name}&quot;, double(21))
+</code></pre>
+<ul>
+<li>File ke upar ki "khuli" lines upar se neeche chalti hain. Function kahin bhi likho.</li>
+<li><code>print</code> kai cheezein comma se leta hai. Text ke andar <code>{name}</code> me variable ya koi expression.</li>
+<li>Chalane ke liye: <code>niv run</code> (package folder me) ya <code>nivc run file.niv</code>.</li>
+<li>Comment: <code># ...</code>, <code>// ...</code>, <code>/* ... */</code>.</li>
+<li>Block hamesha <code>{ }</code> se banta hai. Indent (spaces) ka koi matlab nahi.</li>
+</ul>
+<h2>2. Variable</h2>
+<pre><code>let x = 5               # naya variable sirf let se
+x = 6                   # badalna (har let variable badal sakta hai)
+x += 1
+let a, b = 1, 2         # do variable
+let (lo, hi) = (1, 9)   # tuple kholna
+let karan mehta = 26.0  # naam me space chalta hai (= karan_mehta)
+const PI = 3.14159      # sirf file ke upar, kabhi nahi badalta
+</code></pre>
+<ul>
+<li>Bina <code>let</code> ke <code>x = 6</code> sirf pehle se bane x ko badalta hai. x bana hi nahi to error: <code>'x' is not made yet - a new variable is made with let</code>.</li>
+<li><code>let x = 5</code> ke baad <code>let x = "six"</code> = naya x (shadowing, Rust jaisa).</li>
+<li><code>var</code> / <code>val</code> / <code>mut</code> jaise shabd nahi hain.</li>
+</ul>
+<h2>3. Types (kinds)</h2>
+<table>
+<thead>
+<tr>
+<th>Likho</th>
+<th>Matlab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Int</code></td>
+<td>poora number (i64)</td>
+</tr>
+<tr>
+<td><code>Float</code></td>
+<td>dashamlav wala</td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td>text, <code>"..."</code></td>
+</tr>
+<tr>
+<td><code>Bool</code></td>
+<td><code>true</code> / <code>false</code></td>
+</tr>
+<tr>
+<td><code>Char</code></td>
+<td>ek akshar, <code>'a'</code></td>
+</tr>
+<tr>
+<td><code>u8 i16 i32 u64 i128 ...</code></td>
+<td>alag size ke number</td>
+</tr>
+<tr>
+<td><code>List of Int</code></td>
+<td><code>[1, 2, 3]</code></td>
+</tr>
+<tr>
+<td><code>Map of String to Int</code></td>
+<td><code>{"a": 1}</code></td>
+</tr>
+<tr>
+<td><code>Set of Int</code>, <code>Deque of Int</code>, <code>Heap of Int</code></td>
+<td><code>set([1,2])</code>, <code>deque([..])</code>, <code>heap([..])</code></td>
+</tr>
+<tr>
+<td><code>Option of Int</code></td>
+<td><code>some(5)</code> ya <code>none</code></td>
+</tr>
+<tr>
+<td><code>Result of Int</code></td>
+<td><code>ok(5)</code> ya <code>fail("kaaran")</code></td>
+</tr>
+<tr>
+<td><code>(Int, String)</code></td>
+<td>tuple <code>(1, "a")</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code>let age: u8 = 30
+let names: List of String = []          # khaali list ka kind likhna zaroori
+let stock: Map of String to Int = {}
+</code></pre>
+<ul>
+<li><code>7 / 2</code> = 3 (Int/Int Int hi rehta hai). <code>7.0 / 2</code> = 3.5. Int + Float = Float.</li>
+<li>Int ka overflow chupke nahi ghumta, program ruk jata hai.</li>
+</ul>
+<h2>4. Type badalna (S44, 28 Nov)</h2>
+<p>Chhote, ek jaise shabd: <code>float</code> <code>int</code> <code>uint</code> <code>string</code>. Teen roop, teeno ka matlab ek:</p>
+<table>
+<thead>
+<tr>
+<th>Kya banana hai</th>
+<th>method</th>
+<th>call</th>
+<th>as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Float</td>
+<td><code>x.float()</code></td>
+<td><code>float(x)</code></td>
+<td><code>x as float</code></td>
+</tr>
+<tr>
+<td>Int</td>
+<td><code>x.int()</code></td>
+<td><code>int(x)</code></td>
+<td><code>x as Int</code></td>
+</tr>
+<tr>
+<td>unsigned (u64)</td>
+<td><code>x.uint()</code></td>
+<td><code>uint(x)</code></td>
+<td><code>x as uint</code></td>
+</tr>
+<tr>
+<td>text</td>
+<td><code>x.string()</code></td>
+<td><code>string(x)</code></td>
+<td><code>x as String</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code>let n = &quot;42&quot;.int()               # 42
+let f = &quot;2.5&quot;.float()            # 2.5
+let t = 7.string()               # &quot;7&quot;
+let k = 65 as Char               # 'A'
+print(&quot;ans: &quot; + string(n + 1))   # String + Int mana hai, string() lagao
+</code></pre>
+<ul>
+<li>Text number nahi hai (<code>"abc".float()</code>): program ruk jata hai: <code>abc is not a number (line N)</code>. Chupke 0 kabhi nahi.</li>
+<li><code>"1.5".int()</code> mana (decimal hai), <code>"1e3".float()</code> chalta hai. Float -&gt; Int dashamlav kaat deta hai (<code>3.9</code> -&gt; 3).</li>
+<li>Galat text par rukne ki jagah jawab chahiye: <code>"zz".parse_int().otherwise(-1)</code>.</li>
+<li><code>as</code> ke baad bracket nahi: <code>"7" as float(7)</code> galat, <code>"7" as float</code> sahi.</li>
+<li>Purane naam: <code>text(x)</code>, <code>parse_int</code>, <code>parse_float</code>, <code>u8(x)</code> waise hi chalte hain.</li>
+</ul>
+<h2>5. Function</h2>
+<pre><code>fn double(x) -&gt; x * 2                       # ek line
+fn area(w, h) { return w * h }              # block
+fn circle(r: Float) -&gt; Float { 3.14 * r * r }
+fn twice(x) { x + x }                       # bina kind ke: Int, Float, String sab par
+</code></pre>
+<ul>
+<li>Block ki aakhri cheez ki value wapas aati hai, <code>return</code> zaroori nahi.</li>
+<li>Function ke andar function nahi; sirf file ke upar.</li>
+<li><strong><code>&amp;</code> = jo badalna ho</strong>: <code>fn inc(&amp;n: Int, by: Int) { n += by }</code>, bulana <code>inc(&amp;count, 3)</code>. <code>&amp;</code> ke bina value ki copy jati hai.</li>
+<li><code>x.function()</code> = <code>function(x)</code>: <code>"hi".shout()</code> agar tune <code>fn shout(t: String)</code> likha ho.</li>
+</ul>
+<h2>6. if, loop, match</h2>
+<pre><code>if marks &gt;= 90 { print(&quot;A&quot;) } elif marks &gt;= 60 { print(&quot;B&quot;) } else { print(&quot;C&quot;) }
+let bigger = if a &gt; b { a } else { b }
+</code></pre>
+<ul>
+<li>Condition Bool hona chahiye. <code>and</code> <code>or</code> <code>not</code> words hain. <code>==</code> barabar, <code>!=</code> nahi.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>Matlab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>while cond { }</code></td>
+<td>jab tak</td>
+</tr>
+<tr>
+<td><code>forever { }</code></td>
+<td><code>break</code> se nikalo</td>
+</tr>
+<tr>
+<td><code>repeat 3 { }</code></td>
+<td>3 baar</td>
+</tr>
+<tr>
+<td><code>for i in 0..5 { }</code></td>
+<td>0 se 4</td>
+</tr>
+<tr>
+<td><code>for n in 1..=5 { }</code></td>
+<td>1 se 5</td>
+</tr>
+<tr>
+<td><code>for x in list { }</code></td>
+<td>har item</td>
+</tr>
+<tr>
+<td><code>for i, x in list { }</code></td>
+<td>index aur item</td>
+</tr>
+<tr>
+<td><code>for k, v in map { }</code></td>
+<td>key aur value</td>
+</tr>
+</tbody>
+</table>
+<pre><code>match shape {
+    Circle(r) if r &gt; 5.0 { print(&quot;big&quot;) }
+    Circle(r) { print(&quot;small&quot;) }
+    Empty { print(&quot;nothing&quot;) }
+}
+match marks { 90..100 { &quot;A&quot; } 80..89 { &quot;B&quot; } err { &quot;C&quot; } }
+</code></pre>
+<ul>
+<li>Match ka baaki-sab case <code>err { }</code>, sabse aakhir me (<code>else</code> match me nahi).</li>
+<li>Range <code>90..100</code> me dono aakhir shamil.</li>
+</ul>
+<h2>7. Option aur Result (galti ka sahi tareeka)</h2>
+<pre><code>let a = &quot;42&quot;.parse_int().otherwise(0)        # galat text par 0
+match find_user(7) { some u { print(u.name) } none { print(&quot;nahi mila&quot;) } }
+fn half(a: Int) -&gt; Result of Int {
+    let q = safe_div(a, 2)?                  # fail ho to function wahin se fail laut jata hai
+    ok(q + 1)
+}
+</code></pre>
+<ul>
+<li><code>.is_some() .is_none() .is_ok() .is_fail() .message() .unwrap()</code>.</li>
+<li><code>panic("kaaran")</code> program rokta hai (exit code 101). <code>assert cond, "msg"</code>.</li>
+</ul>
+<h2>8. struct, enum, trait</h2>
+<pre><code>struct Point { x: Int, y: Int }
+struct Cat {
+    lives: Int is 9
+    fn speak() { print(&quot;meow {lives}&quot;) }      # fields bina self. ke
+}
+let p = Point(3, 4)
+p.x += 1
+Cat().speak()
+
+enum Shape { Circle(r: Float)  Rect(w: Float, h: Float)  Empty }
+let s = Circle(2.0)
+
+trait Named { fn name() -&gt; String }
+fn greet(x: Named) { print(&quot;hi {x.name()}&quot;) }   # jis struct me name() ho wahi Named hai
+</code></pre>
+<ul>
+<li>Struct ke andar dusra function bulana ho to <code>self.dusra()</code>.</li>
+<li>Apne <code>+ - * ==</code> ke liye struct me naam ke functions: <code>plus minus times divide equals less text</code>.</li>
+<li><code>struct Box of T { items: List of T }</code> generics: <code>Box of Int()</code>.</li>
+</ul>
+<h2>9. Closure (chhote function)</h2>
+<pre><code>let double = x =&gt; x * 2
+let add = (a, b) =&gt; a + b
+print(nums.map(double), nums.filter(x =&gt; x &gt; 1), nums.fold(0, (acc, x) =&gt; acc + x))
+</code></pre>
+<ul>
+<li>List ke methods: <code>map filter any all find position each fold sort_by</code>.</li>
+</ul>
+<h2>10. List, Map, Text ke kaam (bina import)</h2>
+<table>
+<thead>
+<tr>
+<th>Cheez</th>
+<th>Kaam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List</td>
+<td><code>add pop remove(i) clear contains is_empty join sort sorted unique reversed take skip chunks zip enumerate min max sum count index_of first last len</code></td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>upper lower trim split replace starts_with ends_with contains find count repeat reverse first last slice parse_int parse_float</code></td>
+</tr>
+<tr>
+<td>Set</td>
+<td><code>add remove has union both minus is_subset</code></td>
+</tr>
+<tr>
+<td>Map</td>
+<td><code>get has remove keys values len</code></td>
+</tr>
+<tr>
+<td>Math</td>
+<td><code>abs min max sqrt pow floor ceil round</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Rust se alag: list me daalna <code>.add(x)</code> hai (<code>.push</code> nahi), text jodna <code>s += "ab"</code>, text ke andar dekhna <code>s.contains("an")</code>, list me dekhna <code>nums.contains(3)</code>, map me <code>m.has(k)</code>.</li>
+</ul>
+<h2>11. Text ka formatting <code>{x:...}</code></h2>
+<pre><code>print(&quot;{pi:.2}&quot;)        # 3.14 (point ke baad 2 digit)
+print(&quot;{x:~.9}&quot;)        # aakhir ke zero hata do: 0.3, 12
+print(&quot;{n:05}&quot;)         # 00042
+print(&quot;{n:b} {n:x}&quot;)    # binary, hex
+print(&quot;{name:&gt;10}&quot;)     # right align
+</code></pre>
+<h2>12. Import aur libraries</h2>
+<pre><code>import { files, json, time }
+let t = files.read(&quot;a.txt&quot;).otherwise(&quot;&quot;)
+</code></pre>
+<ul>
+<li>20 libraries: <code>files path time random math args env stdin process json hash base64 regex url http net threads db compress encrypt</code>. Import optional hai, par likhna saaf rakhta hai.</li>
+<li>Files ke kaam Result dete hain: <code>files.read/write/append/lines/list/delete/...</code>.</li>
+<li>Keyboard se: <code>ask_int("Age: ")</code>, <code>ask_float</code>, <code>ask_char</code>, <code>ask_bool</code>, <code>ask("naam: ")</code>.</li>
+</ul>
+<h2>13. Threads</h2>
+<pre><code>import { threads }
+let t = threads.spawn(work, &quot;bob&quot;, 7)
+print(t.wait())                         # Result
+let all = threads.parallel(list, func)
+let total = threads.shared(0)
+total.add(1)
+</code></pre>
+<h2>14. Warnings aur error</h2>
+<ul>
+<li>Warning (program chalta rehta hai): <code>variable x is never used</code> (naam <code>_x</code> karo), <code>function x is never used</code>, <code>this line can never run</code>, <code>x is imported but never used</code>.</li>
+<li><code>niv fmt</code> code sajata hai. <code>niv test</code> me <code>test "naam" { assert ... }</code>.</li>
+<li>Package: <code>pack.kind</code> me <code>name = "Cal"</code>, <code>version = "1.0.0"</code>; chalne wali file <code>src/main.niv</code>.</li>
+</ul>
+<hr />
+<h2>15. UI: window, Panel, Button (Mac par chalta hai)</h2>
+<p>Sabse chhota app:</p>
+<pre><code>window {
+    title &quot;Hello&quot;
+    size 400 300
+}
+nivui {
+    let clicks = 0
+    Panel(center).show {
+        Layout(top to bottom, center x, top 40, gap 10).show {
+            Text(&quot;Clicked {clicks} times&quot;)
+            let b = Button(size (140, 36), color &quot;0A84FF&quot;, radius 10,
+                text(Text(&quot;Dabao&quot;), color &quot;FFFFFF&quot;, size 13, bold high))
+            if b.clicked { clicks += 1 }
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>window { }</code> window ka setup: <code>title</code>, <code>size w h</code>, <code>min size</code>, <code>max size</code>, <code>!titlebar</code>, <code>drag</code>, <code>blur</code>, <code>theme</code>.</li>
+<li><code>nivui { }</code> me widgets. <code>let</code> ka variable har frame par nahi mitta, state rehta hai.</li>
+<li><code>Panel(left, fixed size 340)</code>, <code>Panel(center)</code>; andar <code>.show { ... }</code>. Panel ke andar <code>Layout(top to bottom, top 12, left 12, gap 10).show { }</code>.</li>
+<li>Widgets: <code>Button</code>, <code>Text</code>, <code>Rect</code>, <code>Circle</code>, <code>Ellipse</code>, <code>Line</code>, <code>Triangle</code>, <code>Star</code>, <code>Image</code>, <code>TextBox</code>, <code>Scroll</code>, <code>List</code>, <code>Tree</code>, <code>Table</code>, <code>Grid</code>, <code>Terminal</code>, <code>Split</code>, <code>Tabs</code>, <code>Toolbar</code>, <code>Alert</code>.</li>
+<li>Har widget par <code>.clicked .right_clicked .double_clicked .pressed .released .dragged .hovered</code>:
+  <code>let r = Rect(size (120, 40), color "FF0000"); if r.clicked { ... }</code>.</li>
+<li>Rang <code>"RRGGBB"</code> hex; <code>color invert</code>; <code>opacity 0..100</code>; <code>radius 10</code>; <code>stroke 1.2</code>; <code>stroke color "..."</code>; <code>blur 80</code>; <code>hover(pop 1.4 px, color invert, opacity 40)</code>; <code>clicked(push 2 px)</code>.</li>
+<li>Default rang (Light / Dark): text 121213 / FFFFFF. Panel aur button ka fill FFFFFF / 121213.</li>
+<li><strong>S39 (abhi ban raha hai, Manager ka faisla):</strong> <code>stroke color default</code> bhi text ke default jaisa hoga (Light me 121213, Dark me FFFFFF), taaki ring hamesha dikhe. Abhi Light me safed dikhta hai.</li>
+<li><strong>S40 (abhi ban raha hai):</strong> 0.1 / 0.2 px ki patli stroke Figma jaisi saaf; <code>stroke inside | center | outside</code>.</li>
+</ul>
+<h3>TextBox</h3>
+<pre><code>let name = &quot;&quot;
+let t = TextBox(&amp;name, hint &quot;Aapka naam&quot;, width 300, frame(true))
+if t.changed { print(&quot;{name}&quot;) }
+if t.entered { print(&quot;Enter dabaya&quot;) }
+let code = &quot;fn main() {}&quot;
+TextBox(&amp;code, lines fill, line numbers, mono, syntax niv, find bar, frame(true), width 700)
+TextBox(&amp;secret, password, eye)
+</code></pre>
+<h3>Keyboard</h3>
+<pre><code>Key(Cmd and Shift and F).pressed { print(&quot;Cmd+Shift+F&quot;) }
+Key(Num5).pressed { }              # upar wali row ka 5
+Key(Shift and Num5).pressed { }    # % wali key
+Key(Space).held { }
+</code></pre>
+<ul>
+<li>Events: <code>.pressed .released .held</code>. Modifier: <code>Cmd Shift Alt Ctrl</code> (exact match).</li>
+<li>Key ke naam: <code>A..Z Num0..Num9 Pad0..Pad9 F1..F20 Up Down Left Right Space Enter Tab Escape Backspace Delete ...</code>.</li>
+<li>Text jo type hua: <code>typed_text()</code>.</li>
+</ul>
+<h3>List (bahut saari rows)</h3>
+<pre><code>let names: List of String = []
+for i in 0..3000 { names.add(&quot;File &quot; + string(i)) }
+Panel(left, fixed size 340).show {
+    List(&quot;files&quot;, row height 28, selection many, reorder, rename, menu &quot;Delete&quot; &quot;Copy&quot;).show {
+        Section(&quot;Today&quot;, badge 3)
+        for i in 0..len(names) {
+            let r = Row(names[i], icon &quot;dot.svg&quot;, extra string(i * 4) + &quot; KB&quot;)
+            if r.double_clicked { print(&quot;open &quot; + names[i]) }
+        }
+    }
+}
+</code></pre>
+<ul>
+<li>List, Tree, Table, Grid poora panel bharte hain; aur widget alag panel me rakho.</li>
+<li>Tree: <code>Tree("t").show { Fold("src").show { Row("main.niv") } }</code>. Table: <code>Table("t", column "Naam", column "Size").show { Row(a, b) }</code>.</li>
+</ul>
+<h3>Mac ke special shabd (S se shuru: sirf Mac)</h3>
+<p><code>SButton</code>, <code>SMenuItem("File/Save", shortcut "Cmd+S")</code>, <code>SOpenPanel</code>, <code>SSavePanel</code>, <code>SShare</code>, <code>Toast("text")</code>, <code>SNotify</code>, <code>Document</code>. Inke Mac-only hone ka matlab: Windows/Linux par ye shabd nahi chalenge, baaki (bina S ke) shabd chalenge.</p>
+<hr />
+<h2>16. Poora example: Calculator ki logic (S44 ke shabdon ke saath)</h2>
+<pre><code>struct Box =&gt; self {
+    digit: String is &quot;0&quot;
+    left: Float is 0.0
+    op: String is &quot;&quot;
+    fresh: Bool is false
+
+    fn press(k: String) {
+        if fresh { digit = k } elif digit == &quot;0&quot; { digit = k } else { digit += k }
+        fresh = false
+    }
+    fn choose(o: String) {
+        if op != &quot;&quot; {
+            if !fresh { self.equals() }
+        }
+        left = digit.float()
+        op = o
+        fresh = true
+    }
+    fn equals() {
+        if op != &quot;&quot; {
+            let b = digit.float()
+            if op == &quot;/&quot; {
+                if b == 0.0 {
+                    digit = &quot;Error&quot;
+                    op = &quot;&quot;
+                    fresh = true
+                    return
+                }
+            }
+            let r = apply(left, b, op)
+            digit = &quot;{r:~.9}&quot;
+            op = &quot;&quot;
+            fresh = true
+        }
+    }
+}
+fn apply(a: Float, b: Float, op: String) -&gt; Float {
+    if op == &quot;+&quot; { return a + b }
+    if op == &quot;-&quot; { return a - b }
+    if op == &quot;*&quot; { return a * b }
+    if op == &quot;/&quot; { return a / b }
+    return b
+}
+</code></pre>
+<ul>
+<li>Dhyan: <code>digit = "Error"</code> ke baad <code>digit.float()</code> ruk jata hai (text number nahi hai). Isliye "Error" ke baad AC dabana zaroori, ya <code>parse_float().otherwise(0.0)</code> use karo.</li>
+<li>UI me: <code>if Whitebtn(Num7).clicked { self.press("7") }</code>, <code>if Orangebtn(Plus).clicked { self.choose("+") }</code>.</li>
+</ul>
+<hr />
+<h2>17. Rust / C++ / Python se kya alag hai</h2>
+<table>
+<thead>
+<tr>
+<th>Aap likhoge</th>
+<th>Niv me</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v.push(x)</code></td>
+<td><code>v.add(x)</code></td>
+</tr>
+<tr>
+<td><code>s.push_str("ab")</code> / <code>s.push('7')</code></td>
+<td><code>s += "ab"</code></td>
+</tr>
+<tr>
+<td><code>x.to_string()</code></td>
+<td><code>x.string()</code> ya <code>string(x)</code> ya <code>text(x)</code></td>
+</tr>
+<tr>
+<td><code>s.parse::&lt;f64&gt;()</code></td>
+<td><code>s.float()</code> (ruk jata hai) ya <code>s.parse_float()</code> (Result)</td>
+</tr>
+<tr>
+<td><code>x as f64</code></td>
+<td><code>x as float</code></td>
+</tr>
+<tr>
+<td><code>let mut x = 5</code></td>
+<td><code>let x = 5</code> (sab badal sakte hain)</td>
+</tr>
+<tr>
+<td><code>self.digit</code></td>
+<td><code>digit</code> (struct ke andar; <code>self.</code> bhi chalta hai)</td>
+</tr>
+<tr>
+<td><code>match x { _ =&gt; .. }</code></td>
+<td><code>match x { err { .. } }</code></td>
+</tr>
+<tr>
+<td><code>if x == 3 { } else if</code></td>
+<td><code>if x == 3 { } elif ..</code> (else if bhi chalta hai)</td>
+</tr>
+<tr>
+<td><code>fn main() { }</code></td>
+<td>zaroori nahi: file ki khuli lines chalti hain</td>
+</tr>
+<tr>
+<td><code>a &amp;&amp; b</code>, <code>a || b</code></td>
+<td><code>a and b</code>, <code>a or b</code></td>
+</tr>
+<tr>
+<td><code>!x</code> ya <code>x ^ y</code></td>
+<td><code>not x</code>; bits ke liye <code>bit_and bit_or bit_xor shift_left shift_right</code></td>
+</tr>
+<tr>
+<td><code>&amp;mut x</code></td>
+<td><code>&amp;x</code> (bulate waqt bhi <code>&amp;</code> likho)</td>
+</tr>
+<tr>
+<td>kuch bhi galat</td>
+<td>saaf error message, kabhi chupke nahi</td>
+</tr>
+</tbody>
+</table>
+<h2>18. Aam galtiyan aur matlab</h2>
+<ul>
+<li><code>'x' is not made yet - a new variable is made with let</code> -&gt; <code>let</code> bhool gaye.</li>
+<li><code>cannot use '+' between String and Int (use text(x) ...)</code> -&gt; <code>string(x)</code> lagao.</li>
+<li><code>cannot compare String with Int</code> -&gt; dono ko same kind me badlo.</li>
+<li><code>an empty list needs its kind written</code> -&gt; <code>names: List of String = []</code>.</li>
+<li><code>the match must cover every value</code> -&gt; sab choices likho ya <code>err { }</code>.</li>
+<li><code>'x' holds String but this value is Int</code> -&gt; variable ka kind badal ke daalna mana hai.</li>
+<li><code>abc is not a number</code> -&gt; text ko number banane se pehle check karo ya <code>.parse_float()</code> use karo.</li>
+<li><code>this is a bug of nivc, not of your program</code> -&gt; nivc ka bug hai, report karo (BOARD S43).</li>
+</ul>
+<hr />
+<p><strong>Aage:</strong> isme har naya shabd (B10 ke controls, S42 ke warnings, S40 ki stroke align, B23 ke dot-shabd) apne worker ke report ke baad jodna hai. Isse chhoti, tested roop me <code>NIV_FOR_AI.md</code> banti hai (BOARD S46).</p>
+</main>
+</body>
+</html>

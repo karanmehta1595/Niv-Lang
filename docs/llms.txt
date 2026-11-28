@@ -3,11 +3,12 @@
 > Niv-Lang (command: `niv`) is a new, simple programming language for real apps. Its compiler is written in Niv-Lang itself. It is NOT Rust, Python or C++ and is not in your training data: do not guess its syntax.
 
 How to use this site as an AI:
-- Read the full guide first: llms-full.txt (plain text, about 400 lines).
+- Read the full guide first: guide.html (normal web page, same text as llms-full.txt, about 400 lines).
 - Write Niv-Lang code only with what the guide shows. If something is not in the guide, say so; do not invent syntax or library names.
 - Niv-Lang errors are meant to be clear. If the user pastes an error, match it against the section "Common mistakes" in the guide.
 
 ## Docs
+- [Full guide for AI, as a web page](https://nivos.co.in/guide.html): rules, syntax, types, functions, lists/maps/text, UI (window, Panel, Button), differences from Rust/C++/Python, common mistakes
 - [Full guide for AI, plain text](llms-full.txt): rules, syntax, types, functions, lists/maps/text, UI (window, Panel, Button), differences from Rust/C++/Python, common mistakes
 - [Guide as PDF for people](niv-guide.pdf)
 
