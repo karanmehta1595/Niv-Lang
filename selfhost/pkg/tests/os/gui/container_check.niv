@@ -1,0 +1,66 @@
+# B13: look at it by hand on the Mac  (cd .../pkg/tests/os/gui && niv run container_check.niv).  Things to look at:
+#  - the toolbar (top), the split (drag the edge between the list and the page), the card, the tabs (click, x, +, drag a tab over the next one)
+#  - "Alert" (own card) and "System alert" (NSAlert), "Sheet", "Popover" (click outside closes), Cmd+, = the settings window, "To end" scrolls the list down
+window {
+    title "Containers (B13)"
+    size 900 600
+}
+nivui {
+    let titles = ["Home", "Notes", "Todo"]
+    let active = 0
+    let ask = false
+    let sask = false
+    let sheet = false
+    let pop = false
+    let msg = "nothing yet"
+    let jump = 0
+    Toolbar(top, height 44).show {
+        ToolbarLeft(gap 8).show {
+            Rect(size (80, 28), color default, opacity 10, radius 8, text(Text("Alert"), size 13)).clicked { ask = true }
+            let sa = Rect(size (110, 28), color default, opacity 10, radius 8, text(Text("System alert"), size 13))
+            if sa.clicked { sask = true }
+            let sh = Rect(size (70, 28), color default, opacity 10, radius 8, text(Text("Sheet"), size 13))
+            if sh.clicked { sheet = true }
+        }
+        ToolbarRight().show {
+            let pb = Rect(size (80, 28), color default, opacity 10, radius 8, text(Text("Popover"), size 13))
+            if pb.clicked { pop = true }
+            let tb = Rect(size (70, 28), color default, opacity 10, radius 8, text(Text("To end"), size 13))
+            if tb.clicked { jump += 1 }
+        }
+    }
+    Split(left, size 220, min 140, max 400).show {
+        Card("Sidebar", width 190).show {
+            Text("a card")
+            Text("drag the edge")
+        }
+    }
+    Panel(top, fixed size 40, color default).show {
+        Tabs(&active, &titles, closable, plus, reorder, height 34, new "Untitled")
+    }
+    Panel(center, color default).show {
+        Text("tab: " + titles[active] + "   last: " + msg)
+        Scroll(to end).show {
+            Rect(size (300, 60), color default, opacity 8)
+            Rect(size (300, 60), color default, opacity 12)
+            Rect(size (300, 60), color default, opacity 8)
+            Rect(size (300, 60), color default, opacity 12)
+            Rect(size (300, 60), color default, opacity 8)
+            Rect(size (300, 60), color default, opacity 12)
+            Rect(size (300, 60), color default, opacity 8)
+            Rect(size (300, 60), color default, opacity 12)
+        }
+        Popover(&pop, below pb, width 180).show {
+            Text("a popover")
+        }
+    }
+    Alert(&ask, "Delete note?", "It cannot be undone.", "Cancel", "Delete").chose("Delete") { msg = "own alert: Delete" }.chose("Cancel") { msg = "own alert: Cancel" }
+    SAlert(&sask, critical, "Delete note?", "It cannot be undone.", "Cancel", "Delete").chose("Delete") { msg = "system alert: Delete" }
+    Sheet(&sheet, "Rename", width 260).show {
+        Text("a sheet")
+        Rect(size (100, 28), color default, opacity 10, radius 8, text(Text("Close"), size 13)).clicked { sheet = false }
+    }
+    Settings(title "Settings", size (420, 300)).show {
+        Text("Cmd+, opens this window")
+    }
+}

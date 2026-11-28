@@ -1,0 +1,15 @@
+# glass_check 3/5: blur 10 = gaussian, radius 10 * 0.4 = 4 pt + opacity 20
+#
+# Kya dikhna chahiye: Halka dhundhla: piche ka text soft ho jata hai par shakal pehchan sakte ho. Material ka koi rang/andhera NAHI: desktop ke asli rang waise hi dikhte hain, sirf upar theme ka 20% rang.
+#
+# Paanchon ko saath dekhne ke liye:  bash glass_check.sh   (paanch alag window, ek ke upar ek aate hain: title bar pakad ke alag kar do)
+# Piche koi text wali window (Safari / Notes / Terminal) rakho, tabhi blur ka farq dikhta hai.
+# (Ek program mein ek hi window block ho sakta hai, isliye paanch variant paanch files mein hain.)
+# NIV_DEBUG=1 nivc run glass_check_3_blur_10.niv   -> terminal mein likha aata hai kaun sa blur laga (gaussian ya fallback).
+window {
+    title "3/5  opacity 20 + blur 10"
+    size 420 300
+    theme "#3060C0"
+    opacity 20
+    blur 10
+}

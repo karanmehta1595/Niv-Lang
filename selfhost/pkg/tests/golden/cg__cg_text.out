@@ -1,0 +1,9 @@
+Hello World HELLO WORLD hello world 11 HELLO WORLD
+["Hell", " W", "rld"] ["Hello", "World"] ['H', 'e', 'l', 'l', 'o', ' ', 'W', 'o', 'r', 'l', 'd']
+HeLLo WorLd true false true 6 3
+ababab dlroW olleH Hell H d
+vowels 3 x true true low high
+Person { name: "Asha", age: 30 } ASHA 31
+Circle(2.5) Rect(1, 2) 3 2.5 2 6 1024 1.4142135623730951 3.14
+['h', 'e', 'y'] true h-e-y
+exit 0

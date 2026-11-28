@@ -1,0 +1,36 @@
+let names: List of String = ["amit", "ravi"]
+let nums = [3, 1, 2]
+let fl: List of Float = [1, 2.5]
+let empty: List of Int = []
+names.add("neha")
+nums.sort()
+print(names)
+print(nums)
+print(fl)
+print(empty)
+print(names[0])
+print(names[-1])
+nums[0] = 10
+nums[1] += 5
+print(nums)
+for n in names {
+    print(n)
+}
+for i, n in names {
+    print("{i}: {n}")
+}
+for ch in "hey" {
+    print(ch)
+}
+if "ravi" in names {
+    print("found")
+}
+if 9 not in nums {
+    print("no nine")
+}
+print(names.join(", "))
+print(len(names))
+let x = names.remove(0)
+print(x)
+names.insert(0, "zed")
+print(names)

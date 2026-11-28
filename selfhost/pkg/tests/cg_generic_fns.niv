@@ -1,0 +1,18 @@
+fn twice(x) {
+    x + x
+}
+fn show_all(items, label) {
+    for it in items { print(label, it) }
+}
+fn first_of(xs) {
+    xs[0]
+}
+fn nothing_back(x) {
+    print("got", x)
+}
+print(twice(4), twice(2.5), twice("ab"))
+show_all([1, 2], "n")
+show_all(["a"], "s")
+print(first_of([7, 8]), first_of(["z"]))
+nothing_back(3)
+nothing_back("x")

@@ -1,0 +1,159 @@
+initialize {"capabilities": {"completionProvider": {"triggerCharacters": ["."]}, "definitionProvider": true, "hoverProvider": true, "renameProvider": true, "signatureHelpProvider": {"retriggerCharacters": [","], "triggerCharacters": ["(", ","]}, "textDocumentSync": 1}, "serverInfo": {"name": "niv", "version": "nivc"}}
+single file, a mistake [{"message": "cannot use '+' between String and Int (use text(x) to turn a value into String)", "range": {"end": {"character": 19, "line": 1}, "start": {"character": 0, "line": 1}}, "severity": 1, "source": "niv"}]
+fixed in the editor, not saved []
+a warning, a Hindi text [{"message": "variable `z` is never used (if this is on purpose, start the name with an underscore: _z)", "range": {"end": {"character": 9, "line": 1}, "start": {"character": 0, "line": 1}}, "severity": 2, "source": "niv"}]
+syntax mistake [{"message": "write each item like  key: value,  for example {\"a\": 1}", "range": {"end": {"character": 8, "line": 1}, "start": {"character": 0, "line": 1}}, "severity": 1, "source": "niv"}]
+empty file []
+unknown name [{"message": "'undefined_name' is not defined (a variable lives only inside the block where it was created)", "range": {"end": {"character": 21, "line": 0}, "start": {"character": 0, "line": 0}}, "severity": 1, "source": "niv"}]
+spaced names, no mistake [{"message": "variable `anshu_mehta` is never used (if this is on purpose, start the name with an underscore: _anshu_mehta)", "range": {"end": {"character": 34, "line": 2}, "start": {"character": 0, "line": 2}}, "severity": 2, "source": "niv"}]
+spaced name: hover on the first word {"contents": {"kind": "markdown", "value": "```niv\nlet karan mehta = 26.0\n```\n\n**variable** of type `Float`"}}
+spaced name: hover on the last word {"contents": {"kind": "markdown", "value": "```niv\nlet karan mehta = 26.0\n```\n\n**variable** of type `Float`"}}
+spaced name: hover on the short name {"contents": {"kind": "markdown", "value": "```niv\nlet karan = 1\n```\n\n**variable** of type `Int`"}}
+spaced name: definition {"range": {"end": {"character": 15, "line": 0}, "start": {"character": 4, "line": 0}}, "uri": "file://<T>/bad_single.niv"}
+spaced name: definition of a name in a list {"range": {"end": {"character": 21, "line": 2}, "start": {"character": 17, "line": 2}}, "uri": "file://<T>/bad_single.niv"}
+spaced name: rename {"changes": {"file://<T>/bad_single.niv": [{"newText": "karan sharma", "range": {"end": {"character": 15, "line": 0}, "start": {"character": 4, "line": 0}}}, {"newText": "karan sharma", "range": {"end": {"character": 17, "line": 3}, "start": {"character": 6, "line": 3}}}]}}
+spaced name: rename the short name {"changes": {"file://<T>/bad_single.niv": [{"newText": "kk", "range": {"end": {"character": 9, "line": 1}, "start": {"character": 4, "line": 1}}}, {"newText": "kk", "range": {"end": {"character": 25, "line": 3}, "start": {"character": 20, "line": 3}}}]}}
+spaced name: completion [{"detail": "variable: Int", "kind": 6, "label": "karan", "sortText": "1karan"}, {"detail": "variable: Float", "filterText": "karan mehta", "kind": 6, "label": "karan mehta", "sortText": "1karan mehta"}]
+a package of its own []
+hint: first input {"activeParameter": 0, "activeSignature": 0, "signatures": [{"documentation": "adds three numbers", "label": "add_three(a: Int, b: Float, c: String) -> Float", "parameters": [{"label": [10, 16]}, {"label": [18, 26]}, {"label": [28, 37]}]}]}
+hint: second input {"activeParameter": 1, "activeSignature": 0, "signatures": [{"documentation": "adds three numbers", "label": "add_three(a: Int, b: Float, c: String) -> Float", "parameters": [{"label": [10, 16]}, {"label": [18, 26]}, {"label": [28, 37]}]}]}
+hint: a comma inside a text is not counted 2
+hint: commas inside [ ] and ( ) are not counted 3
+hint: a call inside a call 0
+hint: back in the outer call 2
+hint: struct {"activeParameter": 1, "activeSignature": 0, "signatures": [{"label": "Point(x: Int, y: Int)", "parameters": [{"label": [6, 12]}, {"label": [14, 20]}]}]}
+hint: fn without inputs {"activeParameter": 0, "activeSignature": 0, "signatures": [{"label": "plain()", "parameters": []}]}
+hint: more inputs than the fn has 3
+hint: not a call null
+hint: a name that is not in the files null
+hint: inputs on many lines {"activeParameter": 1, "activeSignature": 0, "signatures": [{"label": "big(one: Int, two: List of Int) -> Int", "parameters": [{"label": [4, 12]}, {"label": [14, 30]}]}]}
+hint: a # note is skipped 1
+completion: a fn gets () and the caret between [{"detail": "fn (a: Int, b: Float, c: String) -> Float", "documentation": "adds three numbers", "insertText": "add_three($0)", "insertTextFormat": 2, "kind": 3, "label": "add_three", "sortText": "2add_three"}]
+completion: no filler after let []
+completion: no filler after let, a second name []
+completion: no filler after fn []
+completion: no filler after struct []
+completion: no filler for an input name []
+completion: a type after the : of an input ["Bool", "Button", "Char", "Circle"]
+completion: no filler for a field name []
+completion: no filler after for []
+completion: after = the names are suggested again [{"detail": "variable: Int", "filterText": "karan mehta", "kind": 6, "label": "karan mehta", "sortText": "1karan mehta"}]
+completion: fields after a dot [{"detail": "field: Int   (struct Point)", "kind": 5, "label": "x", "sortText": "0x"}, {"detail": "field: Int   (struct Point)", "kind": 5, "label": "y", "sortText": "0y"}]
+completion: a library after a dot is not a field true
+completion: kind and type of the variables [{"detail": "variable: Float", "kind": 6, "label": "again", "sortText": "1again"}, {"detail": "variable: Float", "kind": 6, "label": "got", "sortText": "1got"}, {"detail": "variable: Float", "filterText": "karan mehta", "kind": 6, "label": "karan mehta", "sortText": "1karan mehta"}, {"detail": "variable: List of Int", "kind": 6, "label": "nums", "sortText": "1nums"}, {"detail": "variable: Point", "kind": 6, "label": "pt", "sortText": "1pt"}, {"detail": "variable", "kind": 6, "label": "unknown", "sortText": "1unknown"}, {"detail": "variable: Char", "kind": 6, "label": "word", "sortText": "1word"}]
+completion: half written name with spaces [{"detail": "variable: Float", "filterText": "karan mehta", "kind": 6, "label": "karan mehta", "sortText": "1karan mehta", "textEdit": {"newText": "karan mehta", "range": {"end": {"character": 16, "line": 21}, "start": {"character": 8, "line": 21}}}}]
+completion: kind and type of the fn, struct, enum [{"detail": "enum", "kind": 13, "label": "Color", "sortText": "2Color"}, {"detail": "struct (x: Int, y: Int)", "kind": 22, "label": "Point", "sortText": "2Point"}, {"detail": "fn (a: Int, b: Float, c: String) -> Float", "documentation": "adds three numbers", "insertText": "add_three($0)", "insertTextFormat": 2, "kind": 3, "label": "add_three", "sortText": "2add_three"}, {"detail": "fn ()", "insertText": "plain()", "kind": 3, "label": "plain", "sortText": "2plain"}]
+hover: fn {"contents": {"kind": "markdown", "value": "```niv\nfn add_three(a: Int, b: Float, c: String) -> Float\n```\n\n**fn** returns `Float`\n\nadds three numbers"}}
+hover: struct {"contents": {"kind": "markdown", "value": "```niv\nstruct Point\n```\n\n**struct**"}}
+hover: enum {"contents": {"kind": "markdown", "value": "```niv\nenum Color\n```\n\n**enum**"}}
+hover: a field {"contents": {"kind": "markdown", "value": "```niv\nx: Int\n```\n\n**field** of `Point`"}}
+hover: a variable with its type {"contents": {"kind": "markdown", "value": "```niv\nlet point = 1\n```\n\n**variable** of type `Int`"}}
+hover: a variable made from another {"contents": {"kind": "markdown", "value": "```niv\nlet again = got\n```\n\n**variable** of type `Float`"}}
+package main [{"message": "variable `unused_thing` is never used (if this is on purpose, start the name with an underscore: _unused_thing)", "range": {"end": {"character": 20, "line": 2}, "start": {"character": 0, "line": 2}}, "severity": 2, "source": "niv"}]
+hover on a function {"contents": {"kind": "markdown", "value": "```niv\nfn add_two(a: Int, b: Int) -> Int\n```\n\n**fn** returns `Int`\n\nadds two numbers\nand says so"}}
+definition {"range": {"end": {"character": 10, "line": 2}, "start": {"character": 3, "line": 2}}, "uri": "file://<T>/proj/src/helper.niv"}
+rename {"changes": {"file://<T>/proj/src/helper.niv": [{"newText": "plus", "range": {"end": {"character": 10, "line": 2}, "start": {"character": 3, "line": 2}}}], "file://<T>/proj/src/main.niv": [{"newText": "plus", "range": {"end": {"character": 19, "line": 0}, "start": {"character": 12, "line": 0}}}]}}
+rename to a bad name {"error": {"code": -32602, "message": "a name is made of letters, numbers and _ (words may be written with a space between) and does not start with a number"}, "id": 5, "jsonrpc": "2.0"}
+rename a Niv word {"error": {"code": -32602, "message": "'print' is not a function, struct, enum or variable written in your files, so it is not renamed"}, "id": 6, "jsonrpc": "2.0"}
+hover on a variable {"contents": {"kind": "markdown", "value": "```niv\nlet unused_thing = 5\n```\n\n**variable** of type `Int`"}}
+hover on nothing null
+hover on a Niv word null
+completion {"count": 176, "some": [{"detail": "struct (name: String)", "kind": 22, "label": "Dog", "sortText": "2Dog"}, {"detail": "fn (a: Int, b: Int) -> Int", "documentation": "adds two numbers\nand says so", "insertText": "add_two($0)", "insertTextFormat": 2, "kind": 3, "label": "add_two", "sortText": "2add_two"}, {"detail": "json padhna aur likhna", "kind": 9, "label": "json", "sortText": "3json"}, {"detail": "naya function banata hai: fn naam(input: Type) -> Type", "kind": 14, "label": "fn", "sortText": "4fn"}], "sorted": true}
+unknown request {"id": 11, "jsonrpc": "2.0", "result": null}
+mistake in another file, path with a space [{"message": "a mistake in another file: <T>/two words/src/other.niv:2  cannot use '+' between Int and String (use text(x) to turn a value into String)", "range": {"end": {"character": 17, "line": 0}, "start": {"character": 0, "line": 0}}, "severity": 1, "source": "niv"}]
+mistake in this file [{"message": "cannot use '+' between Int and String (use text(x) to turn a value into String)", "range": {"end": {"character": 19, "line": 1}, "start": {"character": 0, "line": 1}}, "severity": 1, "source": "niv"}]
+spaced fn: the first letters offer the whole name, fn badge, name() inserted [{"detail": "fn (a: Int) -> Int", "filterText": "karan mehta", "insertText": "karan mehta($0)", "insertTextFormat": 2, "kind": 3, "label": "karan mehta", "sortText": "2karan mehta"}]
+spaced fn: half written name [{"detail": "fn (a: Int) -> Int", "filterText": "karan mehta", "insertTextFormat": 2, "kind": 3, "label": "karan mehta", "sortText": "2karan mehta", "textEdit": {"newText": "karan mehta($0)", "range": {"end": {"character": 16, "line": 12}, "start": {"character": 8, "line": 12}}}}]
+spaced fn: a name with a space before the ( [{"detail": "fn ()", "filterText": "calculate me", "insertText": "calculate me()", "kind": 3, "label": "calculate me", "sortText": "2calculate me"}]
+spaced fn: hover on the call {"contents": {"kind": "markdown", "value": "```niv\nfn karan mehta(a: Int) -> Int\n```\n\n**fn** returns `Int`"}}
+spaced fn: hover on the first word of the call {"contents": {"kind": "markdown", "value": "```niv\nfn karan mehta(a: Int) -> Int\n```\n\n**fn** returns `Int`"}}
+spaced fn: hover on the declaration {"contents": {"kind": "markdown", "value": "```niv\nfn karan mehta()\n```\n\n**fn**"}}
+spaced fn: definition from the call {"range": {"end": {"character": 14, "line": 0}, "start": {"character": 3, "line": 0}}, "uri": "file://<T>/solo/src/scratch.niv"}
+spaced fn: definition of a name with a space before the ( {"range": {"end": {"character": 15, "line": 3}, "start": {"character": 3, "line": 3}}, "uri": "file://<T>/solo/src/scratch.niv"}
+spaced struct: definition {"range": {"end": {"character": 15, "line": 6}, "start": {"character": 7, "line": 6}}, "uri": "file://<T>/solo/src/scratch.niv"}
+spaced fn: rename (declaration and calls) {"changes": {"file://<T>/solo/src/scratch.niv": [{"newText": "karan sharma", "range": {"end": {"character": 14, "line": 0}, "start": {"character": 3, "line": 0}}}, {"newText": "karan sharma", "range": {"end": {"character": 19, "line": 12}, "start": {"character": 8, "line": 12}}}, {"newText": "karan sharma", "range": {"end": {"character": 19, "line": 13}, "start": {"character": 8, "line": 13}}}]}}
+spaced fn: parameter hint {"activeParameter": 0, "activeSignature": 0, "signatures": [{"label": "karan mehta(a: Int) -> Int", "parameters": [{"label": [12, 18]}]}]}
+spaced fn: parameter hint after other words {"activeParameter": 1, "activeSignature": 0, "signatures": [{"label": "karan mehta(a: Int) -> Int", "parameters": [{"label": [12, 18]}]}]}
+spaced fn: parameter hint, a space before the ( {"activeParameter": 0, "activeSignature": 0, "signatures": [{"label": "calculate me()", "parameters": []}]}
+spaced fn: struct of T keeps the plain name {"contents": {"kind": "markdown", "value": "```niv\nstruct Stack of T\n```\n\n**struct**"}}
+S30 one letter: p (case does not matter, all begin with it) ["path", "process", "panic", "pow", "print", "product", "Panel", "padding", "password", "points", "pop"]
+S30 one letter: P ["path", "process", "panic", "pow", "print", "product", "Panel", "padding", "password", "points", "pop"]
+S30 one letter: l (Niv words, libraries, builtin fns and nivui words) ["List of", "len", "let", "Layout", "Line", "left", "left to right", "length", "light", "line numbers", "lines"]
+S30 nothing typed: every item has a detail and the order is the sortText {"all have a detail": true, "count": 174, "in sortText order": true}
+S30 no word begins with it: empty list []
+S30 a new name (after let) still gets nothing []
+S30 Panel( : the Panel words first [["bottom", "0"], ["center", "0"], ["claim", "0"], ["color", "0"], ["fixed size", "0"], ["frame", "0"], ["free", "0"], ["left", "0"], ["opacity", "0"], ["padding", "0"], ["radius", "0"], ["range", "0"], ["right", "0"], ["stroke", "0"], ["stroke color", "0"], ["top", "0"], ["visible", "0"], ["Bool", "3"], ["Char", "3"], ["Float", "3"]]
+S30 Panel( : every item has a detail {"all have a detail": true, "count": 174, "in sortText order": true}
+S30 Panel(left, fi : a word with a space [["fixed size", 14, "panel ka pakka size (left/right me chaudai, top/bottom me unchai)", "0fixed size", null]]
+S30 Panel(left, fixed size 10, pa : padding [["padding", 14, "andar ki khaali jagah (kinare se saamaan tak)", "0padding", null], ["Panel", 22, "window ka ek hissa (left, right, top, bottom, center); andar .show se widgets", "5Panel", "Panel($0)"]]
+S30 Panel( left : the side, not the place word [["left", 14, "panel ko baayen kinare par lagata hai", "0left", null]]
+S30 Button( : size, with its line [["size", 14, "chaudai aur unchai: size (w, h), ya ek number (square)", "0size", null]]
+S30 Button( : stroke and stroke color ["stroke", "stroke color", "String", "struct"]
+S30 Button(  after a closed ( ) the place is still Button [["color", "0"], ["compress", "3"], ["const", "4"], ["continue", "4"]]
+S30 text( inside Button : Text and the place words [["left", "0"], ["List of", "4"], ["len", "4"]]
+S30 hover( : pop [["pop", 14, "hover me button utna ubharta hai: pop 2", "0pop", null], ["padding", 14, "andar ki khaali jagah (kinare se saamaan tak)", "5padding", null]]
+S30 Text( : bold [["bold", 14, "text kitna moti: low, medium, high, extra", "0bold", null], ["break", 14, "loop se bahar niklo", "4break", null]]
+S30 TextBox( : its words ["line numbers", "lines", "List of", "Line", "light"]
+S30 Layout( : words of the Layout ["left", "left to right", "len", "let", "length"]
+S30 Rect( / Line( / Star( [["angle", "and"], ["thickness", "threads"], ["points", "pow", "pop"]]
+S30 window { : its words ["title", "titlebar", "time"]
+S30 window { : remember ["remember position", "remember size"]
+S30 window { : !mini ["minimise_button", "minimise_button_disappear", "minimize_button", "minimize_button_disappear"]
+S30 window { : size (the window line) [["size", 14, "window ki chaudai aur unchai: size 800 600", "0size", null]]
+S30 window { : every item has a detail {"all have a detail": true, "count": 197, "in sortText order": true}
+S30 show body : the widgets first, kind 22, written with ( and the caret between [["Button", 22, "dabane wala button: let b = Button(..), phir b.clicked", "0Button", "Button($0)"]]
+S30 show body : every widget has a detail {"all have a detail": true, "count": 174, "in sortText order": true}
+S30 inside an if of a show body : still the widgets [["Text", 22, "likha hua text: Text('abc', color .., size .., bold ..)", "0Text", "Text($0)"], ["TextBox", 22, "likhne ka dabba: TextBox(&text, hint ..), .changed .entered", "0TextBox", "TextBox($0)"], ["test", 14, "jaanch (test) ka block, niv test se chalta hai", "4test", null]]
+S30 inside a fn call of a show body : not the widgets [["test", 14, "jaanch (test) ka block, niv test se chalta hai", "4test", null], ["Text", 22, "likha hua text: Text('abc', color .., size .., bold ..)", "5Text", "Text($0)"]]
+S30 SGroup(..) { : the widgets [["Button", 22, "dabane wala button: let b = Button(..), phir b.clicked", "0Button", "Button($0)"]]
+S30 a word of another place is last (rank 5) [["size", 14, "chaudai aur unchai: size (w, h), ya ek number (square)", "5size", null]]
+S30 after the Panel( is closed the place is gone [["padding", 14, "andar ki khaali jagah (kinare se saamaan tak)", "5padding", null]]
+S30 a variable comes after the words of the place [["padding", "0"], ["padx", "1"], ["path", "3"], ["panic", "4"], ["Panel", "5"], ["password", "5"]]
+S30 inside a text and a # note the ( does not count [[["size", 14, "chaudai aur unchai: size (w, h), ya ek number (square)", "5size", null]], [["size", 14, "chaudai aur unchai: size (w, h), ya ek number (square)", "5size", null]]]
+S30 a char ( is not a bracket [["size", 14, "chaudai aur unchai: size (w, h), ya ek number (square)", "5size", null]]
+S30 too many closing brackets do not break it true
+S30 b.cl : clicked (the Button in a variable) [["clicked", 5, "button is frame me dabaya gaya", "0clicked", null]]
+S30 b.ho : hovered ["hovered"]
+S30 a name with a space : sidebar button. [["clicked", 5, "button is frame me dabaya gaya", "0clicked", null], ["hovered", 5, "mouse button ke upar hai", "0hovered", null]]
+S30 TextBox result ["changed", "entered", "focused"]
+S30 Panel(..).sh : show [["show", 5, "andar ke widgets likhne ka block (har frame chalta hai): Panel(..).show", "0show", null]]
+S30 a variable that is not a widget has no result words []
+S30 a struct field after a dot still works ["x"]
+S30 a Niv word has its line [["for", 14, "list ya range ke har item ke liye dohrao: for x in list", "4for", null], ["forever", 14, "hamesha dohrao (break se nikalo)", "4forever", null]]
+S30 a library and a type have a line [["files", 9, "file aur folder padhna, likhna, dhundhna", "3files", null], ["Float", 25, "dashmlav wala number", "3Float", null]]
+S30 a builtin fn is written with ( and the caret between [["len", 3, "lambai: len(x)", "4len", "len($0)"]]
+S30 own names come with their own lines [["add_three", 3, "fn (a: Int, b: Float, c: String) -> Float", "2add_three", "add_three($0)"]]
+missing file: open [{"message": "function `ghost_fn` is never used (remove it, or call it somewhere)", "range": {"end": {"character": 21, "line": 0}, "start": {"character": 0, "line": 0}}, "severity": 2, "source": "niv"}, {"message": "variable `gv` is never used (if this is on purpose, start the name with an underscore: _gv)", "range": {"end": {"character": 10, "line": 3}, "start": {"character": 0, "line": 3}}, "severity": 2, "source": "niv"}]
+missing file: typing 1
+missing file: completion from the text of the document [{"detail": "fn (a: Int)", "insertText": "ghost_fn($0)", "insertTextFormat": 2, "kind": 3, "label": "ghost_fn", "sortText": "2ghost_fn"}]
+missing file: hover {"contents": {"kind": "markdown", "value": "```niv\nfn ghost_fn(a: Int)\n```\n\n**fn**"}}
+missing file: definition {"range": {"end": {"character": 11, "line": 0}, "start": {"character": 3, "line": 0}}, "uri": "file:///nonexistent/folder/ghost.niv"}
+missing file: parameter hint {"activeParameter": 0, "activeSignature": 0, "signatures": [{"label": "ghost_fn(a: Int)", "parameters": [{"label": [9, 15]}]}]}
+missing file: rename {"changes": {"file:///nonexistent/folder/ghost.niv": [{"newText": "spirit_fn", "range": {"end": {"character": 11, "line": 0}, "start": {"character": 3, "line": 0}}}, {"newText": "spirit_fn", "range": {"end": {"character": 8, "line": 4}, "start": {"character": 0, "line": 4}}}]}}
+unsaved tab: open [{"message": "function `ghost_fn` is never used (remove it, or call it somewhere)", "range": {"end": {"character": 21, "line": 0}, "start": {"character": 0, "line": 0}}, "severity": 2, "source": "niv"}, {"message": "variable `gv` is never used (if this is on purpose, start the name with an underscore: _gv)", "range": {"end": {"character": 10, "line": 3}, "start": {"character": 0, "line": 3}}, "severity": 2, "source": "niv"}]
+unsaved tab: typing 1
+unsaved tab: completion from the text of the document [{"detail": "fn (a: Int)", "insertText": "ghost_fn($0)", "insertTextFormat": 2, "kind": 3, "label": "ghost_fn", "sortText": "2ghost_fn"}]
+unsaved tab: hover {"contents": {"kind": "markdown", "value": "```niv\nfn ghost_fn(a: Int)\n```\n\n**fn**"}}
+unsaved tab: definition {"range": {"end": {"character": 11, "line": 0}, "start": {"character": 3, "line": 0}}, "uri": "untitled:Untitled-1"}
+unsaved tab: parameter hint {"activeParameter": 0, "activeSignature": 0, "signatures": [{"label": "ghost_fn(a: Int)", "parameters": [{"label": [9, 15]}]}]}
+unsaved tab: rename {"changes": {"untitled:Untitled-1": [{"newText": "spirit_fn", "range": {"end": {"character": 11, "line": 0}, "start": {"character": 3, "line": 0}}}, {"newText": "spirit_fn", "range": {"end": {"character": 8, "line": 4}, "start": {"character": 0, "line": 4}}}]}}
+file in a package folder but not in src: open [{"message": "function `ghost_fn` is never used (remove it, or call it somewhere)", "range": {"end": {"character": 21, "line": 0}, "start": {"character": 0, "line": 0}}, "severity": 2, "source": "niv"}, {"message": "variable `gv` is never used (if this is on purpose, start the name with an underscore: _gv)", "range": {"end": {"character": 10, "line": 3}, "start": {"character": 0, "line": 3}}, "severity": 2, "source": "niv"}]
+file in a package folder but not in src: typing 1
+file in a package folder but not in src: completion from the text of the document [{"detail": "fn (a: Int)", "insertText": "ghost_fn($0)", "insertTextFormat": 2, "kind": 3, "label": "ghost_fn", "sortText": "2ghost_fn"}]
+file in a package folder but not in src: hover {"contents": {"kind": "markdown", "value": "```niv\nfn ghost_fn(a: Int)\n```\n\n**fn**"}}
+file in a package folder but not in src: definition {"range": {"end": {"character": 11, "line": 0}, "start": {"character": 3, "line": 0}}, "uri": "file://<T>/solo/ghost.niv"}
+file in a package folder but not in src: parameter hint {"activeParameter": 0, "activeSignature": 0, "signatures": [{"label": "ghost_fn(a: Int)", "parameters": [{"label": [9, 15]}]}]}
+file in a package folder but not in src: rename {"changes": {"file://<T>/solo/ghost.niv": [{"newText": "spirit_fn", "range": {"end": {"character": 11, "line": 0}, "start": {"character": 3, "line": 0}}}, {"newText": "spirit_fn", "range": {"end": {"character": 8, "line": 4}, "start": {"character": 0, "line": 4}}}]}}
+still alive after all of them true
+hover after a closed file and a broken message {"id": 12, "jsonrpc": "2.0", "result": null}
+shutdown {"id": 13, "jsonrpc": "2.0", "result": null}
+exit code 0
+input ended: exit code 0
+exit without shutdown: exit code 1
+from /, env -i: initialize {"name": "niv", "version": "nivc"}
+from /, env -i: a mistake is found [{"message": "cannot use '+' between String and Int (use text(x) to turn a value into String)", "range": {"end": {"character": 19, "line": 1}, "start": {"character": 0, "line": 1}}, "severity": 1, "source": "niv"}]
+from /, env -i: no mistake []
+from /, env -i: completion ["x", "files", "print"]
+from /, env -i: a package []
+from /, env -i: shutdown {"id": 3, "jsonrpc": "2.0", "result": null}
+from /, env -i: exit code 0

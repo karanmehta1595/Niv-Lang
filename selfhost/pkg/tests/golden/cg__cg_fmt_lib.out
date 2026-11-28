@@ -1,0 +1,14 @@
+3.14|    3.14|3.1     |  3.14   |     3.14
+   42|42   | 42  |00042|+42|***42****
+"Karan"|     Karan|Kar|***Karan***
+42.00|2a|2A|52|-0042|+3.1
+written
+["line", "one", "line", "two", "line", "three"]
+fail("cannot read '/tmp/nope.txt': it does not exist")
+true false
+0 none none
+true none
+a/b/c.txt
+b ["a", "c"] 65
+boom
+exit 101

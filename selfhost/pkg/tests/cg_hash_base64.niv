@@ -1,0 +1,34 @@
+import { hash, base64 }
+
+let inputs = ["", "a", "abc", "Hello, Niv!", "The quick brown fox jumps over the lazy dog", "é", "हिन्दी", "😀 emoji", "tab\there\nnewline", "0123456789012345678901234567890123456789012345678901234567890123", "01234567890123456789012345678901234567890123456789012345678901234", "x" * 55, "x" * 56, "x" * 63, "x" * 64, "x" * 65, "y" * 200]
+for s in inputs {
+    print(hash.sha256(s))
+    print(hash.md5(s))
+    let code = base64.encode(s)
+    print(code, base64.decode(code))
+}
+# base64 decode on its own
+print(base64.decode("SGVsbG8="))
+print(base64.decode("SGVsbG8"))
+print(base64.decode("  SGVs bG8=\n"))
+print(base64.decode("SGVsbG8=="))
+print(base64.decode(""))
+print(base64.decode("-_-_"))
+print(base64.decode("YQ=="))
+print(base64.decode("a"))
+print(base64.decode("ab"))
+print(base64.decode("abc"))
+print(base64.decode("Hello!"))
+print(base64.decode("77+9"))
+print(base64.decode("/w=="))
+print(base64.decode("wA=="))
+print(base64.decode("4pyT"))
+print(base64.decode("7aCA"))
+print(base64.decode("8J+YgA=="))
+print(base64.decode("9J+YgA=="))
+print(base64.decode("4oK="))
+# round trip through every length
+for n in 0..12 {
+    let t = "abcdefghijkl".slice(0, n)
+    print(n, base64.encode(t), base64.decode(base64.encode(t)).otherwise("?") == t)
+}

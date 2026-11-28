@@ -1,0 +1,24 @@
+struct P {
+    x: Int
+    name: String
+}
+enum Shape {
+    Circle(r: Float)
+    Rect(w: Int, h: Int)
+    Empty
+}
+fn f(a: Int) -> Option of Int {
+    if a > 0 { return some(a) }
+    none
+}
+let p = P(1, "a")
+let q = P(1, "a")
+let r = P(2, "a")
+print(p == q, p == r, p != r)
+print((1, "x") == (1, "x"), (1, "x") == (2, "x"))
+print(Shape.Rect(2, 3) == Shape.Rect(2, 3), Shape.Rect(2, 3) == Shape.Rect(2, 4), Shape.Empty == Shape.Empty, Shape.Circle(1.5) == Shape.Rect(1, 1))
+print([1, 2, 3] == [1, 2, 3], [1, 2] == [1, 2, 3], ["a"] != ["b"])
+print(f(3) == f(3), f(3) == f(4))
+let ps = [P(1, "a"), P(2, "b")]
+print(P(2, "b") in ps, P(3, "b") in ps)
+print([(1, 2), (3, 4)] == [(1, 2), (3, 4)])

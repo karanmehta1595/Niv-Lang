@@ -1,0 +1,88 @@
+# ui package (Niv): the small functions the container words use (B13; src/contwords.niv writes the calls).  Plain Niv, no rewriter needed.
+#   Alert / SAlert / Sheet / Popover / Tabs / Space / Scroll-to  ->  cn_set cn_get cn_flex mac_alert widget_x .. scroll_to ..
+# The numbers C keeps are times 100.
+
+# a little memory of the OS layer (slot 0..255): which button of an Alert was pressed (slot 20..219), what a Tabs did this frame (240..243)
+fn cn_set(slot: Int, v: Int) -> Int {
+    __c_cn_set(slot, v)
+}
+
+fn cn_cell_set(slot: Int, v: Int) -> Int {
+    __c_cn_set(slot, v)
+}
+
+fn cn_get(slot: Int) -> Int {
+    __c_cn_get(slot)
+}
+
+# Space: this widget takes what is left of the row / column of its Layout
+fn cn_flex(b: UiBtn) -> UiBtn {
+    __c_btn_num(b.id, 350, 1, 0)
+    b
+}
+
+# the system alert (NSAlert): the number of the button that was pressed (0 = the first label), -1 = none.  style 0 info, 1 critical, 2 warning.  labels are joined with a new line.
+fn mac_alert(title: String, msg: String, labels: String, style: Int) -> Int {
+    __c_mac_alert(title, msg, labels, style)
+}
+
+# where a widget was drawn in the frame before (px; -1 when it was not there)
+fn widget_x(w: Int) -> Float {
+    __c_cn_box(w, 0) / 100.0
+}
+
+fn widget_y(w: Int) -> Float {
+    __c_cn_box(w, 1) / 100.0
+}
+
+fn widget_w(w: Int) -> Float {
+    __c_cn_box(w, 2) / 100.0
+}
+
+fn widget_h(w: Int) -> Float {
+    __c_cn_box(w, 3) / 100.0
+}
+
+# Scroll-to: scroll_to(n, px) puts the Scroll number n (1, 2 .. in the order written) at px from the top; scroll_to_widget(n, w, margin) brings the widget w into view
+fn scroll_to(n: Int, px: Float) -> Int {
+    __c_scr_goto(n, round(px * 100.0))
+}
+
+fn scroll_to_widget(n: Int, w: Int, margin: Float) -> Int {
+    __c_scr_goto_widget(n, w, round(margin * 100.0))
+}
+
+fn scroll_offset(n: Int) -> Float {
+    __c_scr_get(n, 0) / 100.0
+}
+
+fn scroll_most(n: Int) -> Float {
+    __c_scr_get(n, 1) / 100.0
+}
+
+fn scroll_content(n: Int) -> Float {
+    __c_scr_get(n, 2) / 100.0
+}
+
+# the Scroll(.. to ..) clause: a new value (px, -1 = the end) scrolls once when it changes
+fn scr_to(s: Int, v: Float) -> Int {
+    __c_scr_to(s, round(v * 100.0))
+}
+
+# Tabs
+fn cn_tab_op(active: Bool) -> Int {
+    if active { return 16 }
+    4
+}
+
+fn cn_tab_shift(dx: Float, step: Int) -> Int {
+    let h = float(step) / 2.0
+    if dx > h { return 1 }
+    if dx < 0.0 - h { return -1 }
+    0
+}
+
+fn tab_closed() -> Int { __c_cn_get(240) }
+fn tab_added() -> Int { __c_cn_get(241) }
+fn tab_moved_from() -> Int { __c_cn_get(242) }
+fn tab_moved_to() -> Int { __c_cn_get(243) }

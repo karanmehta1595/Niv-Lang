@@ -1,0 +1,115 @@
+== package run
+main.niv starts
+8
+8
+exit 0
+== package check
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+exit 0
+== another file has a line outside functions
+error: top-level code can only be written in the main file (src/main.niv)
+ --> ./src/math.niv:5
+  |
+4 | const LIMIT = 7
+5 | print("from math")
+  | ^^^^^^^^^^^^^^^^^^
+  |
+  = help: put it inside a function (fn name() { ... })
+
+exit 1
+error: top-level code can only be written in the main file (src/main.niv)
+ --> ./src/math.niv:5
+  |
+== run that file on its own: its own lines run, main.niv does not
+from math
+11
+exit 0
+== the same with the full path, from another folder
+from math
+11
+exit 0
+== a file in a folder of src, using the functions of the others
+sub file: 14
+exit 0
+== main.niv given as the file = the whole package
+main.niv starts
+8
+8
+exit 0
+== a file that is not in a package
+alone
+exit 0
+== a mistake in a file run on its own shows that file
+error: unknown function 'nothing_here'
+ --> src/sub/bad.niv:1
+  |
+1 | print(nothing here(1))
+  | ^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== detach: many lines, a folder, a file without .niv, last comma
+main.niv starts
+8
+8
+exit 0
+== detach: one line, a name with a space, a quoted name
+one line 2 8
+exit 0
+== detach: a name with nothing behind it
+error: detach "nope"
+  = help: nothing with that name in src (write a folder name like old_ideas, or a file name like notes.niv)
+
+exit 1
+== detach: main.niv itself
+error: detach cannot remove main.niv
+  = help: it is where the program starts
+
+exit 1
+== detach: not closed
+error: detach is not closed
+  = help: write } at its end
+
+exit 1
+== detach in another file
+error: detach goes in main.niv (src/main.niv), not in this file
+ --> ./src/more.niv:1
+  |
+1 | detach { sub }
+  | ^^^^^^^^^^^^^^
+
+exit 1
+== detach in a file that is not in a package
+error: detach goes in main.niv (src/main.niv), not in this file
+ --> TMP/solo.niv:1
+  |
+1 | detach { a }
+  | ^^^^^^^^^^^^
+
+exit 1
+== a word that is not a Niv word
+error: dettach is not a Niv word
+ --> ./src/main.niv:1
+  |
+1 | dettach { old }
+  | ^^^^^^^^^^^^^^^
+  |
+  = help: did you mean detach?  detach { name, other, }  goes in src/main.niv
+
+exit 1
+== no warning for a function with a space in its name (calculate me)
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+calc
+km
+== no warning for a variable that is only used as c.go()
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+== S21: old names (package.kind, appname, niv.run) still work, new names make a library / an app
+old niv.run starts
+exit 0
+old niv.run starts
+exit 0
+old niv.run starts
+exit 0
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+exit 0
+main.niv wins
+exit 0

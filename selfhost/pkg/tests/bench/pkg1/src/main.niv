@@ -1,0 +1,3 @@
+let c = Counter(5)
+print(bump(c))
+print(sq(7))

@@ -1,0 +1,37 @@
+# S18 (6): a function name with a space, with or without a space before ( : ONE function, at the top and inside a struct
+fn calculate me () {
+    print("calculate me")
+}
+
+fn karan mehta() {
+    print("karan mehta")
+}
+
+fn add two (a b: Int, c: Int) -> Int {
+    return a b + c
+}
+
+struct Cal {
+    n: Int
+    fn calculate me () {
+        print("Cal calculate me", n)
+    }
+    fn double it() -> Int {
+        return n * 2
+    }
+    fn go() {
+        self.calculate me()
+    }
+    fn go twice() -> Int {
+        return self.double it() + self.double it()
+    }
+}
+
+calculate me()
+karan mehta ()
+print(add two(1, 2))
+let c = Cal(21)
+c.go()
+c.calculate me ()
+print(c.go twice())
+print(c.double it())

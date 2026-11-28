@@ -1,0 +1,31 @@
+# ask ... || s : the answer, or what was typed goes into s
+let s = said
+let n = ask int("n: ") || s
+print("n={n} s={s}")
+let f = ask float("f: ") || s
+print("f={f} s={s}")
+let c = ask char("c: ") || s
+print("c={c} s={s}")
+let b = ask bool("b: ") || s
+print("b={b} s={s}")
+let u = ask u("u: ") || s
+print("u={u} s={s}")
+let name = ask("name: ") || s
+print("name={name} s={s}")
+
+# a typed s: the typed words are read as that kind too
+let t = said float
+let x = ask float("x: ") || t
+print("x={x} t={t}")
+let y = ask float("y: ") || t
+print("y={y} t={t}")
+let k = said int
+let m = ask int("m: ") || k
+print("m={m} k={k}")
+forever {
+    let v = ask int("v (0 stops): ") || s
+    if s == "exit" { break }
+    if v == 0 { break }
+    print("v squared {v * v}")
+}
+print("bye")

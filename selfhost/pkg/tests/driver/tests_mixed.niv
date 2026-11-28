@@ -1,0 +1,12 @@
+fn add(a: Int, b: Int) -> Int { a + b }
+let x = 5
+print("main runs")
+test "add works" { assert add(2, 3) == 5 }
+test "add wrong" {
+    let y = add(1, 1)
+    assert y == 3, "one plus one"
+}
+test "list" {
+    let l = [1, 2, 3]
+    assert len(l) == 3
+}

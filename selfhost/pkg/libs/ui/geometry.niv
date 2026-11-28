@@ -1,0 +1,15 @@
+# ui package (Niv): rectangles
+struct UiRect {
+    x: Float
+    y: Float
+    w: Float
+    h: Float
+}
+
+fn ui_rect(x: Float, y: Float, w: Float, h: Float) -> UiRect {
+    UiRect(x, y, w, h)
+}
+
+fn ui_rect_has(r: UiRect, px: Float, py: Float) -> Bool {
+    px >= r.x and px < r.x + r.w and py >= r.y and py < r.y + r.h
+}

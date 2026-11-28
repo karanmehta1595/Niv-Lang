@@ -1,0 +1,16 @@
+fn helper(x: Int) {
+    let y = x + 1
+    print("hi")
+}
+fn unused_one() {
+    print("x")
+}
+let count = 5
+let s = said
+forever {
+    let n = ask int("n: ") || s
+    if s == "exit" {
+        break
+        print("Bye!")
+    }
+}

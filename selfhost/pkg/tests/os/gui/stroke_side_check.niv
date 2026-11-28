@@ -1,0 +1,17 @@
+# B3 stroke_side_check (BOARD cl): by hand on the Mac.   niv run stroke_side_check.niv      (look at it on a retina screen, then drag the left panel's edge to the very edge)
+# Button 1: top and bottom 1 px red, left and right 3 px green.    Button 2: four different radii (tl 24, tr 4, bl 4, br 24) with a blue stroke 2.
+# Button 3: a circle (radius 20 on a 40 x 40 button) with a thin 0.5 stroke: the stroke is whole on top and bottom (it must NOT be cut).
+# Button 4: each side another colour and width: top red 1, left green 2, bottom blue 3, right black 4.
+window {
+    title "stroke_side_check"
+    size 320 360
+}
+nivui {
+    Panel(left, fixed size 200, padding 0).show {
+        Button(size (120, 40), stroke top 1 bottom 1 left 3 right 3, stroke color top "FF0000" bottom "FF0000" left "00C000" right "00C000")
+        Button(size (120, 40), radius tl 24 tr 4 bl 4 br 24, stroke 2, stroke color "2060FF")
+        Button(size 40, radius 20, stroke 0.5, stroke color "000000")
+        Button(size (120, 40), radius 10, stroke top 1 left 2 bottom 3 right 4, stroke color top "FF0000" left "00C000" bottom "2060FF" right "000000")
+    }
+    Panel(center)
+}

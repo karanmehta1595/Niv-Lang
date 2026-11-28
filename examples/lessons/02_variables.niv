@@ -1,0 +1,20 @@
+# Lesson 2 - Variables
+# A variable is a name for a value. let makes a new one.
+
+let name = "Karan"        # let makes a new variable
+print("Hello,", name)
+
+let score = 10        # every let variable can change later
+score = 15            # no let: this only changes the score that exists
+score += 5            # add 5 to score
+print("score is", score)
+
+# Niv works out the type by itself:
+#   Int   whole numbers      7
+#   Float numbers with dot   7.5
+#   Text  words in quotes    "hi"
+#   Bool  true or false
+let age = 30
+let height = 5.9
+let happy = true
+print(age, height, happy)

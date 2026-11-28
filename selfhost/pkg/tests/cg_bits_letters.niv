@@ -1,0 +1,16 @@
+let x = 6
+print(bit_and(x, 3), bit_or(x, 1), bit_xor(x, 5), shift_left(x, 2), shift_right(x, 1), bit_not(x))
+print(shift_right(-16, 2), shift_left(1, 62))
+let a: u8 = 200
+print(bit_and(a, 15), bit_or(a, 1), bit_not(a), shift_left(a, 1), shift_right(a, 3))
+let b: i8 = -100
+print(bit_not(b), shift_left(b, 1), shift_right(b, 2), bit_xor(b, 5))
+let c: u32 = 4000000000
+print(shift_left(c, 4), bit_not(c))
+let d: u64 = u64(9223372036854775807) * 2 + 1
+print(bit_and(d, 255), shift_right(d, 60), shift_left(d, 4), bit_not(d))
+let e: i128 = 1
+print(shift_left(e, 100))
+for s in ["hello", "नमस्ते", "héllo 😀", "क्षत्रिय", "👨‍👩‍👧 family", ""] {
+    print(s, len(s), letters(s), letter_list(s))
+}

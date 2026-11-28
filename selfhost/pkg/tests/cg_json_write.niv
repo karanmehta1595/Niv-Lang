@@ -1,0 +1,69 @@
+import { json }
+
+struct Person {
+    name
+    langs: List of String
+    score: Option of Float
+}
+struct Pt {
+    x: Int
+    y: Int
+}
+struct Box2 {
+    a: Pt
+    b: Pt
+    tag: Char
+    on: Bool
+}
+enum Shape {
+    Circle(r)
+    Rect(w, h)
+    Empty
+}
+enum Color {
+    Red
+    Green
+}
+let p = Person("Neha", ["hi", "en"], some(9.5))
+print(json.write(p))
+print(json.write(Person("A", [], none)))
+print(json.pretty(p))
+print(json.write(Box2(Pt(1, 2), Pt(-3, 4), 'q', true)))
+print(json.pretty(Box2(Pt(1, 2), Pt(-3, 4), 'q', false)))
+print(json.write({"a": 1, "b": 2}))
+print(json.write({1: "x", 2: "y"}))
+print(json.write({'c': true}))
+let m: Map of String to List of Int = {}
+m["k"] = [1, 2, 3]
+m["z"] = []
+print(json.write(m))
+print(json.pretty(m))
+print(json.write(set([3, 1, 2])))
+print(json.write(deque([1, 2])))
+print(json.write(heap([5, 3, 4])))
+print(json.write((1, "two", 3.0)))
+print(json.write((true, 'c', [1])))
+print(json.write(some(5)), json.write(some("s")))
+let nope: Option of Int = none
+print(json.write(nope))
+print(json.write(ok(5)))
+let r: Result of String = fail("why")
+print(json.write(r))
+print(json.write(Circle(2.5)), json.write(Rect(2, 3)), json.write(Empty))
+print(json.write(Color.Red))
+print(json.write([Circle(1.0), Empty]))
+print(json.write(42), json.write(-7), json.write(3.5), json.write(1.0), json.write("hi"), json.write('x'), json.write(true))
+print(json.write(0.1), json.write(100000.0), json.write(1000000000000000000000.0), json.write(0.0000001))
+print(json.write("quote\" back\\ nl\n tab\t cr\r bell" + text(from_code(7)) + " é हिन्दी"))
+print(json.write(u8(200)), json.write(i32(-5)), json.write(f32(1.5)))
+print(json.write(json.parse("\{\"a\": [1, 2]\}").unwrap()))
+print(json.write([[1, 2], [3]]))
+print(json.write(["a", "b"]))
+print(json.write([1.5, 2.0]))
+let empty: List of Int = []
+print(json.write(empty), json.pretty(empty))
+let nested: List of List of Int = [[], [1]]
+print(json.pretty(nested))
+# write then read again
+let back = json.parse(json.write(p)).unwrap()
+print(back.get_text("name"), back.get_text("langs.1"), back.get_float("score"))

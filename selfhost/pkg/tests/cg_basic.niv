@@ -1,0 +1,32 @@
+const LIMIT = 5
+
+fn fib(n: Int) -> Int {
+    if n < 2 { return n }
+    fib(n - 1) + fib(n - 2)
+}
+
+fn area(w: Float, h: Float) -> Float { w * h }
+
+fn label(n: Int) -> String {
+    if n % 15 == 0 { "FizzBuzz" }
+    else if n % 3 == 0 { "Fizz" }
+    else if n % 5 == 0 { "Buzz" }
+    else { text(n) }
+}
+
+let total = 0
+for i in 1..=LIMIT { total += i * i }
+print("total", total)
+print(fib(15), area(2, 3.5))
+for i in 1..=15 { print(label(i)) }
+let n = 0
+while n < 10 {
+    n += 1
+    if n == 3 { continue }
+    if n == 7 { break }
+    print("n is {n}")
+}
+repeat 2 { print("hi", true and not false, "a" + "b", "a" < "b") }
+let x = 7 / 2
+let y = 7.0 / 2
+print(x, y, -x, 2 + 3 * 4 % 5)

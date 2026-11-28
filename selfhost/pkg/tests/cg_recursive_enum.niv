@@ -1,0 +1,38 @@
+enum Ex {
+    Num(n: Int)
+    Add(l: Ex, r: Ex)
+    Neg(x: Ex)
+    Name(s: String)
+    Many(items: List of Ex)
+}
+enum St {
+    Set(name: String, op: String, e: Ex, line: Int)
+    Do(e: Ex, line: Int)
+    Skip
+}
+fn show_ex(e: Ex) -> String {
+    if e is Num(n) { return text(n) }
+    if e is Add(l, r) { return "(" + show_ex(l) + " + " + show_ex(r) + ")" }
+    if e is Neg(x) { return "-" + show_ex(x) }
+    if e is Name(s) { return s }
+    if e is Many(items) {
+        let parts: List of String = []
+        for it in items { parts.add(show_ex(it)) }
+        return "[" + parts.join(",") + "]"
+    }
+    "?"
+}
+fn show_st(s: St) -> String {
+    if s is Set(name, op, e, line) { return name + op + show_ex(e) + "@" + text(line) }
+    if s is Do(e, line) { return "do " + show_ex(e) }
+    "skip"
+}
+let a = Add(Num(1), Neg(Add(Num(2), Name("z"))))
+print(show_ex(a))
+print(show_st(Set("x", "=", a, 7)))
+print(show_ex(Many([Num(1), Name("q")])))
+let x = Many([Num(1)])
+print(show_st(Do(x, 3)))
+print(show_st(Do(Num(9), 3)))
+print(show_st(Do(Many([Num(1)]), 3)))
+print(a == a, a == Num(1))

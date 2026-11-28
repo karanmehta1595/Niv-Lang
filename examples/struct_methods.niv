@@ -1,0 +1,44 @@
+Struct Cal {
+    n1: f64
+    n2: f64
+    result: f64
+    operator: Char
+
+    fn calculate() {
+        match operator {
+            '+' { result = n1 + n2 }
+            '-' { result = n1 - n2 }
+            '*' or 'x' { result = n1 * n2 }
+            '/' {
+                if n2 == 0.0 {
+                    print("Infinity")
+                    return
+                }
+                result = n1 / n2
+            }
+            err { print("invalid input") }
+        }
+    }
+
+    fn show() {
+        print("{n1} {operator} {n2} = {result}")
+    }
+
+    fn add_to_result(x: f64) {
+        result = result + x
+    }
+}
+
+let c = Cal(5.0, 3.0, 0.0, '+')
+c.calculate()
+c.show()
+c.operator = 'x'
+c.calculate()
+c.show()
+c.add_to_result(100.0)
+c.show()
+c.operator = '/'
+c.n2 = 0.0
+c.calculate()
+c.operator = '?'
+c.calculate()

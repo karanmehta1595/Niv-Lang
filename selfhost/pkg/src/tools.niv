@@ -1,0 +1,632 @@
+# tools.niv - the small commands of nivc, written in Niv:
+#   nivc new NAME | init | clean | add FOLDER-or-git-address | remove NAME | libs | update | install | doc [--html]
+#   nivc migrate-let [--dry] FILE-or-FOLDER...   old programs (var, val, shadow, a new name made by  x = 1 ) get  let
+
+fn tl_fail(msg: String, help: String) {
+    drv_say(drv_render("error", "31", "nivc", 0, msg, help, ""))
+    exit(1)
+}
+
+fn tl_commands() -> List of String {
+    ["new", "init", "clean", "add", "remove", "libs", "update", "install", "doc", "migrate-let"]
+}
+
+# a good package name: letters, numbers, - and _
+fn tl_valid_name(n: String) -> Bool {
+    if n == "" { return false }
+    for c in n.chars() {
+        let k = int(c)
+        let good = (k >= 48 and k <= 57) or (k >= 65 and k <= 90) or (k >= 97 and k <= 122) or k == 45 or k == 95
+        if not good { return false }
+    }
+    true
+}
+
+# the path with "." and ".." worked out (needs a full path)
+fn tl_norm(p: String) -> String {
+    let stack: List of String = []
+    for part in p.split("/") {
+        if part == "" or part == "." { continue }
+        if part == ".." {
+            if len(stack) > 0 { stack.remove(len(stack) - 1) }
+            continue
+        }
+        stack.add(part)
+    }
+    "/" + stack.join("/")
+}
+
+fn tl_full(p: String) -> String {
+    if p.starts_with("/") { return tl_norm(p) }
+    tl_norm(env.folder() + "/" + p)
+}
+
+# the folder with pack.kind (or the old package.kind), going up from here ("" = none)
+fn tl_root() -> String {
+    let cur = tl_full(".")
+    while true {
+        if drv_kind_path(cur) != "" { return cur }
+        let up = path_folder(cur)
+        if up == "" or up == cur or cur == "/" { return "" }
+        cur = up
+    }
+    ""
+}
+
+fn tl_no_package() {
+    tl_fail("no pack.kind found here", "run this inside a package (nivc new NAME makes one)")
+}
+
+# a value of pack.kind:  name = "x"   (the old names appname / release are still read: name = appname, year = release)
+fn tl_kind_raw(root: String, key: String) -> String {
+    for l in files.read(drv_kind_path(root)).otherwise("").lines() {
+        let t = l.trim()
+        if t.starts_with(key) {
+            let at = t.find("=")
+            if at > 0 and slice(t, 0, at).trim() == key {
+                return slice(t, at + 1, len(t)).trim().replace(dq(), "")
+            }
+        }
+    }
+    ""
+}
+
+fn tl_kind_get(root: String, key: String) -> String {
+    let v = tl_kind_raw(root, key)
+    if v == "" and key == "name" { v = tl_kind_raw(root, "appname") }
+    if v == "" and key == "year" { v = tl_kind_raw(root, "release") }
+    v
+}
+
+# the code folder of a package: src or source
+fn tl_src_dir(root: String) -> String {
+    if files.is_folder(root + "/src") { return root + "/src" }
+    if files.is_folder(root + "/source") { return root + "/source" }
+    tl_fail("the package " + root + " has no src folder", "")
+    ""
+}
+
+# ---------------------------------------------------------------- new, init
+
+fn tl_make_package(dir: String, name: String) -> Bool {
+    files.make_folder(dir + "/src")
+    files.make_folder(dir + "/assets")
+    let q = dq()
+    let year = time.year(time.now())
+    files.write(dir + "/pack.kind", "name = " + q + name + q + "\nversion = " + q + "0.1.0" + q + "\nyear = " + q + text(year) + q + "\nedition = " + q + "2026" + q + "\n")
+    drv_write_lock(dir)
+    if drv_entry_path(dir) == "" {
+        files.write(dir + "/src/main.niv", "# " + name + "\nprint(" + q + "Hello from " + name + "!" + q + ")\n")
+    }
+    true
+}
+
+fn tl_new(all: List of String) {
+    if len(all) < 2 { tl_fail("give the package a name", "like  nivc new mynotes") }
+    let name = all[1]
+    if not tl_valid_name(name) { tl_fail("'" + name + "' is not a good name", "use letters, numbers, '-' and '_'") }
+    if files.exists(name) { tl_fail(name + " already exists", "choose another name") }
+    tl_make_package(name, name)
+    eprint("made " + name)
+    eprint("next:  nivc run " + name)
+}
+
+fn tl_init() {
+    let here = tl_full(".")
+    if drv_kind_path(here) != "" { tl_fail("this folder is already a package (it has pack.kind)", "") }
+    let name = path_name(here)
+    if not tl_valid_name(name) { tl_fail("the folder name '" + name + "' is not a good package name", "use letters, numbers, '-' and '_' (rename the folder)") }
+    tl_make_package(here, name)
+    eprint("made package " + name + " here")
+    eprint("next:  nivc run .")
+}
+
+# ---------------------------------------------------------------- clean
+
+fn tl_clean() {
+    let root = tl_root()
+    if root == "" { tl_no_package() }
+    let t = root + "/target"
+    if files.exists(t) {
+        files.delete(t)
+        eprint("removed " + t)
+    } else {
+        eprint("nothing to clean (there is no target folder)")
+    }
+}
+
+# ---------------------------------------------------------------- add, remove, libs
+
+# copies the .niv files of a package folder (not main.niv, not hidden, not target, not its own libs)
+fn tl_copy_niv(from: String, to: String, top: String) -> Int {
+    let count = 0
+    for n in files.list(from).otherwise([]).sorted() {
+        if n.starts_with(".") or n == "target" { continue }
+        if n == "libs" and from == top { continue }
+        let p = from + "/" + n
+        if files.is_folder(p) {
+            count += tl_copy_niv(p, to + "/" + n, top)
+        } else if n.ends_with(".niv") and not (from == top and drv_is_entry(n)) {
+            files.make_folder(to)
+            files.copy(p, to + "/" + n)
+            count += 1
+        }
+    }
+    count
+}
+
+# copies everything (assets); a file that is already there is left alone
+fn tl_copy_all(from: String, to: String) -> Int {
+    files.make_folder(to)
+    let count = 0
+    for n in files.list(from).otherwise([]).sorted() {
+        if n.starts_with(".") { continue }
+        let p = from + "/" + n
+        let t = to + "/" + n
+        if files.is_folder(p) {
+            count += tl_copy_all(p, t)
+        } else if not files.exists(t) {
+            files.copy(p, t)
+            count += 1
+        }
+    }
+    count
+}
+
+fn tl_add_folder(root: String, from: String) -> String {
+    let from_root = tl_full(from)
+    if drv_kind_path(from_root) == "" {
+        tl_fail(from + " is not a package folder (it has no pack.kind)", "give the folder of the package, like  nivc add ../mylib")
+    }
+    if from_root == root { tl_fail("a package cannot add itself", "") }
+    let name = tl_kind_get(from_root, "name")
+    let version = tl_kind_get(from_root, "version")
+    if version == "" { version = "?" }
+    if not tl_valid_name(name) { tl_fail("the name '" + name + "' of that package is not a good folder name", "") }
+    let src_from = tl_src_dir(from_root)
+    let dest = tl_src_dir(root) + "/libs/" + name
+    if files.exists(dest) { files.delete(dest) }
+    let count = tl_copy_niv(src_from, dest, src_from)
+    if count == 0 { tl_fail("that package has no .niv files besides main.niv", "nothing to add") }
+    let assets = 0
+    if files.is_folder(from_root + "/assets") {
+        assets = tl_copy_all(from_root + "/assets", root + "/assets/" + name)
+    }
+    files.write(dest + "/from.txt", from_root + "\n" + version + "\n")
+    let extra = ""
+    if assets > 0 { extra = " and " + text(assets) + " asset file(s) into assets/" + name }
+    "added " + name + " " + version + " (" + text(count) + " file(s)) into src/libs/" + name + extra
+}
+
+fn tl_is_address(s: String) -> Bool {
+    s.starts_with("http://") or s.starts_with("https://") or s.starts_with("git@") or s.ends_with(".git")
+}
+
+fn tl_add(all: List of String) {
+    let root = tl_root()
+    if root == "" { tl_no_package() }
+    if len(all) < 2 { tl_fail("say which package to add", "like  nivc add ../mylib") }
+    let from = all[1]
+    if tl_is_address(from) {
+        let tmp = env.get("TMPDIR").otherwise("/tmp") + "/niv_add_" + text(time.now())
+        files.delete(tmp)
+        eprint("fetching " + from + " ...")
+        let r = process.run("git", ["clone", "--depth", "1", "--quiet", from, tmp])
+        if r.is_fail() { tl_fail("could not fetch " + from, "check the address, your internet and that git is installed") }
+        let msg = tl_add_folder(root, tmp)
+        files.delete(tmp)
+        eprint(msg)
+    } else {
+        eprint(tl_add_folder(root, from))
+    }
+}
+
+fn tl_lib_names(root: String) -> List of String {
+    let out: List of String = []
+    let libs = tl_src_dir(root) + "/libs"
+    for n in files.list(libs).otherwise([]).sorted() {
+        if files.is_folder(libs + "/" + n) { out.add(n) }
+    }
+    out
+}
+
+fn tl_remove(all: List of String) {
+    let root = tl_root()
+    if root == "" { tl_no_package() }
+    if len(all) < 2 { tl_fail("say which library to remove", "like  nivc remove mylib") }
+    let name = all[1]
+    let dest = tl_src_dir(root) + "/libs/" + name
+    if not files.is_folder(dest) {
+        let have = tl_lib_names(root).join(", ")
+        if have == "" { have = "none added yet" } else { have = "you have: " + have }
+        tl_fail("no library called '" + name + "' here", have)
+    }
+    files.delete(dest)
+    if files.exists(root + "/assets/" + name) { files.delete(root + "/assets/" + name) }
+    eprint("removed " + name)
+}
+
+fn tl_libs() {
+    let root = tl_root()
+    if root == "" { tl_no_package() }
+    let names = tl_lib_names(root)
+    if len(names) == 0 { eprint("no libraries added yet.  Add one with:  nivc add ../mylib") }
+    for n in names {
+        let info = files.read(tl_src_dir(root) + "/libs/" + n + "/from.txt").otherwise("").lines()
+        let from = ""
+        let version = "?"
+        if len(info) > 0 { from = info[0] }
+        if len(info) > 1 { version = info[1] }
+        eprint(n + " " + version + "   (from " + from + ")")
+    }
+}
+
+# ---------------------------------------------------------------- update (nivc upgrades itself)
+
+fn tl_update(args: List of String) {
+    up_main(args)
+}
+
+# ---------------------------------------------------------------- doc
+
+fn tl_doc_walk(p: String) -> List of String {
+    let out: List of String = []
+    if files.is_folder(p) {
+        let nm = path_name(p)
+        if nm == "target" or (nm.starts_with(".") and nm != "." and nm != "..") { return out }
+        for n in files.list(p).otherwise([]).sorted() {
+            out.extend(tl_doc_walk(p + "/" + n))
+        }
+    } else if p.ends_with(".niv") {
+        out.add(p)
+    }
+    out
+}
+
+fn tl_trim_chars(s: String, ch: String) -> String {
+    let t = s
+    while t.starts_with(ch) { t = slice(t, len(ch), len(t)) }
+    while t.ends_with(ch) { t = slice(t, 0, len(t) - len(ch)) }
+    t
+}
+
+fn tl_esc(t: String) -> String {
+    t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+}
+
+fn tl_doc(all: List of String) {
+    let start = "."
+    let html = false
+    for i in 1..len(all) {
+        if all[i] == "--html" { html = true } else { start = all[i] }
+    }
+    if not files.exists(start) { tl_fail("there is no file or folder called '" + start + "'", "") }
+    let fs = tl_doc_walk(start)
+    if len(fs) == 0 { tl_fail("no .niv files found in " + start, "") }
+    let page = ""
+    let count = 0
+    let bq = text(from_code(96))
+    for f in fs {
+        let part = ""
+        let notes: List of String = []
+        for line in files.read(f).otherwise("").lines() {
+            let t = line.trim()
+            if t.starts_with("#") {
+                notes.add(slice(t, 1, len(t)).trim())
+                continue
+            }
+            let first = ""
+            let ws = t.words()
+            if len(ws) > 0 { first = ws[0] }
+            if first in ["fn", "struct", "enum", "trait"] and not line.starts_with(" ") and not line.starts_with("\t") {
+                let head = t
+                while head.ends_with("{") { head = slice(head, 0, len(head) - 1) }
+                head = head.trim()
+                part = part + "### " + bq + head + bq + "\n\n"
+                if len(notes) == 0 {
+                    part = part + "_no note yet - write a  # note  line above it_\n\n"
+                } else {
+                    part = part + notes.join("\n") + "\n\n"
+                }
+                count += 1
+            }
+            notes = []
+        }
+        if part != "" { page = page + "## " + f + "\n\n" + part }
+    }
+    if not html {
+        print!("# Help page\n\n" + page)
+        eprint(text(count) + " item(s) written. Save it with:  nivc doc > HELP.md   (or  nivc doc --html > help.html  for a web page)")
+        return
+    }
+    let body = ""
+    for block in page.split("\n\n") {
+        let b = block.trim()
+        if b == "" { continue }
+        if b.starts_with("### ") {
+            body = body + "<h3><code>" + tl_esc(tl_trim_chars(slice(b, 4, len(b)), bq)) + "</code></h3>\n"
+        } else if b.starts_with("## ") {
+            body = body + "<h2>" + tl_esc(slice(b, 3, len(b))) + "</h2>\n"
+        } else if b.starts_with("_") and b.ends_with("_") {
+            body = body + "<p class=" + dq() + "none" + dq() + ">" + tl_esc(tl_trim_chars(b, "_")) + "</p>\n"
+        } else {
+            body = body + "<p>" + tl_esc(b).replace("\n", "<br>") + "</p>\n"
+        }
+    }
+    let l = lbr()
+    let r = rbr()
+    let css = "body" + l + "font-family:-apple-system,Helvetica,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#222" + r + "h2" + l + "border-bottom:1px solid #ddd;padding-bottom:.2rem;margin-top:2.5rem" + r + "code" + l + "background:#f3f3f5;padding:.1rem .35rem;border-radius:4px" + r + ".none" + l + "color:#999;font-style:italic" + r
+    print!("<!doctype html>\n<html><head><meta charset=" + dq() + "utf-8" + dq() + "><title>Help page</title>\n<style>" + css + "</style></head>\n<body>\n<h1>Help page</h1>\n" + body + "</body></html>\n")
+    eprint(text(count) + " item(s) written. Save it with:  nivc doc --html > help.html")
+}
+
+# ---------------------------------------------------------------- the entry
+
+fn tl_main(all: List of String) {
+    let cmd = all[0]
+    if cmd == "new" { tl_new(all) }
+    if cmd == "init" { tl_init() }
+    if cmd == "clean" { tl_clean() }
+    if cmd == "add" { tl_add(all) }
+    if cmd == "remove" { tl_remove(all) }
+    if cmd == "libs" { tl_libs() }
+    if cmd == "update" or cmd == "install" { tl_update(all) }
+    if cmd == "doc" { tl_doc(all) }
+    if cmd == "migrate-let" { tl_migrate(all) }
+}
+
+
+# ---------------------------------------------------------------- migrate-let
+# nivc migrate-let [--dry] file-or-folder ...
+# Old Niv made a new variable by  x = 1 , var x = 1 , val x = 1  or  shadow x = 1 . Now a new variable is made only by  let x = 1 .
+# The checker (NIV_LEGACY_LET) tells where the old programs made new variables (nivc letlist); this command writes  let  there.
+# A package folder (with src/main.niv) is one program; any other folder: every .niv file in it is a program of its own.
+
+struct MlEdit {
+    text: String
+    pos: Int
+}
+
+fn ml_word_char(c: Char) -> Bool {
+    let k = char_code(c)
+    (k >= 48 and k <= 57) or (k >= 65 and k <= 90) or (k >= 97 and k <= 122) or k == 95 or k >= 128
+}
+
+fn ml_blank(c: Char) -> Bool { c == ' ' or char_code(c) == 9 }
+
+fn ml_skip_blank(cs: List of Char, i: Int) -> Int {
+    let j = i
+    while j < len(cs) and ml_blank(cs[j]) { j = j + 1 }
+    j
+}
+
+# is the place i inside a text "..." or after a # comment?
+fn ml_in_text(cs: List of Char, i: Int) -> Bool {
+    let q = 0
+    for k in 0..i {
+        if cs[k] == '"' { q = q + 1 }
+        if cs[k] == '#' and q % 2 == 0 { return true }
+    }
+    q % 2 == 1
+}
+
+# a name (words joined with _ ) written at the place i? The _ may also be spaces in the line. Gives the place after the name, or -1.
+fn ml_match_name(cs: List of Char, i: Int, name: String) -> Int {
+    let nc = name.chars()
+    let j = i
+    let k = 0
+    while k < len(nc) {
+        if nc[k] == '_' {
+            if j < len(cs) and cs[j] == '_' {
+                j = j + 1
+            } else if j < len(cs) and ml_blank(cs[j]) {
+                j = ml_skip_blank(cs, j)
+            } else {
+                return -1
+            }
+        } else {
+            if j >= len(cs) or cs[j] != nc[k] { return -1 }
+            j = j + 1
+        }
+        k = k + 1
+    }
+    if j < len(cs) and ml_word_char(cs[j]) { return -1 }
+    j
+}
+
+# the words of kw (like "shadow val") written at the place i? Gives the place after them, or -1.
+fn ml_match_words(cs: List of Char, i: Int, kw: String) -> Int {
+    let j = i
+    let first = true
+    for w in kw.split(" ") {
+        if not first {
+            if j >= len(cs) or not ml_blank(cs[j]) { return -1 }
+            j = ml_skip_blank(cs, j)
+        }
+        first = false
+        for c in w.chars() {
+            if j >= len(cs) or cs[j] != c { return -1 }
+            j = j + 1
+        }
+    }
+    if j < len(cs) and ml_word_char(cs[j]) { return -1 }
+    j
+}
+
+fn ml_boundary(cs: List of Char, i: Int) -> Bool {
+    if i == 0 { return true }
+    let c = cs[i - 1]
+    not ml_word_char(c) and c != '.'
+}
+
+# '=' (but not '==') at the place j?
+fn ml_is_assign(cs: List of Char, j: Int) -> Bool {
+    if j >= len(cs) or cs[j] != '=' { return false }
+    not (j + 1 < len(cs) and cs[j + 1] == '=')
+}
+
+fn ml_join_chars(cs: List of Char, a: Int, b: Int) -> String {
+    let out = ""
+    for k in a..b { out = out + text(cs[k]) }
+    out
+}
+
+# one place: gives the changed line text (and the place after the change), or text "" when the place was not found
+fn ml_edit(line: String, name: String, kind: String, from: Int) -> MlEdit {
+    let cs = line.chars()
+    let n = len(cs)
+    let bad = MlEdit("", -1)
+    let i = from
+    while i < n {
+        if not ml_boundary(cs, i) or ml_in_text(cs, i) {
+            i = i + 1
+            continue
+        }
+        if kind == "destr" {
+            if cs[i] == '(' {
+                let j = ml_skip_blank(cs, i + 1)
+                let names = name.split(", ")
+                let ok = true
+                for k in 0..len(names) {
+                    let e = ml_match_name(cs, j, names[k])
+                    if e < 0 {
+                        ok = false
+                        break
+                    }
+                    j = ml_skip_blank(cs, e)
+                    if k < len(names) - 1 {
+                        if j < n and cs[j] == ',' { j = ml_skip_blank(cs, j + 1) } else {
+                            ok = false
+                            break
+                        }
+                    }
+                }
+                if ok and j < n and cs[j] == ')' {
+                    j = ml_skip_blank(cs, j + 1)
+                    if ml_is_assign(cs, j) {
+                        return MlEdit(ml_join_chars(cs, 0, i) + "let " + ml_join_chars(cs, i, n), i + 4)
+                    }
+                }
+            }
+        } else if kind in ["val", "var", "shadow", "shadow val", "shadow var"] {
+            let e = ml_match_words(cs, i, kind)
+            if e >= 0 and e < n and ml_blank(cs[e]) {
+                let s = ml_skip_blank(cs, e)
+                let ne = ml_match_name(cs, s, name)
+                if ne >= 0 {
+                    return MlEdit(ml_join_chars(cs, 0, i) + "let " + ml_join_chars(cs, s, n), i + 4)
+                }
+            }
+        } else {
+            ne = ml_match_name(cs, i, name)
+            if ne >= 0 {
+                j = ml_skip_blank(cs, ne)
+                if ml_is_assign(cs, j) or (j < n and cs[j] == ':') {
+                    return MlEdit(ml_join_chars(cs, 0, i) + "let " + ml_join_chars(cs, i, n), i + 4)
+                }
+            }
+        }
+        i = i + 1
+    }
+    bad
+}
+
+# the changes of one file. entries: "line|name|kind". Gives how many places got a let; the places not found are told.
+fn ml_apply(path: String, entries: List of String, dry: Bool) -> Int {
+    let src = files.read(path).otherwise("")
+    let lines = src.split("\n")
+    let seen: List of String = []
+    let froms: Map of Int to Int = {}
+    let changed = 0
+    for en in entries {
+        if en in seen { continue }
+        seen.add(en)
+        let parts = en.split("|")
+        let ln = parts[0].parse_int().otherwise(0)
+        if ln < 1 or ln > len(lines) { continue }
+        let from = 0
+        if ln in froms { from = froms[ln] }
+        let r = ml_edit(lines[ln - 1], parts[1], parts[2], from)
+        if r.pos < 0 {
+            print("  " + path + ":" + text(ln) + ": could not place let for '" + parts[1] + "' - write let there by hand")
+            continue
+        }
+        lines[ln - 1] = r.text
+        froms[ln] = r.pos
+        changed = changed + 1
+    }
+    if changed > 0 and not dry {
+        let w = files.write(path, lines.join("\n"))
+        if w.is_fail() { tl_fail("cannot write " + path + " (" + w.message() + ")", "") }
+    }
+    changed
+}
+
+fn tl_migrate_unit(me: String, unit: String, dry: Bool) -> Int {
+    let r = process.run("env", ["NIV_LEGACY_LET=1", me, "letlist", unit])
+    if r.is_fail() {
+        let msg = r.message().trim().split("\n")[0]
+        print(unit + ": skipped - " + msg)
+        return 0
+    }
+    let paths: List of String = []
+    let per: List of List of String = []
+    let errs = 0
+    for ln in r.otherwise("").split("\n") {
+        if ln.starts_with("FILE|") {
+            let f = ln.split("|")
+            paths.add(f[2])
+            let one: List of String = []
+            per.add(one)
+        }
+        if ln.starts_with("ERR|") { errs = errs + 1 }
+        if ln.starts_with("LET|") {
+            f = slice(ln, 4, len(ln)).split("|")
+            let k = f[0].parse_int().otherwise(-1)
+            if k >= 0 and k < len(per) { per[k].add(f[1] + "|" + f[2] + "|" + f[3]) }
+        }
+    }
+    let total = 0
+    for k in 0..len(paths) {
+        if len(per[k]) == 0 { continue }
+        let got = ml_apply(paths[k], per[k], dry)
+        total = total + got
+        print(paths[k] + ": " + text(got) + " let")
+    }
+    if errs > 0 { print(unit + ": " + text(errs) + " other mistake(s) were found - they are not about let") }
+    total
+}
+
+# the programs inside a path: a package folder (src/main.niv) is ONE program, any other folder is looked through, a .niv file is a program
+fn tl_ml_units(p: String) -> List of String {
+    let out: List of String = []
+    if files.is_folder(p) {
+        if drv_entry_path(p) != "" {
+            out.add(p)
+            return out
+        }
+        let nm = path_name(p)
+        if nm == "target" or (nm.starts_with(".") and nm != "." and nm != "..") { return out }
+        for n in files.list(p).otherwise([]).sorted() { out.extend(tl_ml_units(p + "/" + n)) }
+    } else if p.ends_with(".niv") {
+        out.add(p)
+    }
+    out
+}
+
+fn tl_migrate(all: List of String) {
+    let dry = false
+    let targets: List of String = []
+    for k in 1..len(all) {
+        if all[k] == "--dry" { dry = true } else { targets.add(all[k]) }
+    }
+    if len(targets) == 0 { tl_fail("migrate-let needs a file or a folder", "nivc migrate-let calculator.niv    or    nivc migrate-let myproject") }
+    let me = env.get("NIV_SELF").otherwise(env.get("HOME").otherwise("") + "/.niv/nivc")
+    let total = 0
+    for t in targets {
+        let units: List of String = []
+        units = tl_ml_units(t)
+        for u in units { total = total + tl_migrate_unit(me, u, dry) }
+    }
+    if dry { print("dry run: " + text(total) + " place(s) would get let") } else { print("done: " + text(total) + " place(s) got let") }
+}

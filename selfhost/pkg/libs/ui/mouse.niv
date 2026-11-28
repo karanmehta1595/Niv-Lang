@@ -1,0 +1,75 @@
+# ui package (Niv): the mouse (B16).  The events of a widget are fields of what the widget gives back (button.niv btn_end):
+#   let r = Rect(size (80, 30), color default)
+#   if r.double_clicked { .. }        or, written on the widget:     Rect(size (80, 30)).clicked { .. }
+# .clicked .right_clicked .middle_clicked .double_clicked .pressed .released .dragged .hovered.  A Panel hears the same through panel_clicked() .. (inside its show { }).
+# LONGCUT (raw mouse): mouse_x() mouse_y() (window points, y down), mouse_drag_x() mouse_drag_y() (how far the pointer was dragged in this frame), mouse_scroll_x() mouse_scroll_y() (the wheel of this
+# frame), mouse_left_down() mouse_right_down() mouse_middle_down().
+
+fn mouse_x() -> Float {
+    __c_mouse_pos(0) / 100.0
+}
+
+fn mouse_y() -> Float {
+    __c_mouse_pos(1) / 100.0
+}
+
+fn mouse_drag_x() -> Float {
+    __c_mouse_delta(0) / 100.0
+}
+
+fn mouse_drag_y() -> Float {
+    __c_mouse_delta(1) / 100.0
+}
+
+fn mouse_scroll_x() -> Float {
+    __c_mouse_scroll(0) / 100.0
+}
+
+fn mouse_scroll_y() -> Float {
+    __c_mouse_scroll(1) / 100.0
+}
+
+fn mouse_left_down() -> Bool {
+    __c_mouse_down(0) == 1
+}
+
+fn mouse_right_down() -> Bool {
+    __c_mouse_down(1) == 1
+}
+
+fn mouse_middle_down() -> Bool {
+    __c_mouse_down(2) == 1
+}
+
+# the Panel whose show { } is running (it hears the pointer inside its rect, also when a widget on it is hit)
+fn panel_clicked() -> Bool {
+    __c_pnl_event(0) == 1
+}
+
+fn panel_right_clicked() -> Bool {
+    __c_pnl_event(1) == 1
+}
+
+fn panel_middle_clicked() -> Bool {
+    __c_pnl_event(2) == 1
+}
+
+fn panel_double_clicked() -> Bool {
+    __c_pnl_event(3) == 1
+}
+
+fn panel_pressed() -> Bool {
+    __c_pnl_event(4) == 1
+}
+
+fn panel_released() -> Bool {
+    __c_pnl_event(5) == 1
+}
+
+fn panel_dragged() -> Bool {
+    __c_pnl_event(6) == 1
+}
+
+fn panel_hovered() -> Bool {
+    __c_pnl_event(7) == 1
+}

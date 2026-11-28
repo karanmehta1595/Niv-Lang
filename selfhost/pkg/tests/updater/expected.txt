@@ -1,0 +1,31 @@
+== update --files (5 src files and main.niv there, the others missing, lsp saved long ago)
+   source files   (time: ~ = share of step 1 by size, not measured per file)
+     file      size    lines  saved     time    uses (names called from)
+     ast       1 KB    11     just now  -       -
+     lexer     1 KB    3      just now  -       ast(2)
+     layout    -       0      missing   -       -
+     parser    -       0      missing   -       -
+     printer   -       0      missing   -       -
+     types     1 KB    7      just now  -       ast(1) lexer(1)
+     codegen   1 KB    3      just now  -       lexer(1) types(1)
+     driver    -       0      missing   -       -
+     tools     -       0      missing   -       -
+     updater   -       0      missing   -       -
+     lsp       1 KB    4      Nd ago -       -
+     release   -       0      missing   -       -
+     main.niv  1 KB    3      just now  -       codegen(1)
+exit 0
+== update --files changes nothing
+TMP/home/.niv: nivc pkg_home  TMP/pkg: progress.sh runtime.ll src stdlib.niv upgrade.sh 
+== open chevron on a pty
+ok   chevron open shows needs of step 1
+ok   step 2 needs a.ll from step 1
+ok   step 3 needs nivc_a from step 2
+ok   step 4 needs b.ll from step 3
+ok   table header
+ok   ast row
+ok   types row uses lexer and ast
+ok   time share after step 1 is ~
+ok   missing file shown
+ok   finished
+ok   open-frame check

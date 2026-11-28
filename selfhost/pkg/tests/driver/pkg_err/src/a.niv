@@ -1,0 +1,6 @@
+# first file
+
+fn one() -> Int {
+    let n: Int = "x"
+    n
+}

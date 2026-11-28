@@ -1,0 +1,11 @@
+import { path }
+
+# the standard library is read by name: this program writes path.* and a few text words, so only those library items are read
+let p = path.join("a", "b", "c.txt")
+print(p)
+print(path.name(p))
+print(path.stem(p))
+let words = "one two three".split(" ")
+print(words.join("-"))
+print("  padded  ".trim())
+print("{len(words)}")

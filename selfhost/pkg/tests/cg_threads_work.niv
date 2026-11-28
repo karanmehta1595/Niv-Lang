@@ -1,0 +1,72 @@
+import { threads, time }
+struct Job { id: Int, name: String, nums: List of Int }
+struct Done { id: Int, total: Int, label: String }
+
+fn work(box: Chan of Job, out: Chan of Done, hits: Shared of Int) {
+    forever {
+        match box.receive() {
+            some j {
+                let s = 0
+                for n in j.nums { s = s + n }
+                hits.add(1)
+                out.send(Done(j.id, s, j.name + "#" + text(j.id)))
+            }
+            none { break }
+        }
+    }
+}
+
+fn find_big(xs: List of Int) -> Option of Int {
+    for x in xs {
+        if x > 100 { return some(x) }
+    }
+    none
+}
+
+fn crash_div(a: Int, b: Int) -> Int { a / b }
+fn crash_idx(xs: List of Int) -> Int { xs[10] }
+
+fn bump(counter: Shared of Int, times: Int) {
+    for i in 0..times { counter.add(1) }
+}
+
+let jobs: Chan of Job = threads.channel()
+let results: Chan of Done = threads.channel()
+let hits = threads.shared(0)
+let ws: List of Task of Nothing = []
+for k in 0..4 { ws.add(threads.spawn(work, jobs, results, hits)) }
+for i in 1..=20 {
+    jobs.send(Job(i, "job", [i, i * 2, i * 3]))
+}
+jobs.close()
+for w in ws { w.wait() }
+results.close()
+let sum = 0
+let count = 0
+forever {
+    match results.receive() {
+        some d { sum = sum + d.total
+                 count = count + 1 }
+        none { break }
+    }
+}
+print(count, sum, hits.get())
+
+let c = threads.shared(0)
+let ts = [threads.spawn(bump, c, 2000), threads.spawn(bump, c, 2000), threads.spawn(bump, c, 2000), threads.spawn(bump, c, 2000)]
+for t in ts { t.wait() }
+print(c.get())
+
+print(threads.spawn(find_big, [1, 500, 3]).wait())
+print(threads.spawn(find_big, [1, 2]).wait())
+print(threads.spawn(crash_idx, [1, 2]).wait())
+
+let lines: Chan of List of String = threads.channel()
+lines.send(["a", "b"])
+lines.send(["z"])
+print(lines.receive(), lines.receive())
+
+let pairs = threads.shared([1, 2, 3])
+fn grow(p: Shared of List of Int) { p.set([7, 8, 9, 10]) }
+threads.spawn(grow, pairs).wait()
+print(pairs.get())

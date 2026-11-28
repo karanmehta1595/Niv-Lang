@@ -1,0 +1,2144 @@
+== empty window: all defaults
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== every word
+before
+window 1
+  title: "Calc"
+  titlebar: shown
+  size: 800 x 600
+  min size: 400 x 300
+  max size: 1200 x 900
+  window buttons: shown, top 12, left 14
+  opacity: 90
+  blur: gauss 40
+  theme: #1C1C1E
+  radius: 12 12 12 12
+  border: width 1.50, color #FF0000
+  appicon: none
+  keep running: yes
+after
+exit 0
+== off words: !title !titlebar !border !window buttons (!titlebar needs drag)
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: hidden
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: none, color default
+  appicon: none
+  keep running: no
+  drag: top 28
+exit 0
+== one button hidden: !minimise_button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== one button hidden: !maximise_button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: maximise_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== one button hidden: !close_button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: close_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== one button disappears: !maximise_button_disappear
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: maximise_button_disappear
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== greyed and disappearing together
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button close_button_disappear
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== two buttons hidden (the one not written stays)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button close_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== all three hidden one by one
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button maximise_button close_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== hidden button together with window buttons top N left N
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top 12, left 14, hidden: maximise_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== !window buttons hides all (single hides add nothing)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: hidden
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== window buttons written after a hidden button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left 20, hidden: close_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== button mistake: !maxmise_button (did you mean)
+error: !maxmise_button is not a window word
+ --> one.niv:2
+  |
+1 | window {
+2 |     !maxmise_button
+  |     ^^^^^^^^^^^^^^^
+  |
+  = help: did you mean  !maximise_button ?  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+
+exit 1
+== American spelling: !minimize_button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== American spelling: !maximize_button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: maximise_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== American spelling: !minimize_button_disappear
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button_disappear
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== American spelling: !maximize_button_disappear
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: maximise_button_disappear
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== American and British spelling mixed (all three hidden)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system, hidden: minimise_button maximise_button close_button
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== American spelling with window buttons top N left N
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top 12, left 14, hidden: maximise_button_disappear
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== button mistake: !minimize_button and !minimise_button (same word twice)
+error: 'minimise_button' is written twice in this window
+ --> one.niv:3
+  |
+2 |     !minimize_button
+3 |     !minimise_button
+  |     ^^^^^^^^^^^^^^^^
+
+exit 1
+== button mistake: !minimize_button 5 (something after it)
+error: !minimise_button takes nothing after it
+ --> one.niv:2
+  |
+1 | window {
+2 |     !minimize_button 5
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = help: write just  !minimise_button
+
+exit 1
+== button mistake: minimize_button without ! (typed spelling is shown)
+error: 'minimize_button' is written with a !
+ --> one.niv:2
+  |
+1 | window {
+2 |     minimize_button
+  |     ^^^^^^^^^^^^^^^
+  |
+  = help: like  !minimize_button  (it greys that window button out; with _disappear it is hidden; the buttons you do not write stay)
+
+exit 1
+== button mistake: !minimzie_button (did you mean, American)
+error: !minimzie_button is not a window word
+ --> one.niv:2
+  |
+1 | window {
+2 |     !minimzie_button
+  |     ^^^^^^^^^^^^^^^^
+  |
+  = help: did you mean  !minimise_button ?  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+
+exit 1
+== button mistake: !maximze_buton (did you mean)
+error: !maximze_buton is not a window word
+ --> one.niv:2
+  |
+1 | window {
+2 |     !maximze_buton
+  |     ^^^^^^^^^^^^^^
+  |
+  = help: did you mean  !maximize_button ?  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+
+exit 1
+== button mistake: !closebutton
+error: !closebutton is not a window word
+ --> one.niv:2
+  |
+1 | window {
+2 |     !closebutton
+  |     ^^^^^^^^^^^^
+  |
+  = help: did you mean  !close_button ?  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+
+exit 1
+== button mistake: !close_buton
+error: !close_buton is not a window word
+ --> one.niv:2
+  |
+1 | window {
+2 |     !close_buton
+  |     ^^^^^^^^^^^^
+  |
+  = help: did you mean  !close_button ?  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+
+exit 1
+== button mistake: no ! in front
+error: 'close_button' is written with a !
+ --> one.niv:2
+  |
+1 | window {
+2 |     close_button
+  |     ^^^^^^^^^^^^
+  |
+  = help: like  !close_button  (it greys that window button out; with _disappear it is hidden; the buttons you do not write stay)
+
+exit 1
+== button mistake: misspelt and no !
+error: 'maxmise_button' is not a window word. Did you mean  !maximise_button ? The window words are: title, titlebar, size, min size, max size, window buttons, !minimise_button (or !minimize_button), !maximise_button (or !maximize_button), !close_button, !minimise_button_disappear, !maximise_button_disappear, !close_button_disappear, opacity, blur, theme, radius, border, border color, appicon(..), keep running, drag, remember size, remember position, float, quit when closed, quit when last window closes, only one window, on screen N, nivui
+ --> one.niv:2
+  |
+1 | window {
+2 |     maxmise_button
+  |     ^^^^^^^^^^^^^^
+
+exit 1
+== button mistake: something after it
+error: !close_button takes nothing after it
+ --> one.niv:2
+  |
+1 | window {
+2 |     !close_button 5
+  |     ^^^^^^^^^^^^^^^
+  |
+  = help: write just  !close_button
+
+exit 1
+== button mistake: written twice
+error: 'close_button' is written twice in this window
+ --> one.niv:3
+  |
+2 |     !close_button
+3 |     !close_button
+  |     ^^^^^^^^^^^^^
+
+exit 1
+== button mistake: !xyz (help line lists the three)
+error: !xyz is not a window word  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+ --> one.niv:2
+  |
+1 | window {
+2 |     !xyz
+  |     ^^^^
+
+exit 1
+== opacity without a number = 80, blur without a number = the material blur
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 80
+  blur: material
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur (material) alone: opacity 80 by default
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 80 (default: only blur was written)
+  blur: material
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur N (gaussian) alone: opacity 80 by default
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 80 (default: only blur was written)
+  blur: gauss 40
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur 0 is still the gaussian form (radius 0), opacity 80
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 80 (default: only blur was written)
+  blur: gauss 0
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== opacity 20 with each form of blur (the two are separate)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 20
+  blur: material
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== opacity 20 with blur 10
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 20
+  blur: gauss 10
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur from a u8 variable (100), opacity a float
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 5.50
+  blur: gauss 100
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur over 100 counts as 100
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 80 (default: only blur was written)
+  blur: gauss 100
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur written twice is an error (like the other words)
+error: 'blur' is written twice in this window
+ --> one.niv:3
+  |
+2 |     blur 40
+3 |     blur
+  |     ^^^^
+
+exit 1
+== blur with text
+error: blur wants a number from 0 to 100, but this is text
+ --> one.niv:2
+  |
+1 | window {
+2 |     blur "a lot"
+  |     ^^^^^^^^^^^^
+
+exit 1
+== over 100 counts as 100, under 0 as 0, floats ok
+window 1
+  title: none
+  titlebar: shown
+  size: 100.50 x 50
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 100
+  blur: gauss 60.50
+  theme: system
+  radius: 0 0 0 0
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== blur and opacity from variables of other number types
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 12.50
+  blur: gauss 40
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== a vec2 variable for size
+window 1
+  title: none
+  titlebar: shown
+  size: 120 x 400
+  min size: 40 x 20
+  max size: not set
+  window buttons: shown, top 30, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== radius with 4 numbers
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: 1 2 3 4
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== appicon: one picture for both themes
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: light a.png, dark a.png
+  keep running: no
+exit 0
+== appicon: light and dark in a let, then used (Karan's example)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: light a.png, dark b.png
+  keep running: no
+exit 0
+== appicon: dark first, inline
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: light l.png, dark d.png
+  keep running: no
+exit 0
+== appicon: only light / only dark = the same icon in both themes
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: light a.png, dark a.png
+  keep running: no
+exit 0
+== appicon: only dark
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: light d.png, dark d.png
+  keep running: no
+exit 0
+== appicon: a let with one picture
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: light x.png, dark x.png
+  keep running: no
+exit 0
+== title with a variable
+window 1
+  title: "App Bills"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== nivui is recognised (its inside comes with B2/B3)
+window 1
+  title: "ok"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme: every way to write a colour
+== theme hex: # and 6 digits, no #, 3 digits
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #1C1C1E
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme hex without #
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #336699
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme hex with 3 digits
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #FFAA00
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgb as text
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #0A141E
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgba as text (alpha is 0..100)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #0A141E alpha 40
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgb as a function
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #FF8700
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgba as a function
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #1C1C1E alpha 55
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgba alpha 0 and 100
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #010203 alpha 0
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgba alpha 100 prints no alpha
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #010203
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme from a text variable
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #336699
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme rgb from number variables
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: #0A191E
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme default
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: default (light #FFFFFF, dark #1C1C1E)
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme invert
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: invert (light #1C1C1E, dark #FFFFFF)
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme default with opacity and blur (transparency is only the word opacity)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 40
+  blur: gauss 60
+  theme: default (light #FFFFFF, dark #1C1C1E)
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme light and dark with hex
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: light #FFFFFF, dark #1C1C1E
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme dark first, mixed forms
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: light #FAFAFA, dark #000000 alpha 40
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme light and dark with a comma, variables
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: light #ABCDEF, dark #010203
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== theme light and dark with alpha both sides
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: light #FFFFFF alpha 30, dark #000000 alpha 70
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== the other words stay: theme with border color and everything
+window 1
+  title: "T"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: 50
+  blur: none
+  theme: invert (light #1C1C1E, dark #FFFFFF)
+  radius: system
+  border: system, color #FF0000
+  appicon: none
+  keep running: no
+exit 0
+== theme: mistakes
+== theme alone
+error: theme needs a colour, like  theme "#1C1C1E"   theme rgba(28, 28, 30, 100)   theme default   theme invert   theme light("FFFFFF") dark("1C1C1E")
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme
+  |     ^^^^^
+
+exit 1
+== theme: not a hex colour
+error: theme "#12345" is not a colour: write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "#12345"
+  |     ^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgb with 2 numbers
+error: theme "rgb(1, 2)" is not a colour: rgb needs 3 numbers (red, green, blue), not 2
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "rgb(1, 2)"
+  |     ^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgb text over 255
+error: theme "rgb(1, 2, 300)" is not a colour: blue 300 is not between 0 and 255
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "rgb(1, 2, 300)"
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgba text with alpha 255 (it is 0..100)
+error: theme "rgba(1, 2, 3, 255)" is not a colour: alpha 255 is not between 0 and 100 (alpha is 0 to 100, not 255)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "rgba(1, 2, 3, 255)"
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgba function with alpha 255
+error: alpha 255 is not between 0 and 100 (alpha is 0 to 100, not 255)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgba(1, 2, 3, 255)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgb function over 255
+error: red 256 is not between 0 and 255
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgb(256, 0, 0)
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgb function with 4 numbers
+error: rgb needs 3 numbers (red, green, blue), not 4
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgb(1, 2, 3, 4)
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgba function with 3 numbers
+error: rgba needs 4 numbers (red, green, blue, alpha), not 3
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgba(1, 2, 3)
+  |     ^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgb with a decimal
+error: '1.5' is not a whole number
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgb(1.5, 2, 3)
+  |     ^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: rgb takes whole numbers
+
+exit 1
+== theme: rgb negative
+error: -1 is below 0
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgb(-1, 2, 3)
+  |     ^^^^^^^^^^^^^^^^^^^
+  |
+  = help: colours are 0 and up
+
+exit 1
+== theme: rgb text not a number
+error: theme "rgb(a, b, c)" is not a colour: 'a' is not a whole number
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "rgb(a, b, c)"
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: rgb text not closed
+error: theme "rgb(1, 2, 3" is not a colour: rgb( is not closed
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "rgb(1, 2, 3"
+  |     ^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write ) at its end
+
+exit 1
+== theme: rgb function with text inside
+error: rgb takes numbers, but this is text
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme rgb("1", 2, 3)
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: something after default
+error: theme is a colour in quotes, or rgb(..) / rgba(..), or default, invert, light(..) dark(..)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme default 30
+  |     ^^^^^^^^^^^^^^^^
+  |
+  = help: like  theme "#1C1C1E"   theme rgba(28, 28, 30, 100)   theme default   theme invert   theme light("FFFFFF") dark("1C1C1E")
+
+exit 1
+== theme: reverse is not a word (invert is)
+error: the word is  invert  (theme invert), not reverse
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme reverse
+  |     ^^^^^^^^^^^^^
+
+exit 1
+== theme: only light(..)
+error: theme needs both  light(..)  and  dark(..)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme light("FFFFFF")
+  |     ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: for one colour in both modes write  theme "1C1C1E"
+
+exit 1
+== theme: only dark(..)
+error: theme needs both  light(..)  and  dark(..)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme dark("FFFFFF")
+  |     ^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: for one colour in both modes write  theme "1C1C1E"
+
+exit 1
+== theme: light twice
+error: light(..) is written twice
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme light("FFFFFF") light("000000")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: one light(..) and one dark(..)
+
+exit 1
+== theme: a bad colour inside dark(..)
+error: dark: "nope" is not a colour: write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme light("FFFFFF") dark("nope")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: alpha too big inside light(..)
+error: light: alpha 200 is not between 0 and 100 (alpha is 0 to 100, not 255)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme light(rgba(1, 2, 3, 200)) dark("000000")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== theme: a number
+error: theme is a colour in quotes, or rgb(..) / rgba(..), or default, invert, light(..) dark(..)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme 5
+  |     ^^^^^^^
+  |
+  = help: like  theme "#1C1C1E"   theme rgba(28, 28, 30, 100)   theme default   theme invert   theme light("FFFFFF") dark("1C1C1E")
+
+exit 1
+== theme twice
+error: 'theme' is written twice in this window
+ --> one.niv:3
+  |
+2 |     theme default
+3 |     theme invert
+  |     ^^^^^^^^^^^^
+
+exit 1
+== transparent is not a window word
+error: there is no 'transparent' window word
+ --> one.niv:2
+  |
+1 | window {
+2 |     transparent
+  |     ^^^^^^^^^^^
+  |
+  = help: the see-through look is  opacity  (0 to 100), with  blur  for the blur
+
+exit 1
+== theme: mistakes only known when the program runs (one line, the system colour is used)
+== a text variable that is not a colour
+window: theme colour 'zz' is not a colour (write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a): r g b are 0 to 255, a is 0 to 100)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== rgb numbers out of range at run time
+window: rgb(300, 0, 0) alpha 100 is not a colour (r g b are 0 to 255, alpha is 0 to 100, not 255)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== alpha 255 at run time
+window: rgb(1, 2, 3) alpha 255 is not a colour (r g b are 0 to 255, alpha is 0 to 100, not 255)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== a bad colour in light(..) at run time
+window: theme colour 'xyz' is not a colour (write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a): r g b are 0 to 255, a is 0 to 100)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== mistakes
+== unknown word
+error: 'colour' is not a window word. The window words are: title, titlebar, size, min size, max size, window buttons, !minimise_button (or !minimize_button), !maximise_button (or !maximize_button), !close_button, !minimise_button_disappear, !maximise_button_disappear, !close_button_disappear, opacity, blur, theme, radius, border, border color, appicon(..), keep running, drag, remember size, remember position, float, quit when closed, quit when last window closes, only one window, on screen N, nivui
+ --> one.niv:2
+  |
+1 | window {
+2 |     colour "red"
+  |     ^^^^^^^^^^^^
+
+exit 1
+== size with text
+error: size wants numbers, but this is text
+ --> one.niv:2
+  |
+1 | window {
+2 |     size "a" 600
+  |     ^^^^^^^^^^^^
+
+exit 1
+== size with one number
+error: size needs the width AND the height, like  size 800 600
+ --> one.niv:1
+  |
+1 | window { size 800 }
+  | ^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== size with a text variable
+The program stopped: q is not a number (line 3)
+exit 101
+== window twice
+error: window { ... } is written twice
+ --> one.niv:3
+  |
+2 | }
+3 | window {
+  | ^^^^^^^^
+  |
+  = help: one program has one window block (more windows: New Window in the Dock menu)
+
+exit 1
+== radius with 3 numbers
+error: radius takes 1 number (all four corners) or 4 numbers (tl tr bl br), not 3 (a calculation goes in ( )); or corner words like  radius tl 12 br 4
+ --> one.niv:2
+  |
+1 | window {
+2 |     radius 3 4 5
+  |     ^^^^^^^^^^^^
+
+exit 1
+== a word twice
+error: 'size' is written twice in this window
+ --> one.niv:3
+  |
+2 |     size 1 2
+3 |     size 3 4
+  |     ^^^^^^^^
+
+exit 1
+== not a colour
+error: theme "zz" is not a colour: write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a)
+ --> one.niv:2
+  |
+1 | window {
+2 |     theme "zz"
+  |     ^^^^^^^^^^
+
+exit 1
+== title is text
+error: title is text
+ --> one.niv:2
+  |
+1 | window {
+2 |     title 5.5
+  |     ^^^^^^^^^
+  |
+  = help: write it in quotes, like  title "Calc"
+
+exit 1
+== ! on a word that has none
+error: !size is not a window word  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+ --> one.niv:2
+  |
+1 | window {
+2 |     !size
+  |     ^^^^^
+
+exit 1
+== appicon with nothing
+error: appicon needs the picture, like  appicon("a.png")   or   appicon(light("a.png"), dark("b.png"))
+ --> one.niv:2
+  |
+1 | window {
+2 |     appicon()
+  |     ^^^^^^^^^
+
+exit 1
+== appicon with a number
+error: appicon is the name of a picture file in quotes, not a number
+ --> one.niv:2
+  |
+1 | window {
+2 |     appicon(5)
+  |     ^^^^^^^^^^
+
+exit 1
+== appicon with three things
+error: appicon takes one picture for both themes, or light(..) and dark(..), like  appicon("a.png")   or   appicon(light("a.png"), dark("b.png"))
+ --> one.niv:2
+  |
+1 | window {
+2 |     appicon(light("a.png"), dark("b.png"), "c.png")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== appicon with two plain pictures
+error: with two pictures write each as light(..) or dark(..), like  appicon(light("a.png"), dark("b.png"))
+ --> one.niv:2
+  |
+1 | window {
+2 |     appicon("a.png", "b.png")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== appicon written without brackets
+error: write the icon as a call:  appicon("a.png")   or   let appicon = appicon(light("a.png"), dark("b.png"))  and then  appicon(appicon)
+ --> one.niv:2
+  |
+1 | window {
+2 |     appicon "a.png"
+  |     ^^^^^^^^^^^^^^^
+
+exit 1
+== appicon twice
+error: 'appicon' is written twice in this window
+ --> one.niv:3
+  |
+2 |     appicon("a.png")
+3 |     appicon("b.png")
+  |     ^^^^^^^^^^^^^^^^
+
+exit 1
+== B1c drag: bare = the top bar 28
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  drag: top 28
+exit 0
+== B1c drag top N
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  drag: top 40
+exit 0
+== B1c drag: all four edges
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  drag: top 28 left 10 right 10 bottom 6.50
+exit 0
+== B1c drag: left only, a calculation, a variable
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  drag: top 30 left 32
+exit 0
+== B1c drag all
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  drag: all
+exit 0
+== B1c drag with the system title bar (allowed)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  drag: top 40
+exit 0
+== B1c a title bar window without drag word
+window 1
+  title: "x"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c !titlebar without drag is an error
+error: !titlebar takes the title bar away, so nothing can move the window
+ --> one.niv:3
+  |
+2 |     title "x"
+3 |     !titlebar
+  |     ^^^^^^^^^
+  |
+  = help: also write  drag  (the top 28, like a title bar), or  drag top 40,  drag all  ...
+
+exit 1
+== B1c drag: all with a side
+error: drag all stands alone (the whole window); it cannot go with top / left / right / bottom
+ --> one.niv:3
+  |
+2 |     !titlebar
+3 |     drag all top 5
+  |     ^^^^^^^^^^^^^^
+
+exit 1
+== B1c drag: a side without a number
+error: drag top needs a number (the width of the zone), like  drag top 28
+ --> one.niv:3
+  |
+2 |     !titlebar
+3 |     drag top
+  |     ^^^^^^^^
+
+exit 1
+== B1c drag: a text for a number
+error: drag top wants a number, but this is text
+ --> one.niv:3
+  |
+2 |     !titlebar
+3 |     drag top "x"
+  |     ^^^^^^^^^^^^
+
+exit 1
+== B1c drag: a wrong side
+error: drag knows  all  and  top  left  right  bottom  with a number each (like  drag top 40 left 10), not 'middle'
+ --> one.niv:3
+  |
+2 |     !titlebar
+3 |     drag middle 5
+  |     ^^^^^^^^^^^^^
+
+exit 1
+== B1c drag: a side twice
+error: drag top is written twice
+ --> one.niv:3
+  |
+2 |     !titlebar
+3 |     drag top 5 top 6
+  |     ^^^^^^^^^^^^^^^^
+
+exit 1
+== B1c drag written twice
+error: 'drag' is written twice in this window
+ --> one.niv:4
+  |
+3 |     drag
+4 |     drag all
+  |     ^^^^^^^^
+
+exit 1
+== B1c !drag has no meaning
+error: !drag is not a window word  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)
+ --> one.niv:2
+  |
+1 | window {
+2 |     !drag
+  |     ^^^^^
+
+exit 1
+== B1c remember size
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  remember: size
+exit 0
+== B1c remember position
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  remember: position
+exit 0
+== B1c remember both
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  remember: size + position
+exit 0
+== B1c remember alone
+error: write  remember size  and/or  remember position  (two separate words)
+ --> one.niv:2
+  |
+1 | window {
+2 |     remember
+  |     ^^^^^^^^
+
+exit 1
+== B1c remember colour (not a word)
+error: write  remember size  and/or  remember position  (two separate words)
+ --> one.niv:2
+  |
+1 | window {
+2 |     remember colour
+  |     ^^^^^^^^^^^^^^^
+
+exit 1
+== B1c remember size with a number
+error: remember size takes nothing after it (size and position are two separate words: remember size   remember position)
+ --> one.niv:2
+  |
+1 | window {
+2 |     remember size 5
+  |     ^^^^^^^^^^^^^^^
+
+exit 1
+== B1c remember size twice
+error: 'remember size' is written twice in this window
+ --> one.niv:3
+  |
+2 |     remember size
+3 |     remember size
+  |     ^^^^^^^^^^^^^
+
+exit 1
+== B1c radius: corners by name (tl tr bl br)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: 12 0 0 4
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c radius: long corner names, all four
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: 1 2 3 4
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c radius: one corner
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: 0 0 0 6.50
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c radius: four numbers are tl tr bl br
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: 10 20 30 40
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c radius: a corner word without a number
+error: radius tl needs a number, like  radius tl 12
+ --> one.niv:2
+  |
+1 | window {
+2 |     radius tl
+  |     ^^^^^^^^^
+
+exit 1
+== B1c radius: a wrong corner
+error: radius corner words are  tl tr bl br  (or topleft topright bottomleft bottomright), not 'middle'
+ --> one.niv:2
+  |
+1 | window {
+2 |     radius tl 1 middle 2
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== B1c radius: a corner twice (short and long name)
+error: the corner tl is written twice in radius
+ --> one.niv:2
+  |
+1 | window {
+2 |     radius tl 1 topleft 2
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== B1c radius: a text for a corner
+error: radius tl wants a number, but this is text
+ --> one.niv:2
+  |
+1 | window {
+2 |     radius tl "a"
+  |     ^^^^^^^^^^^^^
+
+exit 1
+== B1c border: width, colour, off
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: width 2.50, color #00FF00
+  appicon: none
+  keep running: no
+exit 0
+== B1c border: no border
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: none, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c border: width 0 and a whole number
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: width 0, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c border: a calculation
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: width 3, color default
+  appicon: none
+  keep running: no
+exit 0
+== B1c keep running with the other B1c words
+window 1
+  title: none
+  titlebar: hidden
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: 14 14 14 14
+  border: width 1, color #FF0000
+  appicon: none
+  keep running: yes
+  drag: top 28
+  remember: size + position
+exit 0
+== the old form
+error: write the window as  window { ... }  and the title inside it:  title "name"  (no title:  !title)
+ --> one.niv:1
+  |
+1 | window "x" {
+  | ^^^^^^^^^^^^
+
+exit 1
+== the old Ui block
+error: the block 'Ui { }' is now called 'nivui { }' (Karan, 26 Nov)
+ --> one.niv:1
+  |
+1 | Ui {
+  | ^^^^
+
+exit 1
+== window in another file of a package
+error: window { ... } is written in src/main.niv (the file where the program starts), not in this file
+ --> ./src/other.niv:4
+  |
+3 | }
+4 | window {
+  | ^^^^^^^^
+
+exit 1
+main 1
+window 1
+  title: "pack"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== mkicns.sh (the .icns of an appicon png) with stand-in sips / iconutil
+exit 0
+a.icns
+a.png
+icns
+again (nothing to do) exit 0
+no such picture: TMP/missing.png
+exit 1
+0
+== gui/glass_check_*.niv (the five blur variants of Karan, Nov 26): what each one would open
+-- glass_check_1_opacity_only.niv
+  title: "1/5  opacity 20"
+  opacity: 20
+  blur: none
+exit 0
+-- glass_check_2_blur_material.niv
+  title: "2/5  opacity 20 + blur (material)"
+  opacity: 20
+  blur: material
+exit 0
+-- glass_check_3_blur_10.niv
+  title: "3/5  opacity 20 + blur 10"
+  opacity: 20
+  blur: gauss 10
+exit 0
+-- glass_check_4_blur_40.niv
+  title: "4/5  opacity 20 + blur 40"
+  opacity: 20
+  blur: gauss 40
+exit 0
+-- glass_check_5_blur_100.niv
+  title: "5/5  opacity 20 + blur 100"
+  opacity: 20
+  blur: gauss 100
+exit 0
+== check only (no OS layer needed)
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+exit 0
+== build, then run the program
+built TMP/prog
+main 1
+window 1
+  title: "pack"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== a program without a window does not need the OS layer; one with a window says what is missing
+no window here
+exit 0
+error: this program has a window, but the OS layer for windows (nvos.a) was not found
+  = help: make it:  bash selfhost/pkg/tools/build_os.sh   (upgrade.sh does it too); it is kept in the pkg folder or in ~/.niv
+
+exit 0
+== C unit: nvw_drag_hit and nvw_clamp_pos (the window position of  remember position )
+one screen: inside                           (100,100 800x600) -> stays (100,100)
+one screen: half outside to the right        (1040,100 800x600) -> stays (1040,100)
+one screen: only 40 px of the bar visible    (1400,100 800x600) -> pulled back (640,100)
+one screen: exactly 60 px visible            (1380,100 800x600) -> stays (1380,100)
+one screen: 59 px visible                    (1381,100 800x600) -> pulled back (640,100)
+one screen: half outside to the left         (-400,100 800x600) -> stays (-400,100)
+one screen: bar left of the screen           (-760,100 800x600) -> pulled back (0,100)
+one screen: above (bar under the menu bar)   (100,-100 800x600) -> pulled back (100,25)
+one screen: bar half above the area (14 high) (100,11 800x600) -> pulled back (100,25)
+one screen: body below, bar still visible    (100,800 800x600) -> stays (100,800)
+one screen: bar below the screen             (100,900 800x600) -> pulled back (100,275)
+one screen: far away                         (5000,5000 800x600) -> pulled back (640,275)
+one screen: bigger than the screen           (100,100 2000x1200) -> stays (100,100)
+one screen: bar 40 (drag top 40), 15 visible (100,0 800x600) -> pulled back (100,25)
+one screen: a small window, 50 wide, all inside (100,100 50x50) -> stays (100,100)
+one screen: a small window, 50 wide, half out (1415,100 50x50) -> pulled back (1390,100)
+one screen: a small window, 50 wide, 20 px in (1420,100 50x50) -> pulled back (1390,100)
+two screens: across both, bar on both        (1100,100 800x600) -> stays (1100,100)
+two screens: only on the second              (2000,100 800x600) -> stays (2000,100)
+two screens: second screen top is higher     (2000,5 800x600) -> stays (2000,5)
+two screens: bar in the gap above the first  (100,-100 800x600) -> pulled back (100,25)
+two screens: off the right of the second     (3400,100 800x600) -> pulled back (640,100)
+two screens: mostly on the second, bar lost  (3330,100 800x600) -> pulled back (2560,100)
+stacked: on the lower screen                 (200,1000 800x600) -> stays (200,1000)
+stacked: lower screen, bar below its bottom  (200,1990 800x600) -> pulled back (200,275)
+no screens: nothing to compare               (9000,9000 800x600) -> stays (9000,9000)
+drag: not written
+  (10,10) no
+drag top 28 (bare drag)
+  (10,10) grab
+  (400,27.9) grab
+  (400,28) no
+  (400,300) no
+bar of the bare drag: 28
+drag top 40 left 10 right 6.5 bottom 0
+  (5,300) grab
+  (10,300) no
+  (795,300) grab
+  (793.5,300) grab
+  (400,599) no
+  (400,39) grab
+bar: 40
+drag all
+  (400,300) grab
+  (-1,300) no
+  (800,300) no
+exit 0

@@ -1,0 +1,16 @@
+# B3 multi_image_check (BOARD cw): by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run multi_image_check.niv
+# Button 1: a ring on the left (10 px), a ring on the right (10 px), the text "Open project" in the middle.
+# Button 2: the same with hover(pop 3 px): move the pointer over it - the button, both rings and the text grow together.
+# Button 3: two texts: "Open" on the left, "Cmd O" on the right (smaller).
+window {
+    title "multi_image_check"
+    size 320 240
+}
+nivui {
+    Panel(left, fixed size 300, padding 10).show {
+        Button(size (220, 30), stroke 1, image(Image("dot.svg", size 16), left 10), image(Image("dot.svg", size 16, color invert), right 10), text(Text("Open project"), center))
+        Button(size (220, 30), stroke 1, hover(pop 3 px), image(Image("dot.svg", size 16), left 10), image(Image("dot.svg", size 16), right 10), text(Text("Pop"), center))
+        Button(size (220, 30), stroke 1, text(Text("Open"), left 10), text(Text("Cmd O"), right 10, size 10))
+    }
+    Panel(center)
+}

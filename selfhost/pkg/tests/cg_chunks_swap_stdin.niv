@@ -1,0 +1,17 @@
+import { stdin }
+let nums = [5, 3, 9, 3, 1]
+print(nums.chunks(2), chunks(nums, 3), nums.chunks(0).len(), nums.chunks(10))
+let words = ["a", "b", "c"]
+print(words.chunks(2))
+nums.swap(0, 4)
+print(nums)
+words.swap(1, 2)
+print(words)
+let e: List of Int = []
+print(e.chunks(3))
+let first = stdin.read_line()
+print("first:", first.otherwise("(nothing)"))
+let rest = stdin.lines()
+print(rest, rest.len())
+print(stdin.read_line(), stdin.read_all().len())
+nums.swap(0, 9)

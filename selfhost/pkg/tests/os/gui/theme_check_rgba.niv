@@ -1,0 +1,8 @@
+# theme rgba(r, g, b, a) with a = 0..100 (not 255): an orange at 60 percent, over the blur, so the desktop behind shows through.
+# Try a = 100 (solid orange) and a = 0 (nothing but the blur). The word opacity would lower it further (colour alpha x opacity).
+window {
+    title "theme rgba"
+    size 360 220
+    blur 60
+    theme rgba(255, 135, 0, 60)
+}

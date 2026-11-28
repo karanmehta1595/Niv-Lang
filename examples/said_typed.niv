@@ -1,0 +1,32 @@
+Struct Cal {
+    n1: f64
+    n2: f64
+    result: f64
+    operator: Char
+}
+
+fn calculate(&c: Cal) {
+    match c.operator {
+    '+' { result = n1 + n2 }
+    '-' { result = n1 - n2 }
+    '*' || 'x' { result = n1 * n2 }
+    err { print("invalid input!") }
+    }
+}
+
+let c = Cal(0.0, 0.0, 0.0, '+')
+let s = said float
+forever{
+    c.n1 = ask float("First number: ") || s
+    if s == 99.0 {
+        break}
+    c.operator = ask char ("Operator: ") || s
+    if s == 99.0 {
+        break}
+    c.n2 = ask float("Second number: ") || s
+    if s == 99.0 {
+        break}
+calculate(&c)
+print("Result = {c.result:.2}")
+}
+print("Bye!")

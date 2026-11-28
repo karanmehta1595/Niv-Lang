@@ -1,0 +1,38 @@
+let a = 1
+if a == 1 { print("1") } else { print("2") }
+a = 5
+if a == 1 { print("1") } else { print("2") }
+for i in 0..3 {
+    if i == 1 { print("one") } else { print("not one") }
+}
+fn sign(c: Char) -> String {
+    let r = ""
+    match c {
+        '+' { r = "plus" }
+        '-' { r = "minus" }
+        err { r = "invalid" }
+    }
+    return r
+}
+print(sign('+'), sign('-'), sign('x'))
+enum Light {
+    red
+    green
+}
+match Light.red {
+    red {
+        print("stop")
+    }
+    err {
+        print("go")
+    }
+}
+let x = 7
+match x {
+    1 {
+        print("one")
+    }
+    err {
+        print("other")
+    }
+}

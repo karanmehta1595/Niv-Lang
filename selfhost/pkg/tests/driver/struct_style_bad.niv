@@ -1,0 +1,7 @@
+struct A => one {
+    x: Int is 1
+}
+struct B => one {
+    y: Int is 2
+}
+print(one.x)

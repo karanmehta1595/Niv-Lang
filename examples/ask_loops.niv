@@ -1,0 +1,15 @@
+let name = ask("Your name? ")
+let age = ask_int("Your age? ")
+print("Hello {name}, next year you will be {age + 1}")
+repeat 2 {
+    print("hi")
+}
+let total = 0
+forever {
+    let n = ask_int("number (0 = stop): ")
+    if n == 0 {
+        break
+    }
+    total += n
+}
+print("total {total}")

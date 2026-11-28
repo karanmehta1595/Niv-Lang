@@ -1,0 +1,23 @@
+let b: Box of Int = new_box(5)
+b.set(9)
+print(b.get(), b)
+struct Node {
+    value: Int
+    next: Option of Box of Node
+}
+let last = Node(2, none)
+let first = Node(1, some(new_box(last)))
+print(first.value, first)
+let a = new_many("hi")
+let _c = a.share()
+print(a.owners(), a)
+unsafe { print("x") }
+let n2 = Node(5, some(new_box(first)))
+if n2.next is some(bx) {
+    let inner = bx.get()
+    print(inner.value)
+}
+let big: Box of List of Int = new_box([1, 2])
+let copy = big
+copy.set([9])
+print(big.get(), copy.get())

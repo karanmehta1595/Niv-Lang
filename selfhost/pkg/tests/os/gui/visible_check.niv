@@ -1,0 +1,25 @@
+# B2a visible_check (BOARD cn): by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run visible_check.niv
+# What to see: a window with a coloured LEFT panel (the sidebar, 180 wide, you can drag its right edge between 120 and 300) and a centre panel with one round
+# glass button (SButton) and one normal button.
+#   click the SButton        the left panel is GONE: it takes no room, the centre panel grows to the whole window (the sidebar's colour disappears)
+#   click it again           the left panel is back, with the width you had dragged it to before it went
+#   click the normal button  the same, with Button
+# While the panel is gone the mouse at its old edge must show no resize cursor (nothing there).  The Terminal prints "open sidebar: true / false".
+window {
+    title "visible_check"
+    size 560 360
+}
+nivui {
+    let open sidebar = true
+    Panel(left, range (120, 300), color light("D8E6FF") dark("1F2A44"), visible open sidebar).show {
+        let _hello = Button(size (100, 30), text(Text("sidebar"), bold high))
+    }
+    Panel(center).show {
+        let glass = SButton(size (60, 60), radius 30)
+        let plain = Button(size (150, 40), radius 8, text(Text("toggle"), bold high))
+        if glass.clicked or plain.clicked {
+            open sidebar = not open sidebar
+            print("open sidebar: {open sidebar}")
+        }
+    }
+}

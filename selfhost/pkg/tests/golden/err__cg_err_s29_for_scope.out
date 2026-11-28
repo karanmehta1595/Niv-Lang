@@ -1,0 +1,1 @@
+error 2: 'inner' is not defined (a variable lives only inside the block where it was created)

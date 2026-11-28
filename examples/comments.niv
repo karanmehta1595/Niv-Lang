@@ -1,0 +1,14 @@
+// full line comment
+let a = 5 // after code
+/* block
+   over lines */
+let b = 6 /* inline */ + 1
+let url = "http://x.com // not a comment /* nor this */"
+print(a, b, url)
+let slash = '/'
+print(slash)
+# old style still works
+print("x") # also
+/* one */ print("y")
+let t = a / 5
+print(t)

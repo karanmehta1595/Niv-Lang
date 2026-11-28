@@ -1,0 +1,30 @@
+# Lesson 16 - tuples and small functions in a variable
+
+# A tuple keeps two or more values together. Write them in brackets.
+let pair = (1, "apple")
+print(pair)          # (1, "apple")
+print(pair.0)        # .0 is the first value
+print(pair.1)        # .1 is the second value
+
+# Take a tuple apart into names:
+let (number, fruit) = pair
+print("I have {number} {fruit}")
+
+# A function can give two values back:
+fn smallest_and_biggest(numbers) {
+    let low = numbers[0]
+    let high = numbers[0]
+    for n in numbers {
+        if n < low { low = n }
+        if n > high { high = n }
+    }
+    return (low, high)
+}
+let (low, high) = smallest_and_biggest([4, 9, 2, 7])
+print("smallest {low}, biggest {high}")
+
+# A small function can live in a variable. The arrow => means "gives":
+let double = x => x * 2
+print(double(21))              # 42
+let numbers = [1, 2, 3]
+print(numbers.map(double))     # [2, 4, 6]

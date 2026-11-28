@@ -1,0 +1,4 @@
+import { math, path }
+print(path.folder("b.txt"), path.extension("a.tar.gz"), path.stem(".hidden"), path.join("a/", "b"), path.join("", "b"))
+print(path.name("dir/"), path.stem("noext"), path.extension("noext"), path.folder("/x"))
+print(math.factorial(0), math.gcd(0, 5), math.gcd(-12, 18), math.lcm(0, 3), math.is_prime(1), math.is_prime(2), math.is_prime(97), math.pow(2.5, 2))

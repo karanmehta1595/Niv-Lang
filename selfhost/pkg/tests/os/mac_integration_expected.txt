@@ -1,0 +1,1798 @@
+######## right cases: menu bar
+== one menu item with a shortcut
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+exit 0
+== items of two menus, in the order written
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    New  (Cmd+N)
+    Close  (Cmd+W)
+  Edit
+    Find  (Cmd+F)
+exit 0
+== separator, and the same separator is not made again every frame
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open  (Cmd+O)
+    ---
+    Save  (Cmd+S)
+    ---
+    Quit it
+exit 0
+== a submenu, two levels
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Print  (Cmd+P)
+    Export  >
+      As PDF
+      As Text
+    Close  (Cmd+W)
+exit 0
+== a submenu, three levels
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Export  >
+      Image  >
+        PNG
+exit 0
+== no shortcut = empty text
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  Tools
+    Clean up
+exit 0
+== SMenuTick ticked and not ticked
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  View
+    Show Sidebar  (Alt+Cmd+S)  [x]
+    Show Ruler  [ ]
+exit 0
+== SMenuItemIf grey item
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)  (off)
+    Open  (Cmd+O)
+exit 0
+== click File/Save (frame 2) [NV_MAC_MENU_CLICK=File/Save]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+    Open  (Cmd+O)
+mac events:
+  toast "saved" 2.5 s
+exit 0
+== two clicks in one frame [NV_MAC_MENU_CLICK='File/Save;View/Zoom']
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+  View
+    Zoom  (Alt+Cmd+Z)
+mac events:
+  toast "saved" 2.5 s
+  toast "zoomed" 2.5 s
+exit 0
+== a click is seen in ONE frame only [NV_MAC_MENU_CLICK=File/Save NV_WIN_FRAMES=5]
+clicked false
+clicked true
+clicked false
+clicked false
+clicked false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+exit 0
+== click of a grey item does nothing [NV_MAC_MENU_CLICK=File/Save]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)  (off)
+exit 0
+== tick follows a variable that changes [NV_WIN_FRAMES=3]
+frame 1
+frame 2
+frame 3
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  View
+    Sidebar  [ ]
+exit 0
+== SMenuEnable after the item is made
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)  (off)
+exit 0
+== SMenuRemove
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open  (Cmd+O)
+exit 0
+== menu item written in another fn [NV_WIN_FRAMES=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+exit 0
+== the same item written twice in a frame is one item
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+exit 0
+######## right cases: shortcut spellings
+== lower case words and Option / Control / Command
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  K
+    a  (Shift+Cmd+S)
+    b  (Alt+Cmd+W)
+    c  (Ctrl+Cmd+G)
+    d  (Ctrl+Alt+Shift+Cmd+X)
+exit 0
+== function keys and arrows and named keys
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  K
+    f5  (F5)
+    f12  (Shift+F12)
+    left  (Cmd+Left)
+    pgdn  (Alt+PageDown)
+    ret  (Cmd+Return)
+    esc  (Cmd+Esc)
+    space  (Ctrl+Space)
+    del  (Cmd+Delete)
+    tab  (Ctrl+Tab)
+exit 0
+== punctuation keys
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  K
+    prefs  (Cmd+,)
+    plus  (Cmd++)
+    minus  (Cmd+-)
+    slash  (Cmd+/)
+exit 0
+== digits
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  K
+    one  (Cmd+1)
+    zero  (Cmd+0)
+exit 0
+######## right cases: Dock menu
+== Dock items and a separator
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac dock menu (the system adds New Window and the list of the windows):
+  Refresh all
+  ---
+  Pause
+exit 0
+== click a Dock item [NV_MAC_DOCK_CLICK=Pause]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac dock menu (the system adds New Window and the list of the windows):
+  Refresh all
+  Pause
+mac events:
+  toast "paused" 2.5 s
+exit 0
+== Dock without New Window and without the window list
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac dock menu (the system adds nothing):
+exit 0
+== Dock without New Window, list kept
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac dock menu (the system adds the list of the windows):
+exit 0
+######## right cases: panels and recent files
+== open panel answered [NV_MAC_OPEN_PANEL=/tmp/a.niv]
+chosen: /tmp/a.niv
+chosen: /tmp/a.niv
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  open panel (file) "Open a file" types "niv,txt" -> /tmp/a.niv
+  open panel (file) "Open a file" types "niv,txt" -> /tmp/a.niv
+exit 0
+== open panel cancelled [NV_MAC_OPEN_PANEL=]
+cancelled
+cancelled
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  open panel (file) "Open" types "" -> cancelled
+  open panel (file) "Open" types "" -> cancelled
+exit 0
+== open folder panel [NV_MAC_OPEN_PANEL=/tmp/proj]
+folder: /tmp/proj
+folder: /tmp/proj
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  open panel (folder) "Choose a project folder" types "" -> /tmp/proj
+  open panel (folder) "Choose a project folder" types "" -> /tmp/proj
+exit 0
+== open many files, two answers [NV_MAC_OPEN_PANEL=/tmp/a:/tmp/b]
+paths: /tmp/a
+/tmp/b
+paths: /tmp/a
+/tmp/b
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  open panel (many files) "Pick" types "png" -> /tmp/a
+  /tmp/b
+  open panel (many files) "Pick" types "png" -> /tmp/a
+  /tmp/b
+exit 0
+== open (one file) takes the first answer [NV_MAC_OPEN_PANEL=/tmp/a:/tmp/b]
+first only: /tmp/a
+first only: /tmp/a
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  open panel (file) "Pick" types "" -> /tmp/a
+  open panel (file) "Pick" types "" -> /tmp/a
+exit 0
+== save panel answered [NV_MAC_SAVE_PANEL=/tmp/out.txt]
+save to: /tmp/out.txt
+save to: /tmp/out.txt
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  save panel "Save as" name "note.txt" types "txt" -> /tmp/out.txt
+  save panel "Save as" name "note.txt" types "txt" -> /tmp/out.txt
+exit 0
+== save panel cancelled [NV_MAC_SAVE_PANEL=]
+save to: []
+save to: []
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  save panel "Save" name "x" types "" -> cancelled
+  save panel "Save" name "x" types "" -> cancelled
+exit 0
+== recent_add newest first, repeated file moves to the top [NV_WIN_FRAMES=1]
+count 2
+list /tmp/a.txt
+/tmp/b.txt
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac recent files (2): a.txt; b.txt;
+exit 0
+== recent keeps 10 [NV_WIN_FRAMES=1]
+count 10
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac recent files (10): f12.txt; f11.txt; f10.txt; f9.txt; f8.txt; f7.txt; f6.txt; f5.txt; f4.txt; f3.txt;
+exit 0
+== recent_clear and recent_remove [NV_WIN_FRAMES=1]
+after remove 1
+after clear 0
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+exit 0
+== recent files are kept between runs (file made first) [NV_WIN_FRAMES=1]
+count 2
+list /tmp/new.txt
+/tmp/old1.txt
+/tmp/old2.txt
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac recent files (3): new.txt; old1.txt; old2.txt;
+exit 0
+== File > Open Recent menu lists the files, newest first [NV_WIN_FRAMES=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open...  (Cmd+O)
+    Open Recent  >
+      one.txt  = /tmp/x/one.txt
+      two.txt  = /tmp/x/two.txt
+      ---
+      Clear Menu
+    Close  (Cmd+W)
+mac recent files (2): one.txt; two.txt;
+exit 0
+== File > Open Recent with no files: only Clear Menu (grey) [NV_WIN_FRAMES=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open Recent  >
+      ---
+      Clear Menu  (off)
+exit 0
+== click a recent file in the menu [NV_MAC_MENU_CLICK='File/Open Recent/two.txt']
+open /tmp/x/two.txt
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open Recent  >
+      one.txt  = /tmp/x/one.txt
+      two.txt  = /tmp/x/two.txt
+      ---
+      Clear Menu
+mac recent files (2): one.txt; two.txt;
+exit 0
+== click Clear Menu empties the list [NV_MAC_MENU_CLICK='File/Open Recent/Clear Menu']
+count 1
+count 0
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open Recent  >
+      one.txt  = /tmp/x/one.txt
+      ---
+      Clear Menu
+exit 0
+######## right cases: Document
+== document_open reads the file, title, not edited [NV_WIN_FRAMES=1]
+opened true title a.txt edited false
+text [hello
+]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "a.txt" saved, 6 bytes
+mac recent files (1): a.txt;
+exit 0
+== document_set_text marks it edited, same text does not [NV_WIN_FRAMES=1]
+same text: edited false
+changed: edited true
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "a.txt" edited, 11 bytes
+mac recent files (1): a.txt;
+exit 0
+== document_save writes the file and clears edited [NV_WIN_FRAMES=1]
+saved true edited false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "a.txt" saved, 8 bytes
+mac recent files (1): a.txt;
+exit 0
+== a new document has no path: document_save says false, document_save_as works [NV_WIN_FRAMES=1]
+save without path: false  title Untitled
+save as true  title made.txt  edited false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "made.txt" saved, 3 bytes
+mac recent files (1): made.txt;
+exit 0
+== document_save_with_panel asks the panel when there is no path [NV_MAC_SAVE_PANEL=@T@/p.txt]
+saved true
+saved true
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "p.txt" saved, 2 bytes
+mac recent files (1): p.txt;
+mac events:
+  save panel "Save" name "Untitled" types "" -> TMP/w/p.txt
+  save panel "Save" name "Untitled" types "" -> TMP/w/p.txt
+exit 0
+== autosave to the path of the document every 2 seconds [NV_WIN_FRAMES=6]
+edited true
+edited true
+edited false
+edited false
+edited false
+edited false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "a.txt" saved, 5 bytes, autosave on
+mac recent files (1): a.txt;
+mac events:
+  document autosaved to "TMP/w/a.txt"
+exit 0
+== autosave of a document with no path goes to a recovery file [NV_WIN_FRAMES=4 NV_MAC_AUTOSAVE_DIR=@T@/auto]
+edited true
+edited true
+edited true
+edited true
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "Untitled" edited (no path yet), 5 bytes, autosave on
+mac events:
+  document autosaved to "TMP/w/auto/Untitled.txt" (it has no path yet; the text stays edited)
+  document autosaved to "TMP/w/auto/Untitled.txt" (it has no path yet; the text stays edited)
+  document autosaved to "TMP/w/auto/Untitled.txt" (it has no path yet; the text stays edited)
+exit 0
+== autosave off (-1) keeps it edited [NV_WIN_FRAMES=5]
+edited true
+edited true
+edited true
+edited true
+edited true
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac document: "a.txt" edited, 5 bytes
+mac recent files (1): a.txt;
+exit 0
+== SDocumentMenu: Open... then Save [NV_MAC_MENU_CLICK='File/Open...;File/Save' NV_MAC_OPEN_PANEL=@T@/a.txt]
+changed, title a.txt
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open...  (Cmd+O)
+    Open Recent  >
+      a.txt  = TMP/w/a.txt
+      ---
+      Clear Menu
+    ---
+    Save  (Cmd+S)
+    Save As...  (Shift+Cmd+S)
+mac document: "a.txt" saved, 5 bytes
+mac recent files (1): a.txt;
+mac events:
+  open panel (file) "Open" types "" -> TMP/w/a.txt
+exit 0
+== SDocumentMenu: Save As... [NV_MAC_MENU_CLICK='File/Save As...' NV_MAC_SAVE_PANEL=@T@/b.txt]
+saved as TMP/w/b.txt
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open...  (Cmd+O)
+    Open Recent  >
+      ---
+      Clear Menu  (off)
+    ---
+    Save  (Cmd+S)
+    Save As...  (Shift+Cmd+S)
+mac document: "b.txt" saved, 4 bytes
+mac recent files (1): b.txt;
+mac events:
+  save panel "Save As" name "Untitled" types "" -> TMP/w/b.txt
+exit 0
+== SDocumentMenu draws Open, Open Recent, Save, Save As [NV_WIN_FRAMES=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Open...  (Cmd+O)
+    Open Recent  >
+      ---
+      Clear Menu  (off)
+    ---
+    Save  (Cmd+S)
+    Save As...  (Shift+Cmd+S)
+exit 0
+######## right cases: drag and drop
+== files dropped (frame 2 only) [NV_MAC_DROP_FILES=/tmp/a.png:/tmp/b.png NV_WIN_FRAMES=4]
+dropped 2: /tmp/a.png
+/tmp/b.png
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+exit 0
+== text dropped [NV_MAC_DROP_TEXT=hello]
+text [hello]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac dropped text this frame: "hello"
+exit 0
+== nothing dropped [NV_WIN_FRAMES=2]
+count 0 [] []
+count 0 [] []
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+exit 0
+== drag_out_file of a real file [NV_WIN_FRAMES=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  drag out file "TMP/w/a.txt"
+exit 0
+######## right cases: full screen, cursor, share, toast, notification
+== fullscreen_on
+is full screen true
+is full screen true
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  window 1: full screen on
+exit 0
+== fullscreen_toggle twice
+is full screen false
+is full screen false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  window 1: full screen on
+  window 1: full screen off
+  window 1: full screen on
+  window 1: full screen off
+exit 0
+== fullscreen_off when it is not on says nothing
+is full screen false
+is full screen false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+exit 0
+== set_cursor hand
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac cursor: hand
+exit 0
+== every cursor name
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac cursor: hidden
+exit 0
+== the cursor goes back to arrow when the program does not ask again [NV_WIN_FRAMES=3]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  toast "frame three" 2.5 s
+exit 0
+== Toast and ToastFor
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  toast "Saved" 2.5 s
+  toast "Copied to the clipboard" 4 s
+  toast "Saved" 2.5 s
+  toast "Copied to the clipboard" 4 s
+exit 0
+== SNotify
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  notification "Download" "3 files are ready"
+  notification "Done" ""
+  notification "Download" "3 files are ready"
+  notification "Done" ""
+exit 0
+== SShare text, SShareFile, SQuickLook [NV_WIN_FRAMES=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  share text "hello"
+  share file "TMP/w/a.txt"
+  quick look "TMP/w/a.txt"
+exit 0
+== light and dark: the Mac words do not change with the theme [NV_WIN_DARK=1]
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac menu bar (the system adds the app menu and the Window menu):
+  File
+    Save  (Cmd+S)
+mac events:
+  toast "dark" 2.5 s
+  toast "dark" 2.5 s
+exit 0
+######## wrong cases
+== empty menu name
+mac: SMenuItem: the menu name is empty - write the menu like "File" (a submenu like "File/Open Recent")
+exit 1
+== empty part in the menu path
+mac: SMenuItem("File//Export"): the menu path has an empty part - write it like "File" or "File/Open Recent"
+exit 1
+== menu path with an empty last part
+mac: SMenuItem("File/"): the menu path has an empty part - write it like "File" or "File/Open Recent"
+exit 1
+== four levels of submenus
+mac: SMenuItem("A/B/C/D"): a menu can hold submenus only 3 levels deep ("File/Export/Image")
+exit 1
+== the Window menu is the system's
+mac: SMenuItem("Window"): the Window menu is made by the system (New Window, Minimize, Zoom, the list of the windows) - give your menu another name
+exit 1
+== a submenu of the Window menu
+mac: SMenuItem("Window/More"): the Window menu is made by the system (New Window, Minimize, Zoom, the list of the windows) - give your menu another name
+exit 1
+== item without a title
+mac: SMenuItem("File", ..): the item has no title - write SMenuItem("File", "Save", "Cmd+S")
+exit 1
+== title with a new line
+mac: SMenuItem("File", ".."): a title is one line
+exit 1
+== shortcut: empty part
+mac: menu item "x": the shortcut "Cmd++S" has an empty part.  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: no key
+mac: menu item "x": the shortcut "Cmd+Shift" has no key (only Cmd / Shift / Alt / Ctrl).  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: two keys
+mac: menu item "x": the shortcut "Cmd+A+B" has two keys (B).  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: unknown key name
+mac: menu item "x": "Banana" is not a key name in the shortcut "Cmd+Banana".  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: a bare letter would take the typing
+mac: menu item "x": the shortcut "S" needs Cmd, Alt or Ctrl (a bare key would take the letters the person types; only F1-F12 may stand alone).  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: Shift alone is not enough
+mac: menu item "x": the shortcut "Shift+S" needs Cmd, Alt or Ctrl (a bare key would take the letters the person types; only F1-F12 may stand alone).  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: Cmd twice
+mac: menu item "x": "Cmd" is written twice in the shortcut "Cmd+Cmd+S".  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut: F13 does not exist
+mac: menu item "x": "F13" is not a key name in the shortcut "F13".  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1
+== shortcut used by two items
+mac: menu item "File/Store": the shortcut Cmd+S is already used by "File/Save" - one shortcut can do only one thing
+exit 1
+== shortcut kept by the system: Quit
+mac: menu item "File/Leave": Cmd+Q is kept by the system for Quit (the app menu) - choose another shortcut
+exit 1
+== shortcut kept by the system: Hide
+mac: menu item "File/Away": Cmd+H is kept by the system for Hide (the app menu) - choose another shortcut
+exit 1
+== shortcut kept by the system: Minimize
+mac: menu item "File/Small": Cmd+M is kept by the system for Minimize (the Window menu) - choose another shortcut
+exit 1
+== SMenuEnable of an item that is not there
+mac: SMenuEnable("File", "Ghost"): there is no such item (it is made by the first SMenuItem("File", "Ghost", ..))
+exit 1
+== SOpenRecentMenu with an empty menu
+mac: SOpenRecentMenu: the menu name is empty - write the menu like "File" (a submenu like "File/Open Recent")
+exit 1
+== test answer: a menu item that does not exist [NV_MAC_MENU_CLICK=File/Ghost]
+mac: test answer NV_MAC_MENU_CLICK: there is no menu item "File/Ghost" (the items are written like  File/Save )
+exit 1
+== Dock item without a title
+mac: SDockItem(""): the item has no title - write SDockItem("Refresh all")
+exit 1
+== cursor name that is not known
+mac: set_cursor("pointy"): this cursor name is not known. The names: arrow text hand grab grabbing crosshair not_allowed resize_left_right resize_up_down resize_left resize_right resize_up resize_down hidden
+exit 1
+== open panel: a type with a wrong letter
+mac: SOpenPanel: "ni*v" is not a file type - write the endings like  "niv, txt, png"
+exit 1
+== save panel: a type with a dot in the middle
+mac: SSavePanel: "tar.gz" is not a file type - write the endings like  "niv, txt, png"
+exit 1
+== Toast without a text
+mac: Toast(""): a toast has a text - write Toast("Saved")
+exit 1
+== ToastFor too short
+mac: Toast("x"): the time of a toast is 0.3 to 60 seconds
+exit 1
+== ToastFor too long
+mac: Toast("x"): the time of a toast is 0.3 to 60 seconds
+exit 1
+== SNotify without a title
+mac: SNotify("", ..): a notification has a title - write SNotify("Download", "3 files ready")
+exit 1
+== SShare without a text
+mac: SShare(""): there is nothing to share - give a text, or SShareFile(path) for a file
+exit 1
+== SShareFile of a file that is not there
+mac: SShareFile("/no/such/file.txt"): there is no such file
+exit 1
+== SQuickLook of a file that is not there
+mac: SQuickLook("/no/such/file.txt"): there is no such file
+exit 1
+== drag_out_file of a file that is not there
+mac: drag_out_file("/no/such/file.txt"): there is no such file
+exit 1
+== drag_out_file with no path
+mac: drag_out_file(""): a file drag needs a path
+exit 1
+== document_autosave too big
+mac: document_autosave: the seconds are 0 .. 86400 (-1 = off)
+exit 1
+== document_autosave below -1
+mac: document_autosave: the seconds are 0 .. 86400 (-1 = off)
+exit 1
+== document_save_as with no path
+mac: document_save_as(""): a document needs a path
+exit 1
+== document_open of a file that is not there gives false
+opened false
+opened false
+window 1
+  title: "Notes"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+mac events:
+  document: could not open "/no/such/file.txt"
+  document: could not open "/no/such/file.txt"
+exit 0
+== recent_add with no path
+mac: recent_add(""): a recent file needs a path
+exit 1
+== SOpenRecentMenu name too long
+mac: SOpenRecentMenu("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"): the menu name is too long
+exit 1
+== shortcut kept by the system: Full Screen
+mac: menu item "View/Big": Ctrl+Cmd+F is kept by the system for Full Screen (the system) - choose another shortcut
+exit 1
+== shortcut: a lonely plus
+mac: menu item "x": the shortcut "Cmd+" has an empty part.  a shortcut is written like  Cmd+S  Cmd+Shift+S  Cmd+Alt+W  Ctrl+Cmd+F  F5  Cmd+Left  (words: Cmd, Shift, Alt, Ctrl; keys: a-z 0-9 , . / - = Return Esc Space Tab Delete Up Down Left Right Home End PageUp PageDown F1-F12)
+exit 1

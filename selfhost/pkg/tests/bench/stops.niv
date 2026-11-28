@@ -1,0 +1,2 @@
+print("about to stop")
+exit(3)

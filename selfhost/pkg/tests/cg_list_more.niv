@@ -1,0 +1,13 @@
+let nums = [5, 3, 9, 3, 1]
+print([[1, 2], [3]].flatten(), flatten([["a"], ["b", "c"]]))
+print(nums.product(), product([1.5, 2.0]), nums.average(), average([1.5, 2.5]))
+print(zip(nums, ["a", "b"]), nums.enumerate())
+for (i, w) in ["x", "y"].enumerate() { print(i, w) }
+for (a, b) in nums.zip([1.5, 2.5, 3.5]) { print(a, b) }
+let names = [["ab", "cd"], ["ef"]]
+let f = names.flatten()
+f.add("gh")
+print(f, names, f.enumerate().len())
+let e: List of Int = []
+print(e.product(), e.enumerate(), zip(e, e))
+print(e.average())

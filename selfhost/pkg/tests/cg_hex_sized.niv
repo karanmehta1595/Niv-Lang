@@ -1,0 +1,23 @@
+let a: i128 = -5
+print(hex(a))
+print(binary(a))
+let b: u128 = 1
+print(hex(b))
+let y = b * 9000000000000000000 * 9000000000000000000
+print(hex(y))
+print(binary(y))
+let c: i8 = -1
+print(hex(c))
+let d: u8 = 255
+print(binary(d))
+let e: i32 = -5
+print(hex(e))
+print(binary(e))
+let f: u16 = 500
+print(hex(f))
+let g: u64 = 9000000000000000000
+print(hex(g))
+print(binary(g))
+let h: i16 = -300
+print(hex(h))
+print(hex(255))

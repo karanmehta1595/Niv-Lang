@@ -1,0 +1,13 @@
+n: n=5 s=
+f: f=2.5 s=
+c: c=Z s=
+b: b=true s=
+u: u=7 s=
+name: name=Bob s=
+x: x=9.5 t=9.5
+y: y=0.0 t=0.0
+m: m=12 k=12
+v (0 stops): v squared 9
+v (0 stops): v squared 16
+v (0 stops): bye
+exit 0

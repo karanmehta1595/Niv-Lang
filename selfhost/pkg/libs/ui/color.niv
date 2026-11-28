@@ -1,0 +1,33 @@
+# ui package (Niv): colours.  Written in Niv, loaded by name - no import.
+struct UiColor {
+    r: Int
+    g: Int
+    b: Int
+    a: Int
+}
+
+fn ui_rgba(r: Int, g: Int, b: Int, a: Int) -> UiColor {
+    UiColor(r, g, b, a)
+}
+
+fn ui_rgb(r: Int, g: Int, b: Int) -> UiColor {
+    UiColor(r, g, b, 100)
+}
+
+# "1C1C1E" or "#1C1C1E" -> colour (a bad text gives black)
+fn ui_hex(code: String) -> UiColor {
+    let t = code.replace("#", "").upper()
+    if len(t) != 6 { return UiColor(0, 0, 0, 100) }
+    let digits = "0123456789ABCDEF"
+    let vals: List of Int = []
+    for ch in t {
+        let at = digits.find(text(ch))
+        if at < 0 { return UiColor(0, 0, 0, 100) }
+        vals.add(at)
+    }
+    UiColor(vals[0] * 16 + vals[1], vals[2] * 16 + vals[3], vals[4] * 16 + vals[5], 100)
+}
+
+fn ui_color_text(c: UiColor) -> String {
+    "rgba(" + text(c.r) + ", " + text(c.g) + ", " + text(c.b) + ", " + text(c.a) + ")"
+}

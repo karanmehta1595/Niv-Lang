@@ -1,0 +1,12 @@
+1 + 2
+let x = 5
+x * 2
+"hi" + " there"
+x = x + 1
+x
+let name = "Karan"
+"Hello {name}"
+x += 10
+x
+10 / 4
+10.0 / 4

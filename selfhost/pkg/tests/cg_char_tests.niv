@@ -1,0 +1,8 @@
+for ch in "aZ5 é-😀नБ\t" {
+    print(ch, ch.is_digit(), ch.is_letter(), ch.is_upper(), ch.is_lower(), ch.is_space())
+}
+let nums = [3, 1, 4, 1, 5, 9, 1]
+print(nums.count(1), nums.count(7), nums.index_of(4), nums.index_of(8), nums.min(), nums.max(), nums.sum())
+let words = ["pear", "apple", "pear"]
+print(words.count("pear"), words.index_of("apple"), min("b", "a"), max("b", "a"), "ab" * 3, "x" * 0)
+print(words.min(), words.max())

@@ -1,0 +1,10 @@
+fn stop_if(n: Int) {
+    if n > 2 {
+        print("stopping")
+        exit(n)
+    }
+}
+print("a")
+stop_if(1)
+stop_if(5)
+print("never")

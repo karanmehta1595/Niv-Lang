@@ -1,0 +1,21 @@
+Set {"blue", "green", "red"} 3
+true false
+true false
+Set {1, 2, 3, 4, 5}
+Set {3, 4}
+Set {1, 2}
+some(1) some(4)
+number 1
+number 2
+number 3
+number 4
+Deque ["Boss", "Amit", "Neha"]
+some("Boss") some("Neha") Deque ["Amit"]
+none
+some(5)
+doing job 5
+doing job 10
+doing job 20
+doing job 30
+some(5) ok(7) fail("'x' is not a whole number")
+exit 0

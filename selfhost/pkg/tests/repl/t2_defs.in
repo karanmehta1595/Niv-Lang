@@ -1,0 +1,14 @@
+fn double(n) -> n * 2
+double(21)
+fn double(n) -> n * 3
+double(2)
+struct Point { x: Int, y: Int }
+let p = Point(1, 2)
+p.x + p.y
+p.x = 10
+p.x + p.y
+const LIMIT = 7
+LIMIT * 2
+enum Color { Red, Green }
+fn say hi(who: String) { print("hi {who}") }
+say hi("Asha")

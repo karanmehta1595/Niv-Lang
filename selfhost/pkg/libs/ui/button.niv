@@ -1,0 +1,384 @@
+# ui package (Niv): Button(..) inside  Panel(..).show { }  (B3).
+# nivc (src/uiwords.niv) turns one  Button( .. )  into ONE call chain of these functions (each one hands the button's number on), and  Panel(..).show { .. }
+# into a frame loop at the end of the nivui blocks:
+#
+#   nivui {                                                       let __panel_2 = pnl_end(pnl_fixed(pnl_new("panel", "left"), 120.0))
+#       Panel(left, fixed size 120).show {                        while win_frame(__window) {
+#           let sidebar button = Button(size (40), color default)       pnl_begin(__panel_2)
+#           if sidebar button.clicked { .. }              ==>           let sidebar button = btn_end(btn_col_default(btn_size_sq(btn_new(), 40.0), 0))
+#       }                                                               if sidebar button.clicked { .. }
+#   }                                                         }
+#
+# show { } runs on every redraw (Karan, BOARD bo): each pass of the loop is one frame; state that has to stay lives outside show { } (before it, in nivui).
+# The OS layer (runtime_os/nvbtn.c) keeps the buttons of the frame; clicked / hovered are what the user did in the frame before.  Numbers go to C times 100.
+
+struct UiBtn {
+    id: Int
+    clicked: Bool
+    hovered: Bool
+    right_clicked: Bool
+    middle_clicked: Bool
+    double_clicked: Bool
+    pressed: Bool
+    released: Bool
+    dragged: Bool
+}
+
+# one pass of the loop of a window that has show { } (the test run counts frames, see nvwin_core.c nv_win_frame)
+fn win_frame(h: Int) -> Bool {
+    __c_win_frame(h) == 1
+}
+
+# the buttons written next belong to this panel
+fn pnl_begin(p: Int) -> Int {
+    __c_pnl_begin(p)
+}
+
+fn btn_new() -> Int {
+    __c_btn_new()
+}
+
+# SButton(..): the system's glass button (Mac: Liquid Glass, NSGlassEffectView; an older macOS or no Mac: a normal button) - BOARD ch 2
+fn btn_system(b: Int) -> Int {
+    __c_btn_num(b, 90, 0, 0)
+}
+
+# what the user did to this widget in the frame before (B16: every widget - Button, Rect, Circle, Ellipse, Line, Triangle, Star, Text - has all of these; the whole box counts, a turned
+# shape is hit where it is drawn):  .clicked .right_clicked .middle_clicked .double_clicked .pressed .released .dragged .hovered
+fn btn_end(b: Int) -> UiBtn {
+    UiBtn(b, __c_btn_clicked(b) == 1, __c_btn_hovered(b) == 1, __c_btn_event(b, 1) == 1, __c_btn_event(b, 2) == 1, __c_btn_event(b, 3) == 1, __c_btn_event(b, 4) == 1, __c_btn_event(b, 5) == 1, __c_btn_event(b, 6) == 1)
+}
+
+# ---- size: size (40) = 40 x 40,  size (40, 20) = width, height,  size vec2(40, 20) / a vec2 variable ----
+fn btn_size(b: Int, w: Float, h: Float) -> Int {
+    __c_btn_num(b, 0, pnl_x100(pnl_pos(w)), pnl_x100(pnl_pos(h)))
+}
+
+fn btn_size_sq(b: Int, s: Float) -> Int {
+    btn_size(b, s, s)
+}
+
+fn btn_size_vec(b: Int, v: Vec2) -> Int {
+    btn_size(b, v.x, v.y)
+}
+
+fn btn_opacity(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 1, pnl_x100(pnl_pct(v)), 0)
+}
+
+# ---- blur N (0..100, a gaussian blur of what is behind the button, like the window's blur N) / blur (no number = the material blur of the system, like the window's blur) ----
+fn btn_blur(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 80, pnl_x100(pnl_pct(v)), 0)
+}
+
+fn btn_blur_material(b: Int) -> Int {
+    __c_btn_num(b, 80, -200, 0)
+}
+
+# ---- stroke (side: 0 top, 1 left, 2 bottom, 3 right) and radius (corner: 0 tl, 1 tr, 2 bl, 3 br): the same words as a panel ----
+fn btn_stroke_all(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 14, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn btn_stroke_side(b: Int, side: Int, v: Float) -> Int {
+    __c_btn_num(b, 10 + side, pnl_x100(pnl_pos(v)), 0)
+}
+
+# stroke inside | center | outside (S40): 0 inside (the default, Figma's), 1 center, 2 outside.  key 15
+fn btn_stroke_align(b: Int, v: Int) -> Int {
+    __c_btn_num(b, 15, v, 0)
+}
+
+fn btn_stroke_four(b: Int, t: Float, l: Float, bt: Float, r: Float) -> Int {
+    __c_btn_num(b, 10, pnl_x100(pnl_pos(t)), 0)
+    __c_btn_num(b, 11, pnl_x100(pnl_pos(l)), 0)
+    __c_btn_num(b, 12, pnl_x100(pnl_pos(bt)), 0)
+    __c_btn_num(b, 13, pnl_x100(pnl_pos(r)), 0)
+}
+
+fn btn_radius_all(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 24, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn btn_radius_corner(b: Int, corner: Int, v: Float) -> Int {
+    __c_btn_num(b, 20 + corner, pnl_x100(pnl_pos(v)), 0)
+}
+
+# a corner that was not written is 0 (square): the first  radius tl ..  makes all four 0 first
+fn btn_radius_start(b: Int) -> Int {
+    __c_btn_num(b, 25, 0, 0)
+}
+
+# ---- colours: which = 0 color, 1 stroke color, 2 hover color, 3 image color, 4 text color, 5 hover stroke color, 10..13 stroke color of the top / left / bottom / right side.  The same ways as  theme  of the window ----
+fn btn_col_text(b: Int, which: Int, s: String) -> Int {
+    let c = win_color(s)
+    if c.a == -999 { return b }
+    __c_btn_col(b, which, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn btn_col_one(b: Int, which: Int, c0: UiColor) -> Int {
+    let c = win_col_check(c0)
+    if c.a == -999 { return b }
+    __c_btn_col(b, which, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn btn_col_pair(b: Int, which: Int, s: WinSide) -> Int {
+    if not s.has_light or not s.has_dark {
+        eprint("nivui: a colour needs both  light(..)  and  dark(..); no colour is used")
+        return b
+    }
+    if s.light.a == -999 or s.dark.a == -999 { return b }
+    __c_btn_col(b, which, 4, s.light.r, s.light.g, s.light.b, s.light.a, s.dark.r, s.dark.g, s.dark.b, s.dark.a)
+}
+
+# fill and hover fill colour (which 0, 2): default = light FFFFFF, dark 121213; invert the other way round (Karan, BOARD bk).
+# text and icon colour (which 3, 4) AND stroke colour (which 1, 5 hover stroke, 10..13 one side): default = light 121213, dark FFFFFF, so it can be read on the fill / the panel and a ring is
+# always seen; invert the other way round (BOARD br, bz, and (da) (eb) 28 Nov: a white ring in Light was invisible).
+fn btn_col_is_ink(which: Int) -> Bool {
+    if which == 1 or which == 5 { return true }
+    if which >= 10 and which <= 13 { return true }
+    which >= 3 and which < 10
+}
+
+fn btn_col_default(b: Int, which: Int) -> Int {
+    if btn_col_is_ink(which) { return __c_btn_col(b, which, 4, 18, 18, 19, 100, 255, 255, 255, 100) }
+    __c_btn_col(b, which, 4, 255, 255, 255, 100, 18, 18, 19, 100)
+}
+
+fn btn_col_invert(b: Int, which: Int) -> Int {
+    if btn_col_is_ink(which) { return __c_btn_col(b, which, 4, 255, 255, 255, 100, 18, 18, 19, 100) }
+    __c_btn_col(b, which, 4, 18, 18, 19, 100, 255, 255, 255, 100)
+}
+
+# ---- hover(pop 1.4 px, color .., opacity ..) ----
+fn btn_hover_mark(b: Int) -> Int {
+    __c_btn_num(b, 60, 0, 0)
+}
+
+# clicked(push 1.8 px, color .., opacity ..): the look while the mouse button is down on the widget (B16)
+fn btn_press_mark(b: Int) -> Int {
+    __c_btn_num(b, 34, 0, 0)
+}
+
+fn btn_press_push(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 32, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn btn_press_opacity(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 33, pnl_x100(pnl_pct(v)), 0)
+}
+
+# px = true:  pop 2.1 px  (pixels bigger);  px = false:  pop 1.2  (1.2 times)
+fn btn_hover_pop(b: Int, v: Float, px: Bool) -> Int {
+    if px { return __c_btn_num(b, 30, pnl_x100(pnl_pos(v)), 1) }
+    __c_btn_num(b, 30, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn btn_hover_opacity(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 31, pnl_x100(pnl_pct(v)), 0)
+}
+
+# hover(blur 40) / hover(blur): the blur while the pointer is on the button
+fn btn_hover_blur(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 81, pnl_x100(pnl_pct(v)), 0)
+}
+
+fn btn_hover_blur_material(b: Int) -> Int {
+    __c_btn_num(b, 81, -200, 0)
+}
+
+# ---- image(Image(light("a.svg") dark("b.svg"), size (20, 24), color invert)): the path is a text (or a name / const that holds one) ----
+# every image(..) starts a new image of the Button (BOARD cw): the calls after it (light, dark, size, color, place) are for that image
+fn btn_image_new(b: Int) -> Int {
+    __c_btn_num(b, 110, 0, 0)
+}
+
+fn btn_image_light(b: Int, path: String) -> Int {
+    __c_btn_str(b, 0, path)
+}
+
+fn btn_image_dark(b: Int, path: String) -> Int {
+    __c_btn_str(b, 1, path)
+}
+
+# one image for both modes
+fn btn_image_both(b: Int, path: String) -> Int {
+    __c_btn_str(b, 0, path)
+    __c_btn_str(b, 1, path)
+}
+
+fn btn_image_size(b: Int, w: Float, h: Float) -> Int {
+    __c_btn_num(b, 40, pnl_x100(pnl_pos(w)), pnl_x100(pnl_pos(h)))
+}
+
+fn btn_image_size_sq(b: Int, s: Float) -> Int {
+    btn_image_size(b, s, s)
+}
+
+fn btn_image_size_vec(b: Int, v: Vec2) -> Int {
+    btn_image_size(b, v.x, v.y)
+}
+
+# ---- where the image / the text sits in the button (BOARD ci): axis 0 = x, 1 = y;  mode 1 = from the left / top, 2 = from the right / bottom, v px;  center = the middle (the default) ----
+fn btn_image_place(b: Int, axis: Int, mode: Int, v: Float) -> Int {
+    __c_btn_num(b, 100 + axis, mode, pnl_x100(pnl_pos(v)))
+}
+
+fn btn_image_place_center(b: Int, axis: Int) -> Int {
+    __c_btn_num(b, 100 + axis, 0, 0)
+}
+
+fn btn_text_place(b: Int, axis: Int, mode: Int, v: Float) -> Int {
+    __c_btn_num(b, 102 + axis, mode, pnl_x100(pnl_pos(v)))
+}
+
+fn btn_text_place_center(b: Int, axis: Int) -> Int {
+    __c_btn_num(b, 102 + axis, 0, 0)
+}
+
+# ---- text(Text("ABC"), color invert, size 12, bold extra) ----
+fn btn_text(b: Int, s: String) -> Int {
+    __c_btn_str(b, 2, s)
+}
+
+fn btn_text_size(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 50, pnl_x100(pnl_pos(v)), 0)
+}
+
+# level: 0 low (light), 1 medium, 2 high, 3 extra
+fn btn_text_bold(b: Int, level: Int) -> Int {
+    __c_btn_num(b, 51, level, 0)
+}
+
+fn btn_hover_text(b: Int, s: String) -> Int {
+    __c_btn_str(b, 3, s)
+}
+
+# ---- Layout(..).show { }: the buttons written inside are one row / column put at a place of the panel (nivc writes the calls, see src/uiwords.niv) ----
+fn lay_new() -> Int {
+    __c_lay_new()
+}
+
+# d: 0 left to right, 1 right to left, 2 top to bottom, 3 bottom to top
+fn lay_dir(l: Int, d: Int) -> Int {
+    __c_lay_num(l, 0, d)
+}
+
+# side: 0 left, 1 right, 2 top, 3 bottom: v px from that side of the panel
+fn lay_side(l: Int, side: Int, v: Float) -> Int {
+    if side < 2 {
+        __c_lay_num(l, 1, side)
+        return __c_lay_num(l, 3, pnl_x100(pnl_pos(v)))
+    }
+    __c_lay_num(l, 2, side - 2)
+    __c_lay_num(l, 4, pnl_x100(pnl_pos(v)))
+}
+
+# axis: 0 center x, 1 center y, 2 both
+fn lay_center(l: Int, axis: Int) -> Int {
+    if axis != 1 { __c_lay_num(l, 1, 2) }
+    if axis != 0 { __c_lay_num(l, 2, 2) }
+    l
+}
+
+fn lay_gap(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 5, pnl_x100(pnl_pos(v)))
+}
+
+# ---- GroupButtons(..) / SGroup(..) (BOARD cj, ck): a Layout whose buttons sit in ONE capsule.  kind 1 = GroupButtons (Niv's own glass), 2 = SGroup (the system's Liquid Glass) ----
+fn lay_kind(l: Int, k: Int) -> Int {
+    __c_lay_num(l, 6, k)
+}
+
+fn lay_padding(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 7, pnl_x100(pnl_pos(v)))
+}
+
+fn lay_radius(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 8, pnl_x100(pnl_pos(v)))
+}
+
+fn lay_opacity(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 9, pnl_x100(pnl_pct(v)))
+}
+
+fn lay_blur(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 10, pnl_x100(pnl_pct(v)))
+}
+
+fn lay_blur_material(l: Int) -> Int {
+    __c_lay_num(l, 10, -200)
+}
+
+fn lay_stroke(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 11, pnl_x100(pnl_pos(v)))
+}
+
+# the 1-based button of the group that looks selected
+fn lay_selected(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 12, pnl_x100(v) / 100)
+}
+
+# colours: which = 0 fill, 1 stroke.  The same ways as a button's colour
+fn lay_col_text(l: Int, which: Int, s: String) -> Int {
+    let c = win_color(s)
+    if c.a == -999 { return l }
+    __c_lay_col(l, which, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn lay_col_one(l: Int, which: Int, c0: UiColor) -> Int {
+    let c = win_col_check(c0)
+    if c.a == -999 { return l }
+    __c_lay_col(l, which, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn lay_col_pair(l: Int, which: Int, s: WinSide) -> Int {
+    if not s.has_light or not s.has_dark {
+        eprint("nivui: a colour needs both  light(..)  and  dark(..); no colour is used")
+        return l
+    }
+    if s.light.a == -999 or s.dark.a == -999 { return l }
+    __c_lay_col(l, which, 4, s.light.r, s.light.g, s.light.b, s.light.a, s.dark.r, s.dark.g, s.dark.b, s.dark.a)
+}
+
+fn lay_col_default(l: Int, which: Int) -> Int {
+    __c_lay_col(l, which, 4, 255, 255, 255, 100, 18, 18, 19, 100)
+}
+
+fn lay_col_invert(l: Int, which: Int) -> Int {
+    __c_lay_col(l, which, 4, 18, 18, 19, 100, 255, 255, 255, 100)
+}
+
+fn lay_begin(l: Int) -> Bool {
+    __c_lay_begin(l) == 1
+}
+
+fn lay_end() -> Int {
+    __c_lay_end()
+}
+
+# ---- the room: frame = the panel of the show { }; available = the frame minus what the buttons written before take (rows their widths, columns their heights) ----
+fn available_width() -> Float {
+    __c_ui_space(0) / 100.0
+}
+
+fn available_height() -> Float {
+    __c_ui_space(1) / 100.0
+}
+
+fn frame_width() -> Float {
+    __c_ui_space(2) / 100.0
+}
+
+fn frame_height() -> Float {
+    __c_ui_space(3) / 100.0
+}
+
+# ---- Text("ABC", color .., size .., bold ..): a text on its own in the panel (BOARD bz).  It is made like a button without fill (the same OS record), cannot be clicked ----
+fn btn_kind_text(b: Int) -> Int {
+    __c_btn_num(b, 70, 0, 0)
+}
+
+fn txt_end(b: Int) -> UiBtn {
+    btn_end(b)
+}

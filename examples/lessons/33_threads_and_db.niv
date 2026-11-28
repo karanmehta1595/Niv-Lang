@@ -1,0 +1,51 @@
+# Lesson 33: doing things at the same time (threads) and a small database
+import { threads, db, time }
+
+# A function that takes a while
+fn slow_square(n: Int) -> Int {
+    time.sleep(0.2)
+    return n * n
+}
+
+# ---- spawn: start a function as a separate job ----
+# threads.spawn(function_name, its values...)  gives a Task of the answer
+let a = threads.spawn(slow_square, 6)
+let b = threads.spawn(slow_square, 7)
+print("both are running now...")
+print(a.wait(), b.wait())          # ok(36) ok(49)   (wait gives a Result: fail if the job crashed)
+
+# ---- parallel: one function on every item of a List, all at once ----
+print(threads.parallel([1, 2, 3, 4, 5, 6], slow_square))   # [1, 4, 9, 16, 25, 36] - about 0.2 seconds, not 1.2
+
+# ---- Chan: a mailbox between jobs; Shared: one value all jobs can use ----
+fn adder(box: Chan of Int, total: Shared of Int) {
+    forever {
+        match box.receive() {          # waits for the next item; none after box.close() when empty
+            some n { total.add(n) }
+            none { break }
+        }
+    }
+}
+let box: Chan of Int = threads.channel()   # a Chan needs its kind written
+let total = threads.shared(0)
+let workers = [threads.spawn(adder, box, total), threads.spawn(adder, box, total)]
+for i in 1..=100 {
+    box.send(i)
+}
+box.close()
+for w in workers {
+    w.wait()
+}
+print(total.get())                 # 5050
+
+# ---- db: a small database in a file (every value is a String) ----
+let file = "lesson33.db"
+db.set(file, "shop", "Karan Store")
+db.set(file, "open", "9 to 6")
+print(db.get(file, "shop"))        # some("Karan Store")
+print(db.get(file, "nothing"))     # none
+print(db.keys(file), db.count(file))
+print(db.all(file))
+db.remove(file, "open")
+print(db.has(file, "open"))        # false
+db.clear(file)

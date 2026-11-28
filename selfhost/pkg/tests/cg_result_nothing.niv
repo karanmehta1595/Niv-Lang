@@ -1,0 +1,16 @@
+import { files }
+fn save(name: String, body: String) -> Result of Nothing {
+    files.write(name, body)?
+    files.append(name, "!")?
+    return ok()
+}
+fn nope() -> Result of Nothing {
+    return fail("boom")
+}
+print(save("/tmp/cg/s.txt", "hi"), files.read("/tmp/cg/s.txt"))
+print(save("/no/such/dir/s.txt", "hi"))
+print(nope(), nope().is_fail())
+match nope() {
+    ok _ { print("fine") }
+    fail m { print("bad:", m) }
+}

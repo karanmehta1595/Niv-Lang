@@ -1,0 +1,29 @@
+import { random }
+
+fn check(name: String, ok: Bool) {
+    if ok { print("ok   " + name) } else { print("FAIL " + name) }
+}
+
+let t1 = random.token(16)
+let t2 = random.token(16)
+check("token has 32 letters", len(t1) == 32)
+check("two tokens differ", t1 != t2)
+let only_hex = true
+for ch in t1.chars() {
+    if not ("0123456789abcdef".contains(text(ch))) { only_hex = false }
+}
+check("token is hex", only_hex)
+let b = random.bytes(64)
+check("64 bytes", len(b) == 64)
+let in_range = true
+for x in b {
+    if x < 0 or x > 255 { in_range = false }
+}
+check("all 0..255", in_range)
+check("not all equal", len(unique(b)) > 10)
+check("zero bytes", len(random.bytes(0)) == 0)
+check("zero token", random.token(0) == "")
+check("big token", len(random.token(100000)) == 200000)
+# the old random words still work in the same file
+let d = random.int(1, 6)
+check("random.int", d >= 1 and d <= 6)

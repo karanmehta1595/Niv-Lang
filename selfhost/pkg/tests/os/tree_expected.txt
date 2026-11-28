@@ -1,0 +1,449 @@
+######## Tree and Fold
+== SHORTCUT: Tree(id).show { Fold(name).show { Row(..) } }
+  opacity: opaque
+widgets: 2 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text 1: ">", color default
+  text 2: "src", color default, bold extra
+button 2 in panel 1: rect 0 28 300 28
+  text: "LICENSE", color default
+Rect 3 in panel 1: rect 0 55 1 1
+text 4 in panel 2: rect 500 0 221.65 16.90
+  text: "sel -1 n 0 src false util false", color default
+exit 0
+== a Fold with open: its rows are made (pushed right, one step per Fold)
+nivui: image file 'folder.svg' is not found (a path is from the folder the program is run in) - the button is drawn without it
+nivui: image file 'f.svg' is not found (a path is from the folder the program is run in) - the button is drawn without it
+  opacity: opaque
+widgets: 6 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 24
+  text 1: "v", color default
+  text 2: "src", color default, bold extra
+button 2 in panel 1: rect 0 24 300 24
+  text: "main.niv", color default
+button 3 in panel 1: rect 0 48 300 24
+  text 1: ">", color default
+  text 2: "util", color default, bold extra
+button 4 in panel 1: rect 0 72 256 24
+  text 1: ">", color default
+  text 2: "docs", color default, bold extra
+button 5 in panel 1: rect 256 72 44 24
+  text: "2", color default, size 11, bold high
+button 6 in panel 1: rect 0 96 300 24
+  text: "LICENSE", color default
+Rect 7 in panel 1: rect 0 119 1 1
+text 8 in panel 2: rect 500 0 221.65 16.90
+  text: "sel -1 n 0 src false util false", color default
+exit 0
+== a closed Fold makes none of its rows (a closed folder of 100 000 files costs nothing)
+  opacity: opaque
+widgets: 2 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text 1: ">", color default
+  text 2: "big", color default, bold extra
+button 2 in panel 1: rect 0 28 300 28
+  text: "LICENSE", color default
+Rect 3 in panel 1: rect 0 55 1 1
+text 4 in panel 2: rect 500 0 221.65 16.90
+  text: "sel -1 n 0 src false util false", color default
+exit 0
+== a click on a Fold opens it [NV_WIN_FRAMES=4 NV_WIN_MOUSE=click 50,10]
+  opacity: opaque
+widgets: 3 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  opacity: 14
+  text 1: "v", color default
+  text 2: "src", color default, bold extra
+button 2 in panel 1: rect 0 28 300 28
+  text: "main.niv", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "LICENSE", color default
+Rect 4 in panel 1: rect 0 83 1 1
+text 5 in panel 2: rect 500 0 214.50 16.90
+  text: "sel 0 n 1 src false util false", color default
+exit 0
+== a second click closes it again [NV_WIN_FRAMES=6 NV_WIN_MOUSE=click 50,10 NV_WIN_MOUSE5=click 50,10]
+  opacity: opaque
+widgets: 2 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  opacity: 14
+  text 1: ">", color default
+  text 2: "src", color default, bold extra
+button 2 in panel 1: rect 0 28 300 28
+  text: "LICENSE", color default
+Rect 3 in panel 1: rect 0 55 1 1
+text 4 in panel 2: rect 500 0 214.50 16.90
+  text: "sel 0 n 1 src false util false", color default
+exit 0
+== the program opens a Fold with fold_set_open(path, true)
+  opacity: opaque
+widgets: 2 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text 1: "v", color default
+  text 2: "src", color default, bold extra
+button 2 in panel 1: rect 0 28 800 28
+  text: "main.niv", color default
+Rect 3 in panel 1: rect 0 55 1 1
+exit 0
+== a Fold straight in a panel (no List): one line with an arrow
+  opacity: opaque
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 800 28
+  text 1: ">", color default
+  text 2: "options", color default, bold extra
+exit 0
+######## Table: columns, sort, resize
+== SHORTCUT: Table(id, column ..).show { Row(a, b, c) }
+  opacity: opaque
+widgets: 8 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 200 28
+  text: "Name", color default, size 12, bold extra
+button 2 in panel 1: rect 200 0 80 28
+  text: "Qty", color default, size 12, bold extra
+button 3 in panel 1: rect 0 28 200 28
+  text: "Milk", color default
+button 4 in panel 1: rect 200 28 80 28
+  text: "2", color default
+button 5 in panel 1: rect 0 56 200 28
+  text: "Bread", color default
+button 6 in panel 1: rect 200 56 80 28
+  text: "1", color default
+button 7 in panel 1: rect 0 84 200 28
+  text: "Eggs", color default
+button 8 in panel 1: rect 200 84 80 28
+  text: "12", color default
+Rect 9 in panel 1: rect 0 111 1 1
+text 10 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== LONGCUT: column width and align, sort, resize, row height
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 4 rects
+button 1 in panel 1: rect 0 0 200 30
+  text: "Name", color default, size 12, bold extra
+Rect 2 in panel 1: rect 200 0 5 30
+  opacity: 14
+button 3 in panel 1: rect 205 0 80 30
+  text: "Qty", color default, size 12, bold extra
+Rect 4 in panel 1: rect 285 0 5 30
+  opacity: 14
+button 5 in panel 1: rect 290 0 100 30
+  text: "Price", color default, size 12, bold extra
+Rect 6 in panel 1: rect 390 0 5 30
+  opacity: 14
+button 7 in panel 1: rect 0 30 200 30
+  text: "Milk", color default
+button 8 in panel 1: rect 205 30 80 30
+  text: "2", color default
+button 9 in panel 1: rect 290 30 100 30
+  text: "40", color default
+button 10 in panel 1: rect 0 60 200 30
+  text: "Bread", color default
+button 11 in panel 1: rect 205 60 80 30
+  text: "1", color default
+button 12 in panel 1: rect 290 60 100 30
+  text: "35", color default
+button 13 in panel 1: rect 0 90 200 30
+  text: "Eggs", color default
+button 14 in panel 1: rect 205 90 80 30
+  text: "12", color default
+button 15 in panel 1: rect 290 90 100 30
+  text: "90", color default
+Rect 16 in panel 1: rect 0 119 1 1
+text 17 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== sort: a click on the header tells the column to the program [NV_WIN_FRAMES=4 NV_WIN_MOUSE=click 50,15]
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 200 28
+  text: "Name  ^", color default, size 12, bold extra
+button 2 in panel 1: rect 200 0 80 28
+  text: "Qty", color default, size 12, bold extra
+button 3 in panel 1: rect 280 0 100 28
+  text: "Price", color default, size 12, bold extra
+button 4 in panel 1: rect 0 28 200 28
+  text: "Milk", color default
+button 5 in panel 1: rect 200 28 80 28
+  text: "2", color default
+button 6 in panel 1: rect 280 28 100 28
+  text: "40", color default
+button 7 in panel 1: rect 0 56 200 28
+  text: "Bread", color default
+button 8 in panel 1: rect 200 56 80 28
+  text: "1", color default
+button 9 in panel 1: rect 280 56 100 28
+  text: "35", color default
+button 10 in panel 1: rect 0 84 200 28
+  text: "Eggs", color default
+button 11 in panel 1: rect 200 84 80 28
+  text: "12", color default
+button 12 in panel 1: rect 280 84 100 28
+  text: "90", color default
+Rect 13 in panel 1: rect 0 111 1 1
+text 14 in panel 2: rect 500 0 121.55 16.90
+  text: "sort 0 down false", color default
+exit 0
+== sort: a second click on the same header turns it down [NV_WIN_FRAMES=6 NV_WIN_MOUSE=click 50,15 NV_WIN_MOUSE5=click 50,15]
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 200 28
+  text: "Name  v", color default, size 12, bold extra
+button 2 in panel 1: rect 200 0 80 28
+  text: "Qty", color default, size 12, bold extra
+button 3 in panel 1: rect 280 0 100 28
+  text: "Price", color default, size 12, bold extra
+button 4 in panel 1: rect 0 28 200 28
+  text: "Milk", color default
+button 5 in panel 1: rect 200 28 80 28
+  text: "2", color default
+button 6 in panel 1: rect 280 28 100 28
+  text: "40", color default
+button 7 in panel 1: rect 0 56 200 28
+  text: "Bread", color default
+button 8 in panel 1: rect 200 56 80 28
+  text: "1", color default
+button 9 in panel 1: rect 280 56 100 28
+  text: "35", color default
+button 10 in panel 1: rect 0 84 200 28
+  text: "Eggs", color default
+button 11 in panel 1: rect 200 84 80 28
+  text: "12", color default
+button 12 in panel 1: rect 280 84 100 28
+  text: "90", color default
+Rect 13 in panel 1: rect 0 111 1 1
+text 14 in panel 2: rect 500 0 114.40 16.90
+  text: "sort 0 down true", color default
+exit 0
+== sort: a third click turns it off [NV_WIN_FRAMES=8 NV_WIN_MOUSE=click 50,15 NV_WIN_MOUSE4=click 50,15 NV_WIN_MOUSE6=click 50,15]
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 200 28
+  text: "Name", color default, size 12, bold extra
+button 2 in panel 1: rect 200 0 80 28
+  text: "Qty", color default, size 12, bold extra
+button 3 in panel 1: rect 280 0 100 28
+  text: "Price", color default, size 12, bold extra
+button 4 in panel 1: rect 0 28 200 28
+  text: "Milk", color default
+button 5 in panel 1: rect 200 28 80 28
+  text: "2", color default
+button 6 in panel 1: rect 280 28 100 28
+  text: "40", color default
+button 7 in panel 1: rect 0 56 200 28
+  text: "Bread", color default
+button 8 in panel 1: rect 200 56 80 28
+  text: "1", color default
+button 9 in panel 1: rect 280 56 100 28
+  text: "35", color default
+button 10 in panel 1: rect 0 84 200 28
+  text: "Eggs", color default
+button 11 in panel 1: rect 200 84 80 28
+  text: "12", color default
+button 12 in panel 1: rect 280 84 100 28
+  text: "90", color default
+Rect 13 in panel 1: rect 0 111 1 1
+text 14 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== no sort word: a click on the header does nothing [NV_WIN_FRAMES=4 NV_WIN_MOUSE=click 50,15]
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 200 28
+  text: "Name", color default, size 12, bold extra
+button 2 in panel 1: rect 200 0 80 28
+  text: "Qty", color default, size 12, bold extra
+button 3 in panel 1: rect 280 0 100 28
+  text: "Price", color default, size 12, bold extra
+button 4 in panel 1: rect 0 28 200 28
+  text: "Milk", color default
+button 5 in panel 1: rect 200 28 80 28
+  text: "2", color default
+button 6 in panel 1: rect 280 28 100 28
+  text: "40", color default
+button 7 in panel 1: rect 0 56 200 28
+  text: "Bread", color default
+button 8 in panel 1: rect 200 56 80 28
+  text: "1", color default
+button 9 in panel 1: rect 280 56 100 28
+  text: "35", color default
+button 10 in panel 1: rect 0 84 200 28
+  text: "Eggs", color default
+button 11 in panel 1: rect 200 84 80 28
+  text: "12", color default
+button 12 in panel 1: rect 280 84 100 28
+  text: "90", color default
+Rect 13 in panel 1: rect 0 111 1 1
+text 14 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== resize: dragging the handle at the end of the first column widens it [NV_WIN_FRAMES=7 NV_WIN_MOUSE3=down 202,15 NV_WIN_MOUSE4=dragto 232,15 NV_WIN_MOUSE5=dragto 262,15 NV_WIN_MOUSE6=up 262,15]
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 4 rects
+button 1 in panel 1: rect 0 0 260 28
+  text: "Name", color default, size 12, bold extra
+Rect 2 in panel 1: rect 260 0 5 28
+  opacity: 14
+button 3 in panel 1: rect 265 0 80 28
+  text: "Qty", color default, size 12, bold extra
+Rect 4 in panel 1: rect 345 0 5 28
+  opacity: 14
+button 5 in panel 1: rect 350 0 100 28
+  text: "Price", color default, size 12, bold extra
+Rect 6 in panel 1: rect 450 0 5 28
+  opacity: 14
+button 7 in panel 1: rect 0 28 260 28
+  text: "Milk", color default
+button 8 in panel 1: rect 265 28 80 28
+  text: "2", color default
+button 9 in panel 1: rect 350 28 100 28
+  text: "40", color default
+button 10 in panel 1: rect 0 56 260 28
+  text: "Bread", color default
+button 11 in panel 1: rect 265 56 80 28
+  text: "1", color default
+button 12 in panel 1: rect 350 56 100 28
+  text: "35", color default
+button 13 in panel 1: rect 0 84 260 28
+  text: "Eggs", color default
+button 14 in panel 1: rect 265 84 80 28
+  text: "12", color default
+button 15 in panel 1: rect 350 84 100 28
+  text: "90", color default
+Rect 16 in panel 1: rect 0 111 1 1
+text 17 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== a column cannot be made narrower than its minimum [NV_WIN_FRAMES=7 NV_WIN_MOUSE3=down 202,15 NV_WIN_MOUSE4=dragto 100,15 NV_WIN_MOUSE5=dragto -300,15 NV_WIN_MOUSE6=up -300,15]
+  opacity: opaque
+widgets: 12 buttons, 1 texts, 4 rects
+button 1 in panel 1: rect 0 0 40 28
+  text: "Name", color default, size 12, bold extra
+Rect 2 in panel 1: rect 40 0 5 28
+  opacity: 14
+button 3 in panel 1: rect 45 0 80 28
+  text: "Qty", color default, size 12, bold extra
+Rect 4 in panel 1: rect 125 0 5 28
+  opacity: 14
+button 5 in panel 1: rect 130 0 100 28
+  text: "Price", color default, size 12, bold extra
+Rect 6 in panel 1: rect 230 0 5 28
+  opacity: 14
+button 7 in panel 1: rect 0 28 40 28
+  text: "Milk", color default
+button 8 in panel 1: rect 45 28 80 28
+  text: "2", color default
+button 9 in panel 1: rect 130 28 100 28
+  text: "40", color default
+button 10 in panel 1: rect 0 56 40 28
+  text: "Bread", color default
+button 11 in panel 1: rect 45 56 80 28
+  text: "1", color default
+button 12 in panel 1: rect 130 56 100 28
+  text: "35", color default
+button 13 in panel 1: rect 0 84 40 28
+  text: "Eggs", color default
+button 14 in panel 1: rect 45 84 80 28
+  text: "12", color default
+button 15 in panel 1: rect 130 84 100 28
+  text: "90", color default
+Rect 16 in panel 1: rect 0 111 1 1
+text 17 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== the program sorts its own data with table_order_texts / table_order_numbers
+  opacity: opaque
+widgets: 0 buttons, 1 texts
+text 1 in panel 1: rect 0 0 135.85 16.90
+  text: "[1, 2, 0] [2, 0, 1]", color default
+exit 0
+######## wrong words
+== wrong: Table without a column
+error: a Table needs its columns, like  Table("inv", column "Name" 200, column "Qty" 80 right).show { Row("Milk", "2") }
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400, color default).show {
+4 |         Table("inv").show {
+  |         ^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: Table without an id
+error: Table( needs its id first (a name in quotes, the list is known by it), like  Table("files", row height 28).show { .. }
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400, color default).show {
+4 |         Table().show {
+  |         ^^^^^^^^^^^^^^
+exit 1
+== wrong: an unknown Table word
+error: 'colour' is not a Table word. The Table words are: column "Name" 200 [left / center / right] [min 60], sort, resize, row height 28, selection none / one / many, reorder, rename, menu "Delete"
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400, color default).show {
+4 |         Table("inv", column "Name" 200, column "Qty" 80 right, column "Price" 100 center, colour red).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: column without a name
+error: a column is written  column "Name" 200  (title in quotes, then its width; also  left / center / right  and  min 60)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400, color default).show {
+4 |         Table("inv", column).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: column align is left / center / right
+error: 'middle' is not a column word: after the width a column has  left / center / right  and  min 60
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400, color default).show {
+4 |         Table("inv", column "Name" 200 middle).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== an extra cell with no column is not drawn (no error)
+  opacity: opaque
+widgets: 2 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 200 28
+  text: "Name", color default, size 12, bold extra
+button 2 in panel 1: rect 0 28 200 28
+  text: "Milk", color default
+Rect 3 in panel 1: rect 0 55 1 1
+text 4 in panel 2: rect 500 0 128.70 16.90
+  text: "sort -1 down false", color default
+exit 0
+== wrong: an unknown Tree word
+error: 'colour' is not a Tree word. The Tree words are: row height 28, selection none / one / many, reorder, rename, menu "Delete"
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 300, color default).show {
+4 |         Tree("t", colour red).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: Fold without a title
+error: Fold( needs the title first, like  Fold("src").show { .. }
+ --> one.niv:5
+  |
+4 |         Tree("t").show {
+5 |             Fold().show {
+  |             ^^^^^^^^^^^^^
+exit 1
+== wrong: an unknown Fold word
+error: 'colour' is not a Fold word. The Fold words are: icon "folder.svg", open, badge 3, extra "12"
+ --> one.niv:5
+  |
+4 |         Tree("t").show {
+5 |             Fold("src", colour red).show {
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: Fold in a Table (their rows are the same width everywhere)
+nivui: Fold(..) goes in a List, a Tree or straight in a panel - not in a Table or a Grid (their rows are the same width everywhere)
+exit 1
+== wrong: Fold in a Grid
+nivui: Fold(..) goes in a List, a Tree or straight in a panel - not in a Table or a Grid (their rows are the same width everywhere)
+exit 1
+== wrong: Tree inside a List: Karan will say
+error: a Tree inside a Scroll or another List: Karan will say how they work together (a Tree scrolls by itself)
+ --> one.niv:5
+  |
+4 |         List("k").show {
+5 |             Tree("t").show {
+  |             ^^^^^^^^^^^^^^^^
+exit 1

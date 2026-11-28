@@ -1,0 +1,7 @@
+fn ty_helper(x: Int) -> Int {
+    x + 1
+}
+
+fn ty_all(x: Int) -> Int {
+    lex_run(ast_make(x)) + ty_helper(x) + ty_helper(2)
+}

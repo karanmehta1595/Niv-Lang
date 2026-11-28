@@ -1,0 +1,10 @@
+import { http }
+print(http.get("http://127.0.0.1:8765/hello"))
+print(http.get("http://127.0.0.1:8765/redir"))
+print(http.get("http://127.0.0.1:8765/chunk"))
+print(http.get("http://127.0.0.1:8765/nope"))
+print(http.get("http://127.0.0.1:8765/loop"))
+print(http.post("http://127.0.0.1:8765/p", "hi there"))
+print(http.get("http://127.0.0.1:1/x"))
+print(http.get("ftp://x.com/"))
+print(http.get("junk"))

@@ -1,0 +1,13 @@
+1 +
+unknown_thing
+let y: Int = "a"
+let ok = 5
+ok + "a"
+nothing here(3)
+let z = 1 / 0
+[1, 2, 3][10]
+fn broken() {
+    nothing_here(1)
+}
+ok
+1 + 1

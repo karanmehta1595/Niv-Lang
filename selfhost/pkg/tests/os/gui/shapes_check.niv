@@ -1,0 +1,34 @@
+# B8 shapes_check (BOARD B8): by hand on the Mac (Core Graphics paths, written WITHOUT a compiler: look closely).
+#   cd /Users/karanmehta/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run shapes_check.niv
+# What to see, one under the other:
+#   1  Circle size 40, blue fill                          a round dot, smooth edge
+#   2  Circle radius 20, 3 px blue ring                    a dot in the text colour with a blue ring
+#   3  Ellipse size (80, 30), green                       wider than tall
+#   4  Line from (0,0) to (60,30), thickness 4, round ends   a slanting line, both ends round
+#   5  Line length 60, angle 90, thickness 2              a straight line going DOWN
+#   6  Triangle size 40                                   one point straight UP
+#   7  Triangle size 40, angle 180                        one point straight DOWN
+#   8  Star size 48 (5 points, inner 40)                  the normal 5-point star
+#   9  Star size 48, points 6, inner 70                   a fat 6-point star
+#  10  Star size 48, points 8, inner 20, hover(pop 2 px)  a thin spiky star, grows a bit with the mouse
+#  11  Circle size 40, blur 40, opacity 40                glass circle: blur only inside the circle (no square corners)
+# Light and Dark: no colour given = the text colour (black in Light, white in Dark).  Close the window with Cmd+Q.
+window {
+    title "shapes_check"
+    size 360 760
+}
+nivui {
+    Panel(left, fixed size 340).show {
+        Circle(size 40, color "0A84FF")
+        Circle(radius 20, stroke 3, stroke color "0A84FF")
+        Ellipse(size (80, 30), color "34C759")
+        Line(from (0, 0) to (60, 30), thickness 4, round ends, color "FF3B30")
+        Line(length 60, angle 90, thickness 2)
+        Triangle(size 40)
+        Triangle(size 40, angle 180)
+        Star(size 48)
+        Star(size 48, points 6, inner 70, color "FF9500")
+        Star(size 48, points 8, inner 20, hover(pop 2 px))
+        Circle(size 40, blur 40, opacity 40, color default)
+    }
+}

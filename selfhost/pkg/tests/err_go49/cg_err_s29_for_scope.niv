@@ -1,0 +1,2 @@
+for i in 0..2 { let inner = i }
+print(inner)

@@ -1,0 +1,18 @@
+# Lesson 3 - Math
+
+print(7 + 3)
+print(7 - 3)
+print(7 * 3)
+print(7 / 2)          # Int divided by Int stays a whole number: 3
+print(7.0 / 2)        # with a dot you get 3.5
+print(7 % 2)          # the rest after dividing: 1
+
+# Mixing Int and Float gives a Float
+print(2 * 1.5)
+
+# Change one type into another
+print(int(3.9))       # 3
+print(float(4))       # 4.0
+
+# Brackets work like in school
+print((2 + 3) * 4)

@@ -1,0 +1,293 @@
+# ui package (Niv): the MAC MEL (B14) - native menu bar, Dock menu, open / save panels, recent files, drag and drop, full screen, cursor, share / Quick Look, toast /
+# notification, Document (edited, autosave).  These are plain Niv functions (no new syntax): write them inside  Panel(..).show { }  or any fn the frame runs.
+# S = native (the Mac draws it).  The real work is runtime_os/nvmac.c (the same C everywhere, writes the NV_WIN_DUMP test dump) + nvmac_mac.m (Cocoa, small).
+#
+#   SHORTCUT (easy words)                                          LONGCUT (full control)
+#   SMenuItem("File", "Save", "Cmd+S").clicked { }                 mac_menu_item(menu, title, shortcut, kind, enabled, checked)   /  __c_mac_menu_item(..)
+#   SDockItem("Refresh all").clicked { }                           mac_dock_item(title, kind, enabled)
+#   SOpenPanel("Open", "niv, txt")  SSavePanel(..)                 mac_open_panel(title, types, mode)  mac_save_panel(title, name, types)
+#   Toast("Saved")   SNotify("Done", "3 files")                    mac_toast(text, ms)   mac_notify(title, body)
+#   a raw NSMenu / NSPanel / NSDocument  = KAMI (not built)
+# A menu item is written EVERY frame like a Button: the first time makes it, later it only gives .clicked.  "" as shortcut = no shortcut.
+# Menu names: "File", a submenu "File/Export", up to 3 levels.  The system keeps the app menu (About, Hide, Quit) and the Window menu (New Window, Minimize, Zoom, list).
+#
+# Words:  SMenuItem  SMenuTick  SMenuSeparator  SMenuEnable  SMenuRemove  SOpenRecentMenu  SDocumentMenu  SDockItem  SDockSeparator  SDockOptions
+#         SOpenPanel  SOpenFolderPanel  SOpenPanelMany  SSavePanel  recent_add  recent_files  recent_count  recent_clear  recent_remove
+#         dropped_files  dropped_text  drop_count  drag_out_file  fullscreen_on  fullscreen_off  fullscreen_toggle  window_is_fullscreen  set_cursor
+#         SShare  SShareFile  SQuickLook  Toast  ToastFor  SNotify
+#         document_new  document_open  document_set_text  document_text  document_path  document_title  document_edited  document_save  document_save_as
+#         document_save_with_panel  document_autosave
+
+struct UiMenuItem {
+    clicked: Bool
+}
+
+fn mac_flag(on: Bool) -> Int {
+    if on { return 1 }
+    0
+}
+
+# ---------------------------------------------------------------- menu bar --------------------------------------------------------------------------------
+# kind 0 = item, 2 = item with a tick.  Gives true in the frame after the person chose it (menu or shortcut key).
+fn mac_menu_item(menu: String, title: String, shortcut: String, kind: Int, enabled: Bool, checked: Bool) -> Bool {
+    __c_mac_menu_item(menu, title, shortcut, kind, mac_flag(enabled), mac_flag(checked)) == 1
+}
+
+fn SMenuItem(menu: String, title: String, shortcut: String) -> UiMenuItem {
+    UiMenuItem(mac_menu_item(menu, title, shortcut, 0, true, false))
+}
+
+# a tick in front of the title while `ticked` is true (View > Show Sidebar)
+fn SMenuTick(menu: String, title: String, shortcut: String, ticked: Bool) -> UiMenuItem {
+    UiMenuItem(mac_menu_item(menu, title, shortcut, 2, true, ticked))
+}
+
+# the item is grey while `enabled` is false
+fn SMenuItemIf(menu: String, title: String, shortcut: String, enabled: Bool) -> UiMenuItem {
+    UiMenuItem(mac_menu_item(menu, title, shortcut, 0, enabled, false))
+}
+
+fn SMenuSeparator(menu: String) -> Int {
+    __c_mac_menu_item(menu, "", "", 1, 1, 0)
+}
+
+fn SMenuEnable(menu: String, title: String, on: Bool) -> Int {
+    __c_mac_menu_enable(menu, title, mac_flag(on))
+}
+
+fn SMenuRemove(menu: String, title: String) -> Int {
+    __c_mac_menu_remove(menu, title)
+}
+
+# "Open Recent" submenu of `menu` with the last files (newest first) and Clear Menu.  Gives the path the person chose in this frame ("" = none).
+fn SOpenRecentMenu(menu: String) -> String {
+    __c_mac_recent_menu(menu)
+}
+
+# File menu of a text document in one line: Open... (Cmd+O), Open Recent, Save (Cmd+S), Save As... (Cmd+Shift+S) - all wired to the Document functions below.
+# Gives true in the frame in which a file was opened or saved (then read the text with document_text()).  New is yours (Cmd+N makes it yours: the Window menu gives its key up).
+fn SDocumentMenu(menu: String) -> Bool {
+    let changed = false
+    if SMenuItem(menu, "Open...", "Cmd+O").clicked {
+        let p = SOpenPanel("Open", "")
+        if p != "" and document_open(p) { changed = true }
+    }
+    let r = SOpenRecentMenu(menu)
+    if r != "" {
+        if document_open(r) { changed = true } else { recent_remove(r) }
+    }
+    SMenuSeparator(menu)
+    if SMenuItem(menu, "Save", "Cmd+S").clicked {
+        if document_save_with_panel() { changed = true }
+    }
+    if SMenuItem(menu, "Save As...", "Cmd+Shift+S").clicked {
+        let p = SSavePanel("Save As", document_title(), "")
+        if p != "" and document_save_as(p) { changed = true }
+    }
+    changed
+}
+
+# ---------------------------------------------------------------- Dock menu -------------------------------------------------------------------------------
+# The system adds New Window and the list of the windows; these are your own items (above them).
+fn mac_dock_item(title: String, kind: Int, enabled: Bool) -> Bool {
+    __c_mac_dock_item(title, kind, mac_flag(enabled)) == 1
+}
+
+fn SDockItem(title: String) -> UiMenuItem {
+    UiMenuItem(mac_dock_item(title, 0, true))
+}
+
+fn SDockSeparator() -> Int {
+    __c_mac_dock_item("", 1, 1)
+}
+
+# SDockOptions(list of windows shown, New Window shown)
+fn SDockOptions(window_list: Bool, new_window: Bool) -> Int {
+    __c_mac_dock_option(1, mac_flag(window_list))
+    __c_mac_dock_option(2, mac_flag(new_window))
+}
+
+# ---------------------------------------------------------------- open / save panels ------------------------------------------------------------------------
+# types: the file endings that can be chosen, "niv, txt, png" ("" = every file).  "" back = the person pressed Cancel.
+# mode 0 = a file, 1 = a folder, 2 = many files (the paths come joined by a new line)
+fn mac_open_panel(title: String, types: String, mode: Int) -> String {
+    __c_mac_open_panel(title, types, mode)
+}
+
+fn mac_save_panel(title: String, name: String, types: String) -> String {
+    __c_mac_save_panel(title, name, types)
+}
+
+fn SOpenPanel(title: String, types: String) -> String {
+    __c_mac_open_panel(title, types, 0)
+}
+
+fn SOpenFolderPanel(title: String) -> String {
+    __c_mac_open_panel(title, "", 1)
+}
+
+fn SOpenPanelMany(title: String, types: String) -> String {
+    __c_mac_open_panel(title, types, 2)
+}
+
+# SSavePanel("Save As", "note.txt", "txt")  (name = the name the field starts with)
+fn SSavePanel(title: String, name: String, types: String) -> String {
+    __c_mac_save_panel(title, name, types)
+}
+
+# recent files (kept between runs, 10, newest first; the Dock also lists them).  document_open / document_save_as add to it by themselves.
+fn recent_add(path: String) -> Int {
+    __c_mac_recent_add(path)
+}
+
+fn recent_remove(path: String) -> Int {
+    __c_mac_recent_remove(path)
+}
+
+fn recent_clear() -> Int {
+    __c_mac_recent_clear()
+}
+
+fn recent_count() -> Int {
+    __c_mac_recent_count()
+}
+
+# the paths joined by a new line (newest first)
+fn recent_files() -> String {
+    __c_mac_recent_list()
+}
+
+# ---------------------------------------------------------------- drag and drop --------------------------------------------------------------------------
+# What the person dropped on the window: seen in ONE frame (the frame after the drop), "" the other frames.
+fn dropped_files() -> String {
+    __c_mac_dropped_files()
+}
+
+fn dropped_text() -> String {
+    __c_mac_dropped_text()
+}
+
+fn drop_count() -> Int {
+    __c_mac_drop_count()
+}
+
+# starts dragging a file OUT of the window (call it while the mouse button is down on your widget)
+fn drag_out_file(path: String) -> Int {
+    __c_mac_drag_out(path)
+}
+
+# ---------------------------------------------------------------- full screen, cursor ---------------------------------------------------------------------
+fn fullscreen_on() -> Int {
+    __c_mac_fullscreen(1)
+}
+
+fn fullscreen_off() -> Int {
+    __c_mac_fullscreen(0)
+}
+
+fn fullscreen_toggle() -> Int {
+    __c_mac_fullscreen(2)
+}
+
+fn window_is_fullscreen() -> Bool {
+    __c_mac_is_fullscreen() == 1
+}
+
+# The cursor of THIS frame (write it every frame it should show, e.g. when a Button is hovered):
+# arrow text hand grab grabbing crosshair not_allowed resize_left_right resize_up_down resize_left resize_right resize_up resize_down hidden
+fn set_cursor(name: String) -> Int {
+    __c_mac_cursor(name)
+}
+
+# ---------------------------------------------------------------- share, Quick Look, toast, notification ------------------------------------------------------
+fn SShare(text: String) -> Int {
+    __c_mac_share_text(text)
+}
+
+fn SShareFile(path: String) -> Int {
+    __c_mac_share_file(path)
+}
+
+# the space-bar preview of the Finder
+fn SQuickLook(path: String) -> Int {
+    __c_mac_quick_look(path)
+}
+
+fn mac_toast(text: String, ms: Int) -> Int {
+    __c_mac_toast(text, ms)
+}
+
+# a small message that fades by itself (2.5 seconds)
+fn Toast(text: String) -> Int {
+    __c_mac_toast(text, 2500)
+}
+
+fn ToastFor(text: String, seconds: Float) -> Int {
+    __c_mac_toast(text, round(seconds * 1000.0))
+}
+
+fn mac_notify(title: String, body: String) -> Int {
+    __c_mac_notify(title, body)
+}
+
+# a system notification (Notification Center)
+fn SNotify(title: String, body: String) -> Int {
+    __c_mac_notify(title, body)
+}
+
+# ---------------------------------------------------------------- Document -------------------------------------------------------------------------------------
+# One text document per program: its path, its text, "edited" (the dot in the close button of the window), autosave.
+#   document_set_text(text)   tell it the text of your editor every frame (it notices the change and marks the document edited)
+#   document_text()           the text (after document_open)
+#   document_save()           saves to its path; false when it could not write.   document_save_with_panel() asks with a save panel when there is no path yet.
+fn document_new() -> Int {
+    __c_mac_doc_new()
+}
+
+fn document_open(path: String) -> Bool {
+    __c_mac_doc_open(path) == 1
+}
+
+fn document_set_text(text: String) -> Int {
+    __c_mac_doc_set_text(text)
+}
+
+fn document_text() -> String {
+    __c_mac_doc_text()
+}
+
+fn document_path() -> String {
+    __c_mac_doc_path()
+}
+
+# the file name, or "Untitled"
+fn document_title() -> String {
+    __c_mac_doc_title()
+}
+
+fn document_edited() -> Bool {
+    __c_mac_doc_edited() == 1
+}
+
+# true = saved.  No path yet = false (use document_save_with_panel, or document_save_as(path)).
+fn document_save() -> Bool {
+    __c_mac_doc_save() == 1
+}
+
+fn document_save_as(path: String) -> Bool {
+    __c_mac_doc_save_as(path) == 1
+}
+
+fn document_save_with_panel() -> Bool {
+    let n = __c_mac_doc_save()
+    if n == 1 { return true }
+    if n == 0 { return false }
+    let p = SSavePanel("Save", document_title(), "")
+    if p == "" { return false }
+    document_save_as(p)
+}
+
+# every `seconds` seconds, while the document is edited, it is saved by itself (to its path; a document without a path goes to a recovery file).  -1 = off.
+fn document_autosave(seconds: Int) -> Int {
+    __c_mac_doc_autosave(seconds)
+}

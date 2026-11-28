@@ -1,0 +1,55 @@
+import { threads, time }
+fn greet(name: String, n: Int) -> String { name + "-" + text(n) }
+fn total(xs: List of Int) -> Int {
+    let s = 0
+    for x in xs { s = s + x }
+    s
+}
+fn shout(s: String) -> String { s.upper() + "!" }
+fn quiet(x: Int) { time.sleep(0.05) }
+fn boom(x: Int) -> Int {
+    if x > 1 { panic("too big") }
+    x
+}
+fn half(x: Float) -> Float { x / 2.0 }
+
+let a = threads.spawn(greet, "bob", 7)
+let b = threads.spawn(total, [1, 2, 3, 4])
+let c = threads.spawn(quiet, 1)
+print(a.wait(), b.wait())
+c.wait()
+print(a.wait())
+print(a.is_done())
+let e = threads.spawn(boom, 1)
+print(e.wait())
+print(threads.parallel(["a", "bb", "ccc"], shout))
+print(threads.parallel([1.0, 3.0, 5.0], half))
+let big: List of Int = []
+for i in 0..1000 { big.add(i) }
+fn sq(n: Int) -> Int { n * n }
+let sq_all = threads.parallel(big, sq)
+print(len(sq_all), sq_all[999], total(sq_all))
+print(threads.cpus() >= 1)
+
+let box: Chan of String = threads.channel()
+print(box.len(), box.try_receive())
+box.send("one")
+box.send("two")
+print(box.len())
+print(box.receive(), box.try_receive(), box.try_receive())
+print(box.receive_wait(0.1))
+print(box.receive_wait(1))
+box.close()
+print(box.receive())
+
+let sh = threads.shared(10)
+sh.add(5)
+sh.set(sh.get() * 2)
+print(sh.get())
+let fl = threads.shared(1.5)
+fl.add(2.25)
+print(fl.get())
+let li = threads.shared([1, 2])
+let snap = li.get()
+snap.add(99)
+print(li.get(), snap)

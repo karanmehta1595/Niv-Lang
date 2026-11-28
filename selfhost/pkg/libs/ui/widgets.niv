@@ -1,0 +1,41 @@
+# ui package (Niv): the things a window holds (no drawing yet: the OS layer comes later, designed with Karan)
+struct UiButton {
+    label: String
+    area: UiRect
+    color: UiColor
+    hover: Bool
+    pressed: Bool
+}
+
+struct UiWindow {
+    title: String
+    width: Float
+    height: Float
+    buttons: List of UiButton
+}
+
+fn ui_window(title: String, width: Float, height: Float) -> UiWindow {
+    let none_list: List of UiButton = []
+    UiWindow(title, width, height, none_list)
+}
+
+fn ui_button(label: String, x: Float, y: Float, w: Float, h: Float) -> UiButton {
+    UiButton(label, ui_rect(x, y, w, h), ui_rgb(60, 60, 60), false, false)
+}
+
+# which button is under the pointer (-1 = none)
+fn ui_button_at(win: UiWindow, px: Float, py: Float) -> Int {
+    for i in 0..len(win.buttons) {
+        if ui_rect_has(win.buttons[i].area, px, py) { return i }
+    }
+    -1
+}
+
+# a text picture of the window (for tests; the real drawing comes with the OS layer)
+fn ui_describe(win: UiWindow) -> String {
+    let out: List of String = ["window \"" + win.title + "\" " + text(win.width) + "x" + text(win.height)]
+    for b in win.buttons {
+        out.add("  button \"" + b.label + "\" at " + text(b.area.x) + "," + text(b.area.y) + " " + ui_color_text(b.color))
+    }
+    out.join("\n")
+}

@@ -1,0 +1,7 @@
+import { process }
+process.run("echo", ["from repl"])
+import { time }
+let t = 3
+t
+import { nothing_here }
+t + 1

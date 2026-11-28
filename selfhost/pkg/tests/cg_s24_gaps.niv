@@ -1,0 +1,21 @@
+# S24 (GAPS 47/49, 54, 79/101, 135 ok-forms)
+enum Shape { Circle(r), Sq(s) }
+let c = Shape.Circle(2.5)
+if c is Circle(r) { print(r) }
+
+let a: Map of String to Int = {"a": 1, "b": 2}
+let b: Map of String to Int = {"b": 2, "a": 1}
+let d: Map of String to Int = {"a": 1, "b": 3}
+print(a == b)
+print(a == d)
+print(set([1, 2, 3]) == set([3, 2, 1]))
+print(set([1, 2]) == set([1, 2, 3]))
+
+let big: u64 = 18446744073709551615
+print(big)
+let huge: u128 = 340282366920938463463374607431768211455
+print(huge)
+let over = 9223372036854775808
+print(over)
+let ok: List of Int = [1, 2]
+print(ok)

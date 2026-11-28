@@ -1,0 +1,35 @@
+struct Cal => calc {
+    n1: Float is 1.5
+    n2: Float is 2.0
+    result: Float is 0.0
+    name: String is "cal"
+    items: List of Int is []
+}
+
+struct Other {
+    x: Int is 7
+}
+
+fn add_them() {
+    Cal.result = Cal.n1 + Cal.n2
+    Cal.items.add(3)
+}
+
+fn show() {
+    print("result {calc.result} name {Cal.name} items {Cal.items}")
+    print(self.n1)
+}
+
+fn bump(&c: Cal) {
+    c.n1 = c.n1 + 10.0
+}
+
+add_them()
+show()
+bump(&Cal)
+bump(&calc)
+print(Cal.n1)
+let o = Other()
+print(o.x)
+calc.name = "changed"
+print(Cal.name)

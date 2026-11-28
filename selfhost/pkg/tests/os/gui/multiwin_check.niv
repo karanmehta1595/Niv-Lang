@@ -1,0 +1,47 @@
+# B9 multiwin_check: by hand on the Mac (real windows; the Linux tests only see the NV_WIN_DUMP text).
+#   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run multiwin_check.niv
+# What to see: the main window has 5 buttons.  "Settings" opens / raises the window "settings" (one window only); "Toggle" opens and closes it;
+# "Note" opens another "note" window every time (many windows, each prints its window number); "Dialog" opens a modal floating child of the main window
+# (the main window takes no click until the dialog is closed); "Close dialog" in the dialog closes it.  New Window (Cmd+N / Dock) opens one more main window.
+# Closing the main window ends the program (Cmd+Q too).  The text shown with print(..) goes to the Terminal.
+window {
+    title "multiwin_check"
+    size 420 260
+}
+nivui {
+    let opened = 0
+    Panel(center, color default).show {
+        let settings = Button(size (120, 32), text(Text("Settings"), size 13))
+        let toggle = Button(size (120, 32), text(Text("Toggle"), size 13))
+        let note = Button(size (120, 32), text(Text("Note"), size 13))
+        let dialog = Button(size (120, 32), text(Text("Dialog"), size 13))
+        let count = Button(size (120, 32), text(Text("Count"), size 13))
+        if settings.clicked { open_window("settings") }
+        if toggle.clicked { toggle_window("settings") }
+        if note.clicked { open_window("note") opened += 1 }
+        if dialog.clicked { open_window("dialog") }
+        if count.clicked {
+            let a = window_count("settings")
+            let b = window_count("note")
+            print("windows: settings {a}, note {b}")
+        }
+    }
+    Window("settings", title "Settings", size 360 220, remember size, remember position).show {
+        Panel(center, color default).show {
+            let close = Button(size (120, 32), text(Text("Close me"), size 13))
+            if close.clicked { close_this_window() }
+        }
+    }
+    Window("note", title "Note", size 300 180, many windows, on screen 1).show {
+        Panel(center, color default).show {
+            let hello = Button(size (160, 32), text(Text("I am a note"), size 13))
+            if hello.clicked { print("note button: window {window_number()}") }
+        }
+    }
+    Window("dialog", title "Dialog", size 280 160, float, modal, child of "main", closes with parent).show {
+        Panel(center, color default).show {
+            let done = Button(size (140, 32), text(Text("Close dialog"), size 13))
+            if done.clicked { close_this_window() }
+        }
+    }
+}

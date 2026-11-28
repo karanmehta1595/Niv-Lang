@@ -1,0 +1,4 @@
+import { threads }
+let box: Chan of Int = threads.channel()
+box.close()
+box.send(1)

@@ -1,0 +1,6 @@
+fn find(xs: List of Int) -> Int {
+    for x in xs {
+        if x > 2 { return x }
+    }
+}
+print(find([1, 2, 3]))

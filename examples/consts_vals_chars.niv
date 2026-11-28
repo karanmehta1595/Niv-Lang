@@ -1,0 +1,33 @@
+# val, const and Char together
+const tax = 18
+Const secret = 7
+const greeting = "hello"
+const letter = 'z'
+
+let base = 200
+let label = "price"
+
+fn with_tax(n: Int) -> Int {
+    return n + n * tax / 100
+}
+
+fn shout(c: Char) -> Char {
+    if c >= 'a' and c <= 'z' {
+        return char(int(c) - 32)
+    }
+    return c
+}
+
+print(label, with_tax(base))
+print(greeting, letter, shout(letter), shout('5'))
+print(int('a'), char(98), 'a' < 'b')
+
+let count = secret
+for i in 0..3 {
+    count = count + tax
+}
+print(count)
+
+let base = base + 1
+print(base)
+print("{tax:+}|{letter:?}|{greeting:>8}|{secret:03}")

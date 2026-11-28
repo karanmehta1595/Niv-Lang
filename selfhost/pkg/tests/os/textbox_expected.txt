@@ -1,0 +1,2645 @@
+######## basics: a one-line box
+== an empty one-line box with a hint (frame off by default)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  hint: "Your name"
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== typing: letters come in, .changed is true, the program's text follows [NV_WIN_TEXT=1: type hello]
+changed [hello]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello" (5 letters, 1 line)
+  hint: "Name"
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== typing with the caret in the middle (left left, then XY) [NV_WIN_TEXT=1: type hello | key left | key left | type XY]
+changed [helXYlo]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "helXYlo" (7 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== selection with shift+left (two letters) [NV_WIN_TEXT=1: type hello world | key shift+left | key shift+left]
+changed [hello world]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 10 (offset 9, row 1)
+  selection: "ld" (offset 9 to 11)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== a selection is replaced by typing [NV_WIN_TEXT=1: type hello world | key shift+left | key shift+left | type Z]
+changed [hello worZ]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello worZ" (10 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 11 (offset 10, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== Cmd+A selects all [NV_WIN_TEXT=1: type hello | key cmd+a]
+changed [hello]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello" (5 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: "hello" (offset 0 to 5)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== Cmd+C then Cmd+V pastes the copy at the caret [NV_WIN_TEXT=1: type abc | key cmd+a | key cmd+c | key right | key cmd+v]
+changed [abcabc]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "abcabc" (6 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 7 (offset 6, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== Cmd+X cuts, Cmd+V puts it back at the start [NV_WIN_TEXT=1: type abc def | key shift+left | key shift+left | key shift+left | key cmd+x | key home | key cmd+v]
+changed [defabc ]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "defabc " (7 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 4 (offset 3, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 3, redo steps: 0
+exit 0
+== paste of a text from outside (clip step) [NV_WIN_TEXT=1: clip from outside | key cmd+v]
+changed [from outside]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "from outside" (12 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 13 (offset 12, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== Home and End [NV_WIN_TEXT=1: type hello | key home | type > | key end | type <]
+changed [>hello<]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: ">hello<" (7 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 8 (offset 7, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 3, redo steps: 0
+exit 0
+== Cmd+left / Cmd+right = start / end of the line [NV_WIN_TEXT=1: type hello | key cmd+left | type [ | key cmd+right | type ]]
+changed [[hello]]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "[hello]" (7 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 8 (offset 7, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 3, redo steps: 0
+exit 0
+== alt+left jumps a word [NV_WIN_TEXT=1: type one two three | key alt+left | key alt+left | type _]
+changed [one _two three]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "one _two three" (14 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== backspace and delete [NV_WIN_TEXT=1: type abcdef | key left | key left | key backspace | key delete]
+changed [abcf]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "abcf" (4 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 4 (offset 3, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 3, redo steps: 0
+exit 0
+== alt+backspace deletes a word [NV_WIN_TEXT=1: type one two three | key alt+backspace | key alt+backspace]
+changed [one ]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "one " (4 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 5 (offset 4, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 3, redo steps: 0
+exit 0
+== cmd+backspace deletes to the start of the line [NV_WIN_TEXT=1: type one two | key cmd+backspace]
+changed []
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== left with a selection goes to its start (no move by one) [NV_WIN_TEXT=1: type hello | key shift+left | key shift+left | key left]
+changed [hello]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello" (5 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 4 (offset 3, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== Enter in a one-line box: .entered, no new line [NV_WIN_TEXT=1: type go | key enter]
+changed [go]
+entered [go]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "go" (2 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 3 (offset 2, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  entered: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== a new line typed into a one-line box becomes a space [NV_WIN_TEXT=1: type a\nb]
+changed [a b]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "a b" (3 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 4 (offset 3, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== .focused after a click [NV_WIN_TEXT=1: click 10,5]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  focused: yes
+  undo steps: 0, redo steps: 0
+exit 0
+== Escape takes the keyboard away [NV_WIN_TEXT=1: focus | key escape]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== undo: one typed text is one step (one typed text is one step; frame 2 types, frame 3 undoes) [NV_WIN_FRAMES=3 NV_WIN_TEXT=1: type hello world NV_WIN_TEXT3=1: key cmd+z]
+changed [hello world]
+focused
+changed []
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 0, redo steps: 1
+exit 0
+== undo twice, then redo (Cmd+Shift+Z) [NV_WIN_FRAMES=4 NV_WIN_TEXT=1: type hello world NV_WIN_TEXT3=1: key cmd+z | key cmd+z | key cmd+shift+z]
+changed [hello world]
+focused
+changed [hello world]
+focused
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 12 (offset 11, row 1)
+  selection: none
+  focused: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== undo of a selection that was replaced [NV_WIN_FRAMES=3 NV_WIN_TEXT=1: type abc def | key cmd+a | type Q NV_WIN_TEXT3=1: key cmd+z]
+changed [Q]
+focused
+changed [abc def]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "abc def" (7 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 8 (offset 7, row 1)
+  selection: "abc def" (offset 0 to 7)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 1
+exit 0
+== backspaces in a row are one undo step [NV_WIN_FRAMES=3 NV_WIN_TEXT=1: type abcdef | key backspace | key backspace | key backspace NV_WIN_TEXT3=1: key cmd+z]
+changed [abc]
+focused
+changed [abcdef]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "abcdef" (6 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 7 (offset 6, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 1
+exit 0
+== mouse: a click puts the caret between letters [NV_WIN_TEXT=1: type hello world | click 30,5]
+changed [hello world]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 5 (offset 4, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== mouse: drag selects [NV_WIN_TEXT=1: type hello world | drag 8,5,50,5]
+changed [hello world]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 8 (offset 7, row 1)
+  selection: "ello w" (offset 1 to 7)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== mouse: double click selects a word [NV_WIN_TEXT=1: type hello world | dblclick 10,5]
+changed [hello world]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: "hello" (offset 0 to 5)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== mouse: triple click selects the line [NV_WIN_TEXT=1: type hello world | tripleclick 10,5]
+changed [hello world]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 12 (offset 11, row 1)
+  selection: "hello world" (offset 0 to 11)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== mouse: shift+click extends the selection [NV_WIN_TEXT=1: type hello world | click 5,5 | shiftclick 40,5]
+changed [hello world]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hello world" (11 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 7 (offset 6, row 1)
+  selection: "ello " (offset 1 to 6)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== UTF-8: a letter outside ASCII is one letter [NV_WIN_TEXT=1: type é€x | key left | key left | key backspace]
+changed [€x]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "€x" (2 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== password: dots in the dump, copy does nothing [NV_WIN_TEXT=1: type secret | key cmd+a | key cmd+c]
+changed [secret]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: shown as 6 dots (6 letters)
+  box: one line, wrap off, password
+  font size: 13, padding: 0
+  caret: line 1, column 7 (offset 6, row 1)
+  selection: "secret" (offset 0 to 6)
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== read only: typing and deleting do nothing, selecting works [NV_WIN_TEXT=1: type x | key backspace | key cmd+a]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "fixed text" (10 letters, 1 line)
+  box: one line, wrap off, read only
+  font size: 13, padding: 0
+  caret: line 1, column 11 (offset 10, row 1)
+  selection: "fixed text" (offset 0 to 10)
+  focused: yes
+  undo steps: 0, redo steps: 0
+exit 0
+== char limit 5 cuts what is typed [NV_WIN_TEXT=1: type abcdefgh]
+changed [abcde]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "abcde" (5 letters, 1 line)
+  box: one line, wrap off, char limit 5
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== char limit also cuts a paste [NV_WIN_TEXT=1: clip 1234567890 | key cmd+v]
+changed [1234]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "1234" (4 letters, 1 line)
+  box: one line, wrap off, char limit 4
+  font size: 13, padding: 0
+  caret: line 1, column 5 (offset 4, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== typing in a box that does not have the keyboard does nothing [NV_WIN_TEXT=1: blur | type typed]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== focus: the box has the keyboard from the first frame [NV_WIN_TEXT=1: type typed]
+focused
+changed [typed]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "typed" (5 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+######## many lines
+== Enter makes a new line, up / down move by row [NV_WIN_TEXT=1: type one | key enter | type two | key enter | type three | key up | key up | key end]
+changed [one
+two
+three]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 101.40
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "one\ntwo\nthree" (13 letters, 3 lines)
+  box: many lines, 6 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 4 (offset 3, row 1)
+  selection: none
+  rows: 3
+  focused: yes
+  changed: yes
+  undo steps: 5, redo steps: 0
+exit 0
+== line numbers and mono [NV_WIN_TEXT=1: type a\nb\nc]
+changed [a
+b
+c]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 135.20
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "a\nb\nc" (5 letters, 3 lines)
+  box: many lines, 8 rows high, wrap off, line numbers (gutter 23.80), mono
+  font size: 13, padding: 0
+  caret: line 3, column 2 (offset 5, row 3)
+  selection: none
+  rows: 3
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== the gutter grows with the digits (12 lines) [NV_WIN_TEXT=1: type 1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12]
+changed [1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 338
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12" (26 letters, 12 lines)
+  box: many lines, 20 rows high, wrap off, line numbers (gutter 31.60), mono
+  font size: 13, padding: 0
+  caret: line 12, column 3 (offset 26, row 12)
+  selection: none
+  rows: 12
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== lines fill takes the rest of the panel height [NV_WIN_TEXT=1: type x]
+changed [x]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 600
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "x" (1 letters, 1 line)
+  box: many lines, fills the room, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 2 (offset 1, row 1)
+  selection: none
+  rows: 1
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== wrap: a long line breaks at the width (the default for many lines) [NV_WIN_TEXT=1: type aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn]
+changed [aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 120 101.40
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn" (69 letters, 1 line)
+  box: many lines, 6 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 70 (offset 69, row 5)
+  selection: none
+  rows: 5
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== wrap(false): the line stays long and the box scrolls sideways [NV_WIN_TEXT=1: type aaaa bbbb cccc dddd eeee ffff gggg hhhh]
+changed [aaaa bbbb cccc dddd eeee ffff gggg hhhh]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 120 50.70
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "aaaa bbbb cccc dddd eeee ffff gggg hhhh" (39 letters, 1 line)
+  box: many lines, 3 rows high, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 40 (offset 39, row 1)
+  selection: none
+  rows: 1
+  scroll: x 160.85 y 0
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== the caret at the end of many lines scrolls the box down [NV_WIN_TEXT=1: type 1\n2\n3\n4\n5\n6\n7\n8\n9\n10]
+changed [1
+2
+3
+4
+5
+6
+7
+8
+9
+10]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 50.70
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10" (20 letters, 10 lines)
+  box: many lines, 3 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 10, column 3 (offset 20, row 10)
+  selection: none
+  rows: 10
+  scroll: x 0 y 118.30
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== wheel scroll over the box [NV_WIN_TEXT=1: type 1\n2\n3\n4\n5\n6\n7\n8 | key cmd+up | scroll 0,-30]
+changed [1
+2
+3
+4
+5
+6
+7
+8]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 50.70
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "1\n2\n3\n4\n5\n6\n7\n8" (15 letters, 8 lines)
+  box: many lines, 3 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  rows: 8
+  scroll: x 0 y 30
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== Tab in many lines types spaces [NV_WIN_TEXT=1: focus | key tab | type x]
+changed [    x]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 50.70
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "    x" (5 letters, 1 line)
+  box: many lines, 3 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  rows: 1
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+== page down and cmd+up [NV_WIN_TEXT=1: type 1\n2\n3\n4\n5\n6\n7\n8\n9 | key cmd+up | key pagedown]
+changed [1
+2
+3
+4
+5
+6
+7
+8
+9]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 67.60
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "1\n2\n3\n4\n5\n6\n7\n8\n9" (17 letters, 9 lines)
+  box: many lines, 4 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 5, column 1 (offset 8, row 5)
+  selection: none
+  rows: 9
+  scroll: x 0 y 16.90
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== shift+down / shift+up extend by rows, a new line replaces the selection [NV_WIN_TEXT=1: type line one\nline two\nline three | key cmd+up | key down | key end | key up | key shift+down | key enter]
+changed [line one
+
+line three]
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 84.50
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "line one\n\nline three" (20 letters, 3 lines)
+  box: many lines, 5 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 2, column 1 (offset 9, row 2)
+  selection: none
+  rows: 3
+  focused: yes
+  changed: yes
+  undo steps: 2, redo steps: 0
+exit 0
+######## size and looks
+== size words: width / height with numbers
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 200 60
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: many lines, 3 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  rows: 1
+  undo steps: 0, redo steps: 0
+exit 0
+== size (w, h) like a Button
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 200 50
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== width / height from variables and an expression (BOARD cy-b)
+warning: variable `t` is never used
+ --> one.niv:7
+  |
+6 |         let h = 30
+7 |         let t = TextBox(&name, width limit, height h + 10)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _t
+
+niv: 1 warning (the program still runs)
+
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 40
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== frame(true): a thin border and round corners
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 28.90
+  color: none (transparent)
+  frame: on
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45, frame line #000000@20
+  text: "" (0 letters, 1 line)
+  hint: "Name"
+  box: one line, wrap off
+  font size: 13, padding: 6
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #000000 alpha 20, dark #FFFFFF alpha 25
+  stroke drawn now: light #000000 alpha 20
+  radius: tl 6 tr 6 bl 6 br 6
+exit 0
+== frame(true) with the border written by the program
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 36.90
+  color: none (transparent)
+  frame: on
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45, frame line #000000@20
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 10
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: light #000000 alpha 20, dark #FFFFFF alpha 25
+  stroke drawn now: light #000000 alpha 20
+  radius: tl 12 tr 12 bl 12 br 12
+exit 0
+== border, radius, colour, opacity like a Button / Panel (no frame word)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 28.90
+  color: #FFFFFF
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 6
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+  opacity: 80
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: #336699
+  radius: tl 8 tr 8 bl 8 br 8
+exit 0
+== text color, hint color, font size, mono
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 20.80
+  color: none (transparent)
+  frame: off
+  text color: #CC0000
+  hint color: #888888
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  hint: "Search"
+  box: one line, wrap off, mono
+  font size: 16, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== colours for light and dark
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 28.90
+  color: light #FFFFFF, dark #222222
+  frame: on
+  text color: light #111111, dark #EEEEEE
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45, frame line #000000@20
+  text: "" (0 letters, 1 line)
+  hint: "x"
+  box: one line, wrap off
+  font size: 13, padding: 6
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #000000 alpha 20, dark #FFFFFF alpha 25
+  stroke drawn now: light #000000 alpha 20
+  radius: tl 6 tr 6 bl 6 br 6
+exit 0
+== light: the default colours (NV_WIN_DARK=0) [NV_WIN_DARK=0]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 28.90
+  color: none (transparent)
+  frame: on
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45, frame line #000000@20
+  text: "" (0 letters, 1 line)
+  hint: "x"
+  box: one line, wrap off
+  font size: 13, padding: 6
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #000000 alpha 20, dark #FFFFFF alpha 25
+  stroke drawn now: light #000000 alpha 20
+  radius: tl 6 tr 6 bl 6 br 6
+exit 0
+== dark: the default colours turn round (NV_WIN_DARK=1) [NV_WIN_DARK=1]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 28.90
+  color: none (transparent)
+  frame: on
+  text color: default
+  hint color: default (softer)
+  look now: dark, default text #FFFFFF, hint #FFFFFF@45, frame line #FFFFFF@25
+  text: "" (0 letters, 1 line)
+  hint: "x"
+  box: one line, wrap off
+  font size: 13, padding: 6
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #000000 alpha 20, dark #FFFFFF alpha 25
+  stroke drawn now: dark #FFFFFF alpha 25
+  radius: tl 6 tr 6 bl 6 br 6
+exit 0
+######## in a program
+== two boxes: a click chooses which one has the keyboard [NV_WIN_TEXT=1: type first ; 2: click 5,5 | type second]
+a [first]
+b [second]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 2 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "first" (5 letters, 1 line)
+  hint: "first"
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  changed: yes
+  undo steps: 1, redo steps: 0
+textbox 2 in panel 1: rect 0 16.90 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "second" (6 letters, 1 line)
+  hint: "second"
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 7 (offset 6, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== the program changes the text itself and the box shows it [NV_WIN_CLICK=1 NV_WIN_FRAMES=3]
+warning: variable `t` is never used
+ --> one.niv:6
+  |
+5 |         let reset = Button(size (40, 20))
+6 |         let t = TextBox(&name)
+  |         ^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _t
+
+niv: 1 warning (the program still runs)
+
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 1 buttons, 1 textboxes
+button 1 in panel 1: rect 0 0 40 20
+  color: none (transparent)
+textbox 2 in panel 1: rect 0 20 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "set by the program" (18 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 6 (offset 5, row 1)
+  selection: none
+  undo steps: 0, redo steps: 0
+exit 0
+== a text from a struct field: &self.body [NV_WIN_TEXT=1: type abc]
+body [start abc]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 320 50.70
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "start abc" (9 letters, 1 line)
+  box: many lines, 3 rows high, wrap on
+  font size: 13, padding: 0
+  caret: line 1, column 10 (offset 9, row 1)
+  selection: none
+  rows: 1
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+exit 0
+== TextBox in a Layout and in a fn [NV_WIN_TEXT=1: type hi]
+warning: variable `b` is never used
+  --> one.niv:10
+   |
+ 9 |             let t = field(&a, "in a fn")
+10 |             let b = Button(size (60, 24))
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: if this is on purpose, start the name with an underscore: _b
+
+niv: 1 warning (the program still runs)
+
+a [hi]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 1 buttons, 1 textboxes
+textbox 1 in panel 1: rect 10 10 200 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "hi" (2 letters, 1 line)
+  hint: "in a fn"
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 3 (offset 2, row 1)
+  selection: none
+  focused: yes
+  changed: yes
+  undo steps: 1, redo steps: 0
+button 2 in panel 1: rect 10 34.90 60 24
+  color: none (transparent)
+exit 0
+== a box in a hidden panel is not made, the text stays
+warning: variable `t` is never used
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320, visible false).show {
+5 |         let t = TextBox(&name)
+  |         ^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _t
+
+niv: 1 warning (the program still runs)
+
+name [kept]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  fixed size: 320
+  color: none (transparent)
+exit 0
+######## mistakes
+== TextEdit is not a name (TextBox is)
+error: unknown function 'TextEdit'
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextEdit(&name)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== TextBox( without the text
+error: TextBox( starts with the text it edits, written with & (the box changes it):  TextBox(&self.body, hint "Note", lines fill)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 320).show {
+4 |         let t = TextBox(hint "x")
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== TextBox() empty
+error: TextBox( needs the text to edit first, written with & :  TextBox(&self.body, hint "Note", lines fill)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 320).show {
+4 |         let t = TextBox()
+  |         ^^^^^^^^^^^^^^^^^
+
+exit 1
+== the text without &
+error: TextBox( starts with the text it edits, written with & (the box changes it):  TextBox(&self.body, hint "Note", lines fill)
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(name)
+  |         ^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a word that is not a TextBox word, with a guess
+error: 'hnt' is not a TextBox word. Did you mean  hint ? The TextBox words are: hint, hint color, lines N / lines fill, line numbers, mono, password, secret, eye, search, syntax NAME, colors LIST, find bar, find case, find word, find text, replace text, undo limit N, tab width N, read only, char limit N, frame(true), padding N, wrap(true), focus, font size N, text color, width N, height N, size, color, opacity, blur, stroke, stroke color, radius
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, hnt "x")
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== min width / max width are not words (BOARD cy-b)
+error: 'max' is not a TextBox word. The TextBox words are: hint, hint color, lines N / lines fill, line numbers, mono, password, secret, eye, search, syntax NAME, colors LIST, find bar, find case, find word, find text, replace text, undo limit N, tab width N, read only, char limit N, frame(true), padding N, wrap(true), focus, font size N, text color, width N, height N, size, color, opacity, blur, stroke, stroke color, radius
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, max width 300)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a word twice
+error: 'mono' is written twice in this TextBox
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, mono, mono)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== lines without a number
+error: lines needs a number of rows or fill:  lines 12  /  lines fill
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, lines)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== frame without brackets
+error: write  frame(true)  or  frame(false)
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, frame true)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== password with something after it
+error: password is written alone, with nothing after it
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, password 1)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== hint without the text
+error: hint needs the text:  hint "Your name"
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, hint)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== width without a number
+error: width needs a number, a variable or an expression after it, like  width 300
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, width)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a Button word (hover) is not a TextBox word
+error: 'hover' is not a TextBox word. Put the box in a Layout(..).show { } to place it (left N, center ..), or write its size with width / height / size
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, hover(pop 1.4 px))
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== place words are not TextBox words (use a Layout)
+error: 'left' is not a TextBox word. Put the box in a Layout(..).show { } to place it (left N, center ..), or write its size with width / height / size
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name, left 10)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a comma too many
+error: a TextBox word is missing between two commas
+ --> one.niv:5
+  |
+4 |     Panel(left, fixed size 320).show {
+5 |         let t = TextBox(&name,, mono)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== TextBox( not closed
+error: nivui is not closed
+ --> one.niv:2
+  |
+1 | window { }
+2 | nivui {
+  | ^^^^^^^
+  |
+  = help: write } at its end
+
+exit 1
+== a TextBox outside Panel(..).show { }
+warning: variable `t` is never used
+ --> one.niv:7
+  |
+6 |     let name = ""
+7 |     let t = make(&name)
+  |     ^^^^^^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _t
+
+niv: 1 warning (the program still runs)
+
+nivui: Button(..) / SButton(..) / Text(..) is used outside panel(..).show { }  - a button sits in a panel: call the fn that makes it from inside a show { } (BOARD cf)
+exit 1
+== the test script: an unknown step and an unknown box (stderr says it, the run goes on) [NV_WIN_TEXT=1: jump 3 ; 9: type x]
+NV_WIN_TEXT: 'jump' is not a step (type, key, click, dblclick, tripleclick, shiftclick, drag, clip, focus, blur, scroll, mark, commit, unmark, windowclick, barclick, cmd, cmds, get)
+NV_WIN_TEXT: there is no TextBox 9
+focused
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 320 600
+  fixed size: 320
+  color: none (transparent)
+widgets: 0 buttons, 1 textboxes
+textbox 1 in panel 1: rect 0 0 280 16.90
+  color: none (transparent)
+  frame: off
+  text color: default
+  hint color: default (softer)
+  look now: light, default text #121213, hint #121213@45
+  text: "" (0 letters, 1 line)
+  box: one line, wrap off
+  font size: 13, padding: 0
+  caret: line 1, column 1 (offset 0, row 1)
+  selection: none
+  focused: yes
+  undo steps: 0, redo steps: 0
+exit 0

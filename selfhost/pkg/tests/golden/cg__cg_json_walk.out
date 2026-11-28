@@ -1,0 +1,18 @@
+25.5 5
+could not read: not valid json at line 1, column 6: a ',' or ']' was expected
+null true
+first some(1) 5
+"first" {"name":"first","data":{"items":[{"price":10.5,"qty":2},{"price":3,"qty":4}],"meta":{"v":[1,[2,[3]]]}}}
+{"items":[{"price":10.5,"qty":2},{"price":3,"qty":4}],"meta":{"v":[1,[2,[3]]]}} 5
+null 0
+"text" 0
+a {"items":[{"price":10.5,"qty":2},{"price":3,"qty":4}],"meta":{"v":[1,[2,[3]]]}}
+b [true]
+{"a":{"items":[{"price":10.5,"qty":2},{"price":3,"qty":4}],"meta":{"v":[1,[2,[3]]]}},"b":[true]}
+true none
+niv bml2 d5d32ee2a54924d048b60d5a92702141 niv
+json anNvbg== 466deec76ecdf5fca6d38571f6324d54 json
+hash aGFzaA== 0800fc577294c34e0b28ad2839435945 hash
+true 379
+71e734c1d3d52deec77218f35ee069ccdb16bc418951d326ff5be8f62edd6c8b
+exit 0

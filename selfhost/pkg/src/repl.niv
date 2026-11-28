@@ -1,0 +1,609 @@
+# repl.niv - `niv repl` (S19): write a line, see the result.  Written in Niv, no Rust.
+#
+# How it works (simple): the repl keeps three lists - imports, definitions (fn / struct / enum / const ...) and "kept" lines
+# (let, a changed variable, a loop ...).  For every new line it makes ONE small Niv program: imports + definitions + kept lines
+# + a marker + the new line, checks it (drv_build2 in "check" mode, the mistakes come as lines), builds it, runs it and shows only
+# what comes AFTER the marker.  So the old lines run again every time, but their output is hidden.  A line that fails is
+# forgotten, the repl goes on.  A line that is an expression gets  print(..)  around it; if that does not fit (the line gives
+# nothing back, like  list.add(3) ) the line is run as it is.
+# Only words that Niv already has.  Meta commands: only  help  and  exit.
+import { env, files, process, stdin }
+
+struct Rpl {
+    imports: List of String
+    defs: List of String
+    keys: List of String
+    stmts: List of String
+    hist: List of String
+    dir: String
+    color: Bool
+    n: Int
+    nivc: String
+}
+
+# the line of the new part in the program is printed after this marker; everything before it is old output
+fn rpl_mark() -> String { "@@NIV-REPL-HERE@@" }
+
+fn rpl_code_mark() -> String { "@@NIV-REPL-CODE@@" }
+
+fn rpl_esc() -> String { text(from_code(27)) }
+
+fn rpl_nl() -> String { text(from_code(10)) }
+
+fn rpl_code(c: Char) -> Int { char_code(c) }
+
+fn rpl_is_word_char(c: Char) -> Bool {
+    c.is_letter() or c.is_digit() or rpl_code(c) == 95
+}
+
+# the first word of a text (letters, digits, _), after the spaces at the start
+fn rpl_first_word(src: String) -> String {
+    let out = ""
+    let started = false
+    let done = false
+    for c in src.chars() {
+        if done { continue }
+        if not started {
+            if c.is_space() { continue }
+            started = true
+        }
+        if rpl_is_word_char(c) {
+            out = out + text(c)
+        } else {
+            done = true
+        }
+    }
+    out
+}
+
+# how many { ( [ are still open at the end of the text (strings, characters and # notes are skipped)
+fn rpl_depth(src: String) -> Int {
+    let depth = 0
+    let mode = 0
+    let skip = false
+    for c in src.chars() {
+        let k = rpl_code(c)
+        if mode == 3 {
+            if k == 10 { mode = 0 }
+            continue
+        }
+        if mode == 1 or mode == 2 {
+            if skip {
+                skip = false
+            } else if k == 92 {
+                skip = true
+            } else if (mode == 1 and k == 34) or (mode == 2 and k == 39) {
+                mode = 0
+            }
+            continue
+        }
+        if k == 34 { mode = 1 } else if k == 39 { mode = 2 } else if k == 35 { mode = 3 } else if k == 123 or k == 40 or k == 91 { depth += 1 } else if k == 125 or k == 41 or k == 93 { depth -= 1 }
+    }
+    depth
+}
+
+# a line like  x = 5   x += 1   list[1] = 4   p.score -= 2   karan mehta = 3   (the first = outside brackets and texts is a single one)
+fn rpl_is_assign(src: String) -> Bool {
+    let cs = src.chars()
+    let depth = 0
+    let mode = 0
+    let skip = false
+    let lhs = 0
+    for i in 0..len(cs) {
+        let k = rpl_code(cs[i])
+        if mode == 3 {
+            if k == 10 { mode = 0 }
+            continue
+        }
+        if mode == 1 or mode == 2 {
+            if skip {
+                skip = false
+            } else if k == 92 {
+                skip = true
+            } else if (mode == 1 and k == 34) or (mode == 2 and k == 39) {
+                mode = 0
+            }
+            continue
+        }
+        if k == 34 { mode = 1 } else if k == 39 { mode = 2 } else if k == 35 { mode = 3 } else if k == 123 or k == 40 or k == 91 { depth += 1 } else if k == 125 or k == 41 or k == 93 { depth -= 1 }
+        if k == 61 and depth == 0 {
+            let before = 0
+            if i > 0 { before = rpl_code(cs[i - 1]) }
+            let after = 0
+            if i + 1 < len(cs) { after = rpl_code(cs[i + 1]) }
+            if after == 61 or after == 62 { return false }
+            if before == 61 or before == 33 or before == 60 or before == 62 { return false }
+            return i > 0
+        }
+        lhs += 1
+    }
+    false
+}
+
+# what kind of line: def, import, let, stmt (keeps), show (does not keep), assign, expr
+fn rpl_kind(src: String) -> String {
+    let w = rpl_first_word(src)
+    if w in ["fn", "Fn", "struct", "Struct", "enum", "Enum", "trait", "Trait", "impl", "const", "Const"] { return "def" }
+    if w == "import" { return "import" }
+    if w == "let" { return "let" }
+    if w in ["print", "eprint"] { return "show" }
+    if w in ["for", "while", "forever", "repeat", "if", "match", "return", "break", "continue", "else", "elif"] { return "stmt" }
+    if rpl_is_assign(src) { return "assign" }
+    "expr"
+}
+
+# "fn double" / "struct Point" / "const SIZE": the same key = the same definition (a new one takes the place of the old one)
+fn rpl_def_key(src: String) -> String {
+    let w = rpl_first_word(src).lower()
+    if w == "fn" { w = "fn" }
+    let rest = src.trim()
+    let at = rest.find(" ")
+    if at < 0 { return w }
+    let after = slice(rest, at + 1, len(rest)).trim()
+    let name = ""
+    let done = false
+    for c in after.chars() {
+        if done { continue }
+        let k = rpl_code(c)
+        if k == 40 or k == 123 or k == 61 or k == 60 or k == 45 or k == 58 or k == 10 {
+            done = true
+        } else {
+            name = name + text(c)
+        }
+    }
+    w + " " + name.trim()
+}
+
+fn rpl_join(items: List of String) -> String {
+    let out = ""
+    for it in items { out = out + it + rpl_nl() }
+    out
+}
+
+# the program of one try: everything old, then the marker (when with_mark), then the new part
+fn rpl_program(s: Rpl, defs: List of String, imports: List of String, part: String) -> String {
+    let pre = rpl_join(imports) + rpl_join(defs) + rpl_join(s.stmts)
+    if part == "" { return pre }
+    pre + "print(" + text(from_code(34)) + rpl_mark() + text(from_code(34)) + ")" + rpl_nl() + part + rpl_nl()
+}
+
+# the lines before the new part (to turn a line number of a mistake into the line the person wrote)
+fn rpl_part_line(s: Rpl, defs: List of String, imports: List of String) -> Int {
+    let pre = rpl_join(imports) + rpl_join(defs) + rpl_join(s.stmts)
+    len(pre.split(rpl_nl())) - 1 + 2
+}
+
+# check the program: the mistakes as lines  E|file|line|words  (an empty list = no mistake the checker can see).  Nothing is built.
+# The checker works in its "lines" mode (like the language server), so nothing is printed and no bar is drawn.
+fn rpl_make(path: String, program: String) -> List of String {
+    let recs: List of String = []
+    let w = files.write(path, program)
+    if w.is_fail() { return ["E||0|cannot write in " + path] }
+    lsp_diag_on()
+    let built = drv_build2([path], "", false, true, "check")
+    let n = __c_diag_take()
+    if n > 0 { recs = __c_proc_out().lines() }
+    lsp_diag_off()
+    let errs: List of String = []
+    for r in recs {
+        if r.starts_with("E|") { errs.add(r) }
+    }
+    if not built and len(errs) == 0 { errs.add("E||0|this line could not be checked") }
+    errs
+}
+
+# the compiler that builds the programs of the lines: the nivc that is on the PATH (the one that was started), else ~/.niv/nivc, else none
+# (then this process builds them itself and a mistake of the building stage is written by it)
+fn rpl_find_nivc() -> String {
+    let r = process.run("sh", ["-c", "command -v nivc"])
+    if r.is_ok() {
+        let p = r.otherwise("").trim()
+        if p != "" { return p }
+    }
+    let h = env.get("HOME").otherwise("") + "/.niv/nivc"
+    if files.exists(h) { return h }
+    ""
+}
+
+fn rpl_say_errors(s: Rpl, errs: List of String, first_line: Int, multi: Bool) {
+    let shown: List of String = []
+    for rec in errs {
+        let parts = rec.split("|")
+        if len(parts) < 4 { continue }
+        let ln = parts[2].parse_int().otherwise(0)
+        let msg = slice(parts, 3, len(parts)).join("|")
+        let help = ""
+        let at = msg.find(" - ")
+        if at > 0 {
+            help = slice(msg, at + 3, len(msg)).trim()
+            msg = slice(msg, 0, at).trim()
+        }
+        let where_ = ""
+        if multi and ln >= first_line { where_ = " (line " + text(ln - first_line + 1) + ")" }
+        let one = drv_paint(s.color, "1;31", "error") + ": " + msg + where_
+        if help != "" { one = one + "   " + drv_paint(s.color, "2", help) }
+        if not (one in shown) {
+            shown.add(one)
+            print(one)
+        }
+    }
+}
+
+# build the program and run it.  built = false: it could not be built (why = the words of the compiler); else ok = it ran well and
+# out = what it printed after the marker (or the text of the failure)
+struct RplRun {
+    built: Bool
+    ok: Bool
+    out: String
+    why: String
+}
+
+fn rpl_try(&s: Rpl, path: String, program: String) -> RplRun {
+    s.n += 1
+    let exe = s.dir + "/p" + text(s.n)
+    let w = files.write(path, program)
+    if w.is_fail() { return RplRun(false, false, "", "cannot write in " + path) }
+    if s.nivc != "" {
+        let b = process.shell("NO_COLOR=1 '" + s.nivc + "' build '" + path + "' -o '" + exe + "' 2>&1")
+        if b.is_fail() { return RplRun(false, false, "", b.message()) }
+    } else {
+        if not drv_build2([path], exe, false, true, "build") { return RplRun(false, false, "", "") }
+    }
+    if not files.exists(exe) { return RplRun(false, false, "", "the program was not made") }
+    # the program runs with its input closed; its words (and the words of a crash) come back with its exit code after a second marker
+    let r = process.shell("'" + exe + "' < /dev/null 2>&1; printf '\\n" + rpl_code_mark() + "%s' $?")
+    let gone = files.delete(exe)
+    let gone2 = files.delete(exe + ".ll")
+    let out = r.otherwise("")
+    let ok = true
+    let cat = out.find(rpl_code_mark())
+    if cat >= 0 {
+        let code = slice(out, cat + len(rpl_code_mark()), len(out)).trim()
+        if code != "0" { ok = false }
+        out = slice(out, 0, cat)
+        if out.ends_with(rpl_nl()) { out = slice(out, 0, len(out) - 1) }
+    }
+    let at = out.find(rpl_mark())
+    if at >= 0 {
+        out = slice(out, at + len(rpl_mark()), len(out))
+        if out.starts_with(rpl_nl()) { out = slice(out, 1, len(out)) }
+    }
+    RplRun(true, ok, out, "")
+}
+
+# the words of a build that failed: the first lines
+fn rpl_say_why(s: Rpl, why: String) {
+    let n = 0
+    for l in why.lines() {
+        if l.trim() == "" { continue }
+        if n < 6 { print(l) }
+        n += 1
+    }
+    if n == 0 { print(drv_paint(s.color, "1;31", "error") + ": this line could not be made into a program") }
+}
+
+fn rpl_show_out(out: String) {
+    if out == "" { return }
+    if out.ends_with(rpl_nl()) { print!(out) } else { print(out) }
+}
+
+fn rpl_replace_def(&s: Rpl, key: String, src: String) {
+    let at = -1
+    for i in 0..len(s.keys) {
+        if s.keys[i] == key { at = i }
+    }
+    if at >= 0 {
+        s.defs.remove(at)
+        s.keys.remove(at)
+    }
+    s.defs.add(src)
+    s.keys.add(key)
+}
+
+# a definition or an import: only checked (nothing runs), then it stays
+fn rpl_do_def(&s: Rpl, src: String, kind: String) {
+    let path = s.dir + "/repl.niv"
+    let key = ""
+    let defs: List of String = []
+    let imports: List of String = []
+    imports.extend(s.imports)
+    if kind == "import" {
+        let one = src.trim()
+        if not (one in imports) { imports.add(one) }
+        defs.extend(s.defs)
+    } else {
+        key = rpl_def_key(src)
+        for i in 0..len(s.defs) {
+            if s.keys[i] != key { defs.add(s.defs[i]) }
+        }
+        defs.add(src)
+    }
+    let errs = rpl_make(path, rpl_program(s, defs, imports, ""))
+    if len(errs) > 0 {
+        rpl_say_errors(s, errs, 0, false)
+        return
+    }
+    if kind == "import" {
+        s.imports = imports
+    } else {
+        rpl_replace_def(&s, key, src)
+    }
+}
+
+# a line that runs: let / loops / changes of a variable / expressions
+fn rpl_do_run(&s: Rpl, src: String, kind: String) {
+    let path = s.dir + "/repl.niv"
+    let multi = len(src.lines()) > 1
+    let first = rpl_part_line(s, s.defs, s.imports)
+    let keep = kind != "show"
+    let r = RplRun(false, false, "", "")
+    let as_stmt = true
+    if kind == "expr" {
+        # first as a value to show:  print(line)
+        let prog = rpl_program(s, s.defs, s.imports, "print(" + src + ")")
+        let e1 = rpl_make(path, prog)
+        if len(e1) == 0 {
+            r = rpl_try(&s, path, prog)
+            if r.built {
+                as_stmt = false
+                keep = false
+            }
+        }
+    }
+    if as_stmt {
+        # the line as it is (also a call that gives nothing back, like  list.add(3) )
+        let prog = rpl_program(s, s.defs, s.imports, src)
+        let e2 = rpl_make(path, prog)
+        if len(e2) > 0 {
+            rpl_say_errors(s, e2, first, multi)
+            return
+        }
+        r = rpl_try(&s, path, prog)
+        if not r.built {
+            rpl_say_why(s, r.why)
+            return
+        }
+    }
+    rpl_show_out(r.out)
+    if r.ok and keep { s.stmts.add(src) }
+}
+
+fn rpl_help() {
+    print("niv repl - write a line and press Enter; the result is shown")
+    print("  let x = 5              a variable: it stays for the next lines")
+    print("  x * 2                  a value: it is shown")
+    print("  fn twice(n) -> n * 2   fn / struct / enum / const / import stay too (the same name again = the new one)")
+    print("  fn show(n) {           a line that opens { ( or [ goes on until it is closed")
+    print("  up / down              the lines written before        Ctrl-C  forget the line you are writing")
+    print("  help                   this text                        exit (or Ctrl-D)  leave")
+    print("A mistake only forgets that line; the old lines run again every time (their output is hidden).")
+    print("A line cannot read the keyboard (ask, said): its input is closed.")
+    print("A line that never ends can only be stopped with Ctrl-C, and that leaves the repl too.")
+}
+
+# ---------------------------------------------------------------- reading a line
+
+struct RplLine {
+    kind: Int
+    text_: String
+}
+
+fn rpl_hist_path() -> String {
+    env.get("HOME").otherwise("") + "/.niv/repl_history"
+}
+
+fn rpl_hist_load() -> List of String {
+    let out: List of String = []
+    let r = files.read(rpl_hist_path())
+    if r.is_fail() { return out }
+    for l in r.otherwise("").lines() {
+        if l != "" { out.add(l) }
+    }
+    out
+}
+
+fn rpl_hist_save(hist: List of String) {
+    let keep: List of String = []
+    let from = 0
+    if len(hist) > 500 { from = len(hist) - 500 }
+    for i in from..len(hist) { keep.add(hist[i]) }
+    files.make_folder(env.get("HOME").otherwise("") + "/.niv")
+    let w = files.write(rpl_hist_path(), keep.join(rpl_nl()) + rpl_nl())
+    if w.is_fail() { return }
+}
+
+fn rpl_letters(t: String) -> List of String {
+    let out: List of String = []
+    for c in t.chars() { out.add(text(c)) }
+    out
+}
+
+# what is shown for the line:  start of line, prompt, the text, clear the rest, and the cursor back to its place
+fn rpl_draw(s: Rpl, prompt: String, left: List of String, right: List of String) {
+    let line = left.join("") + reversed(right).join("")
+    let back = ""
+    if len(right) > 0 { back = rpl_esc() + "[" + text(len(right)) + "D" }
+    print!("\r" + drv_paint(s.color, "1;32", prompt) + line + rpl_esc() + "[K" + back)
+    __flush()
+}
+
+# the line editor: left / right, home / end, backspace, delete, up / down (history), Ctrl-U, Ctrl-C, Ctrl-D; a paste works too
+fn rpl_edit(&s: Rpl, prompt: String) -> RplLine {
+    let raw = __c_tty_raw(2) == 1
+    let left: List of String = []
+    let right: List of String = []
+    let at = len(s.hist)
+    let saved = ""
+    let result = RplLine(0, "")
+    let done = false
+    rpl_draw(s, prompt, left, right)
+    while not done {
+        let ev = __c_tty_event(1000)
+        if ev == 0 { continue }
+        let key = -1
+        let special = 0
+        if ev >= 1000000 and ev < 3000000 { key = ev - 1000000 }
+        if ev > 3000000 and ev < 3000100 { special = ev - 3000000 }
+        let changed = false
+        if key == 13 or key == 10 {
+            print!("\r\n")
+            result = RplLine(0, left.join("") + reversed(right).join(""))
+            done = true
+        } else if key == 3 {
+            print!("^C\r\n")
+            result = RplLine(2, "")
+            done = true
+        } else if key == 4 {
+            if len(left) + len(right) == 0 {
+                print!("\r\n")
+                result = RplLine(1, "")
+                done = true
+            } else if len(right) > 0 {
+                right.pop()
+                changed = true
+            }
+        } else if key == 127 or key == 8 {
+            if len(left) > 0 {
+                left.pop()
+                changed = true
+            }
+        } else if key == 21 {
+            left = []
+            changed = true
+        } else if key == 9 {
+            left.add(" ")
+            left.add(" ")
+            changed = true
+        } else if key >= 32 and key != 127 {
+            left.add(text(from_code(key)))
+            changed = true
+        } else if special == 3 {
+            if len(right) > 0 {
+                left.add(right.pop().otherwise(""))
+                changed = true
+            }
+        } else if special == 4 {
+            if len(left) > 0 {
+                right.add(left.pop().otherwise(""))
+                changed = true
+            }
+        } else if special == 5 {
+            while len(left) > 0 { right.add(left.pop().otherwise("")) }
+            changed = true
+        } else if special == 6 {
+            while len(right) > 0 { left.add(right.pop().otherwise("")) }
+            changed = true
+        } else if special == 7 {
+            if len(right) > 0 {
+                right.pop()
+                changed = true
+            }
+        } else if special == 1 {
+            if at > 0 {
+                if at == len(s.hist) { saved = left.join("") + reversed(right).join("") }
+                at -= 1
+                left = rpl_letters(s.hist[at])
+                right = []
+                changed = true
+            }
+        } else if special == 2 {
+            if at < len(s.hist) {
+                at += 1
+                if at == len(s.hist) { left = rpl_letters(saved) } else { left = rpl_letters(s.hist[at]) }
+                right = []
+                changed = true
+            }
+        }
+        if changed and not done { rpl_draw(s, prompt, left, right) }
+    }
+    if raw { __c_tty_raw(0) }
+    result
+}
+
+fn rpl_plain_line() -> RplLine {
+    let r = stdin.read_line()
+    if r.is_none() { return RplLine(1, "") }
+    RplLine(0, r.otherwise(""))
+}
+
+# one entry: a line, or several lines while a { ( [ is still open.  kind 1 = no more input, kind 2 = the person gave it up (Ctrl-C)
+fn rpl_read_entry(&s: Rpl, tty: Bool) -> RplLine {
+    let acc = ""
+    let first = true
+    let result = RplLine(0, "")
+    let done = false
+    while not done {
+        let prompt = "niv> "
+        if not first { prompt = "...  " }
+        let one = RplLine(0, "")
+        if tty { one = rpl_edit(&s, prompt) } else { one = rpl_plain_line() }
+        if one.kind == 1 {
+            if acc != "" {
+                result = RplLine(0, acc)
+            } else {
+                result = RplLine(1, "")
+            }
+            done = true
+        } else if one.kind == 2 {
+            result = RplLine(2, "")
+            done = true
+        } else {
+            if tty and one.text_.trim() != "" {
+                let n = len(s.hist)
+                if n == 0 or s.hist[n - 1] != one.text_ { s.hist.add(one.text_) }
+            }
+            if first { acc = one.text_ } else { acc = acc + rpl_nl() + one.text_ }
+            first = false
+            if rpl_depth(acc) <= 0 {
+                result = RplLine(0, acc)
+                done = true
+            }
+        }
+    }
+    result
+}
+
+fn rpl_main(args: List of String) {
+    let tty = __c_tty_ok() == 1
+    let dir = env.get("TMPDIR").otherwise("/tmp") + "/niv_repl_" + text(process.id())
+    files.make_folder(dir)
+    let imports: List of String = []
+    let defs: List of String = []
+    let keys: List of String = []
+    let stmts: List of String = []
+    let hist: List of String = []
+    if tty { hist = rpl_hist_load() }
+    let color = tty and not env.has("NO_COLOR")
+    let s = Rpl(imports, defs, keys, stmts, hist, dir, color, 0, rpl_find_nivc())
+    if tty {
+        print("niv repl - write a line and press Enter.  help = what you can do, exit (or Ctrl-D) = leave")
+    }
+    let going = true
+    while going {
+        let e = rpl_read_entry(&s, tty)
+        if e.kind == 1 {
+            going = false
+        } else if e.kind == 0 {
+            let src = e.text_
+            let t = src.trim()
+            if t == "" or t.starts_with("#") {
+                continue
+            }
+            if t == "exit" {
+                going = false
+            } else if t == "help" {
+                rpl_help()
+            } else {
+                let kind = rpl_kind(src)
+                if kind == "def" or kind == "import" {
+                    rpl_do_def(&s, src, kind)
+                } else {
+                    rpl_do_run(&s, src, kind)
+                }
+            }
+        }
+    }
+    if tty { rpl_hist_save(s.hist) }
+    let gone = files.delete(dir)
+    if gone.is_fail() { return }
+}

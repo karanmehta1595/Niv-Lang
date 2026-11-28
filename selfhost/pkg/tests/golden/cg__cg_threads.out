@@ -1,0 +1,18 @@
+ok("bob-7") ok(10)
+fail("this task was already waited for (or never started)")
+true
+ok(1)
+["A!", "BB!", "CCC!"]
+[0.5, 1.5, 2.5]
+1000 998001 332833500
+true
+0 none
+2
+some("one") some("two") none
+none
+none
+none
+30
+3.75
+[1, 2] [1, 2, 99]
+exit 0

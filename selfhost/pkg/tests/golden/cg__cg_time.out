@@ -1,0 +1,11 @@
+1795084205.0
+19 Nov 2026, 10:30 AM
+Thursday, November 19 26 at 16:00:05
+2026 11 19 10 30 5 4
+16 0 4
+ok(1795084200.0) fail("month 2 of 2026 has 28 days, but the day is 30") fail("'hello' is not a date - write it like 2026-11-19 or 2026-11-19 10:30:00") ok(1709251140.0)
+some(5.5) none some(-5.0) some(-4.0) some(1.0) some(11.0) some(12.0) some(5.5)
+1969-12-30 23:59:59 3
+2000-01-01 00:00:00 x Sat January
+true true
+exit 101

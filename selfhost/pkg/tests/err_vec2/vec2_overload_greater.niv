@@ -1,0 +1,7 @@
+struct Money {
+    cents: Int
+    fn less(n: Int) -> Bool {
+        cents < n * 100
+    }
+}
+print(Money(500) > 4)

@@ -1,0 +1,1932 @@
+# lsp.niv - `nivc lsp`: the language server.  An editor (CodeMe, VS Code, NivCode ...) starts it and talks with it through
+# the keyboard input and the screen (the "Language Server Protocol").  It gives:
+#   * mistakes and warnings while you type (the same words as `nivc check`)
+#   * word completion: Niv words, libraries, and the functions / structs / enums / variables / fields of the files, each with its kind and type;
+#     a fn is written with () and the caret between; no template or filler is ever written for a new name
+#   * parameter hint (signatureHelp): the inputs of the fn / struct being called, with the one the caret is at
+#   * hover: the definition line and the # notes above it
+#   * go to definition, and rename
+# The messages are cut and glued by two small C helpers of the runtime (nv_lsp_read, nv_out_text); the JSON is the Json
+# of the standard library.  The checker is the normal one (drv_build2 in "check" mode) that gives its mistakes as lines.
+
+struct LspDef {
+    found: Bool
+    line: Int
+    col: Int
+    head: String
+    notes: String
+    uri: String
+}
+
+struct LspFile {
+    uri: String
+    text: String
+}
+
+fn lsp_no_def() -> LspDef {
+    LspDef(false, 0, 0, "", "", "")
+}
+
+# ---------------------------------------------------------------- sending
+
+fn lsp_send(body: String) {
+    let head = "Content-Length: " + text(byte_len(body)) + "\r\n\r\n"
+    if __c_out_text(head + body) < 0 { return }
+}
+
+fn lsp_is_null(j: Json) -> Bool {
+    if j is JNull { return true }
+    false
+}
+
+fn lsp_reply(rid: Json, result: Json) {
+    lsp_send(json_text(JObj(["jsonrpc", "id", "result"], [JText("2.0"), rid, result]), false))
+}
+
+fn lsp_error(rid: Json, code: Int, why: String) {
+    let err = JObj(["code", "message"], [JInt(code), JText(why)])
+    lsp_send(json_text(JObj(["jsonrpc", "id", "error"], [JText("2.0"), rid, err]), false))
+}
+
+fn lsp_range(l: Int, a: Int, b: Int) -> Json {
+    JObj(["start", "end"], [JObj(["line", "character"], [JInt(l), JInt(a)]), JObj(["line", "character"], [JInt(l), JInt(b)])])
+}
+
+# ---------------------------------------------------------------- looking into the messages
+
+fn lsp_get(j: Json, path: String) -> Json {
+    let r = json_dig(j, path)
+    if r.is_none() { return JNull }
+    r.unwrap()
+}
+
+fn lsp_str(j: Json, path: String) -> String {
+    json_as_text(lsp_get(j, path)).otherwise("")
+}
+
+fn lsp_int(j: Json, path: String) -> Int {
+    json_as_int(lsp_get(j, path)).otherwise(0)
+}
+
+# ---------------------------------------------------------------- file:///some/path  <->  /some/path
+
+fn lsp_hexval(c: Char) -> Int {
+    let k = char_code(c)
+    if k >= 48 and k <= 57 { return k - 48 }
+    if k >= 97 and k <= 102 { return k - 87 }
+    if k >= 65 and k <= 70 { return k - 55 }
+    -1
+}
+
+# the bytes of a utf-8 text -> the text
+fn lsp_utf8(bytes: List of Int) -> String {
+    let out: List of String = []
+    let i = 0
+    let n = len(bytes)
+    while i < n {
+        let b = bytes[i]
+        let need = 0
+        let cp = b
+        if b >= 240 {
+            need = 3
+            cp = b - 240
+        } else if b >= 224 {
+            need = 2
+            cp = b - 224
+        } else if b >= 192 {
+            need = 1
+            cp = b - 192
+        }
+        for j in 1..(need + 1) {
+            if i + j < n { cp = cp * 64 + (bytes[i + j] - 128) }
+        }
+        out.add(text(from_code(cp)))
+        i = i + need + 1
+    }
+    out.join("")
+}
+
+fn lsp_no_bytes() -> List of Int {
+    let r: List of Int = []
+    r
+}
+
+fn lsp_uri_path(uri: String) -> String {
+    let raw = uri
+    if raw.starts_with("file://") { raw = slice(raw, 7, len(raw)) }
+    let cs = raw.chars()
+    let out: List of String = []
+    let pending = lsp_no_bytes()
+    let i = 0
+    while i < len(cs) {
+        let c = cs[i]
+        if c == '%' and i + 2 < len(cs) {
+            let h1 = lsp_hexval(cs[i + 1])
+            let h2 = lsp_hexval(cs[i + 2])
+            if h1 >= 0 and h2 >= 0 {
+                pending.add(h1 * 16 + h2)
+                i += 3
+                continue
+            }
+        }
+        if len(pending) > 0 {
+            out.add(lsp_utf8(pending))
+            pending = lsp_no_bytes()
+        }
+        out.add(text(c))
+        i += 1
+    }
+    if len(pending) > 0 { out.add(lsp_utf8(pending)) }
+    out.join("")
+}
+
+# ---------------------------------------------------------------- words in the text
+
+fn lsp_wc(c: Char) -> Bool {
+    is_word_char(c) or is_letter(c)
+}
+
+# the word at the start of a text ("" = none)
+fn lsp_lead(s: String) -> String {
+    let cs = s.chars()
+    let k = 0
+    while k < len(cs) and lsp_wc(cs[k]) { k += 1 }
+    slice(s, 0, k)
+}
+
+# the name a fn / struct / enum / trait declaration makes (the text after the keyword): words with blanks between them, up to the first
+# ( { : = < - , or the word  of  (struct Stack of T).   fn karan mehta() {  ->  karan mehta     fn calculate me () {  ->  calculate me
+fn lsp_decl_name(rest: String) -> String {
+    let cs = rest.chars()
+    let words: List of String = []
+    let word = ""
+    let k = 0
+    while k < len(cs) {
+        let c = cs[k]
+        if lsp_wc(c) {
+            word = word + text(c)
+        } else if lsp_is_blank(c) {
+            if word == "of" and len(words) > 0 {
+                word = ""
+                break
+            }
+            if word != "" { words.add(word) }
+            word = ""
+        } else {
+            break
+        }
+        k += 1
+    }
+    if word != "" and not (word == "of" and len(words) > 0) { words.add(word) }
+    words.join(" ")
+}
+
+fn lsp_all_wc(s: String) -> Bool {
+    for c in s.chars() {
+        if not lsp_wc(c) { return false }
+    }
+    true
+}
+
+# ---------------------------------------------------------------- names with spaces:  let karan mehta = 26.0
+# A name may have spaces ( karan mehta ): it is ONE name. The names a text makes are found in its let lines:
+#   let a = 1  ->  a      let karan mehta, anshu mehta = 12.0, 14.0  ->  karan mehta, anshu mehta      let (a, b) = f()  ->  a, b
+# (the blanks between the words of a name count as one space). When a name is written, the LONGEST of the declared names wins:
+# with  karan  and  karan mehta  both declared, the text  karan mehta  is the long one, the text  karan  alone is the short one.
+
+fn lsp_is_blank(c: Char) -> Bool { c == ' ' or char_code(c) == 9 }
+
+# the names one line makes ([] when it is not a let line)
+fn lsp_let_names_line(line: String) -> List of String {
+    let out: List of String = []
+    let t = line.trim_start()
+    if not t.starts_with("let") { return out }
+    let cs = slice(t, 3, len(t)).chars()
+    if len(cs) == 0 or not lsp_is_blank(cs[0]) { return out }
+    let cur: List of String = []
+    let word = ""
+    let i = 0
+    while i < len(cs) {
+        let c = cs[i]
+        if lsp_wc(c) {
+            word = word + text(c)
+        } else {
+            if word != "" {
+                cur.add(word)
+                word = ""
+            }
+            if lsp_is_blank(c) or c == '(' {
+                i += 1
+                continue
+            }
+            if len(cur) > 0 {
+                out.add(cur.join(" "))
+                cur = []
+            }
+            if c != ',' and c != ')' { break }
+        }
+        i += 1
+    }
+    out
+}
+
+# every name the lets of a text make (each once)
+fn lsp_let_names(text_: String) -> List of String {
+    let out: List of String = []
+    for line in text_.lines() {
+        for n in lsp_let_names_line(line) {
+            if not (n in out) { out.add(n) }
+        }
+    }
+    out
+}
+
+# the names with spaces that fn / struct / enum / trait lines of a text make
+fn lsp_decl_names(text_: String) -> List of String {
+    let out: List of String = []
+    for line in text_.lines() {
+        let t = line.trim_start()
+        let ws = t.words()
+        if len(ws) < 2 { continue }
+        if lsp_decl_kind(ws[0]) == "" { continue }
+        let nm = lsp_decl_name(slice(t, len(ws[0]), len(t)).trim_start())
+        if nm.contains(" ") and not (nm in out) { out.add(nm) }
+    }
+    out
+}
+
+# every name of a text that can have spaces: the lets and the declarations
+fn lsp_all_names(text_: String) -> List of String {
+    let out = lsp_let_names(text_)
+    for n in lsp_decl_names(text_) {
+        if not (n in out) { out.add(n) }
+    }
+    out
+}
+
+struct LspHit {
+    name: String
+    a: Int
+    b: Int
+}
+
+# the name written at the place i (the start of a word) of a line: the longest declared name with spaces that fits there, else the plain word
+fn lsp_name_at(l: List of Char, i: Int, names: List of String) -> LspHit {
+    let we = i
+    while we < len(l) and lsp_wc(l[we]) { we += 1 }
+    let best_name = ""
+    for k in i..we { best_name = best_name + text(l[k]) }
+    let best_end = we
+    for nm in names {
+        if not nm.contains(" ") { continue }
+        let j = i
+        let ok = true
+        let first = true
+        for part in nm.split(" ") {
+            if not first {
+                if j >= len(l) or not lsp_is_blank(l[j]) {
+                    ok = false
+                    break
+                }
+                while j < len(l) and lsp_is_blank(l[j]) { j += 1 }
+            }
+            first = false
+            for pc in part.chars() {
+                if j >= len(l) or l[j] != pc {
+                    ok = false
+                    break
+                }
+                j += 1
+            }
+            if not ok { break }
+            if j < len(l) and lsp_wc(l[j]) {
+                ok = false
+                break
+            }
+        }
+        if ok and j > best_end {
+            best_name = nm
+            best_end = j
+        }
+    }
+    LspHit(best_name, i, best_end)
+}
+
+# the name under (line, character), counted from 0  ("" = no name there). A name with spaces is one name.
+fn lsp_word_at(text_: String, line: Int, ch: Int, names: List of String) -> String {
+    let ls = text_.lines()
+    if line < 0 or line >= len(ls) { return "" }
+    let l = ls[line].chars()
+    let n = len(l)
+    let at = ch
+    if at > n { at = n }
+    let i = 0
+    while i < n {
+        if lsp_wc(l[i]) and (i == 0 or not lsp_wc(l[i - 1])) {
+            let h = lsp_name_at(l, i, names)
+            if at >= h.a and at <= h.b { return h.name }
+            i = h.b
+        } else {
+            i += 1
+        }
+    }
+    ""
+}
+
+# every place the whole name w is written as code (not inside a text, not in a # note): line, from, to (3 numbers each), counted from 0
+fn lsp_occurrences(text_: String, w: String, names: List of String) -> List of Int {
+    let out: List of Int = []
+    let ls = text_.lines()
+    for ln in 0..len(ls) {
+        let l = ls[ln].chars()
+        let i = 0
+        let in_text = false
+        while i < len(l) {
+            let k = char_code(l[i])
+            if in_text {
+                if k == 92 {
+                    i += 2
+                    continue
+                }
+                if k == 34 { in_text = false }
+                i += 1
+                continue
+            }
+            if k == 34 {
+                in_text = true
+                i += 1
+                continue
+            }
+            if k == 35 { break }
+            if lsp_wc(l[i]) {
+                let h = lsp_name_at(l, i, names)
+                i = h.b
+                if h.name == w {
+                    out.add(ln)
+                    out.add(h.a)
+                    out.add(h.b)
+                }
+                continue
+            }
+            i += 1
+        }
+    }
+    out
+}
+
+# the text of a # note line without the #
+fn lsp_note(s: String) -> String {
+    let x = s.trim_start()
+    while x.starts_with("#") { x = slice(x, 1, len(x)) }
+    x.trim()
+}
+
+# a function, struct, enum, trait or variable called w: where it is written, its line and the # notes above it
+fn lsp_find_def(uri: String, text_: String, w: String) -> LspDef {
+    let lines = text_.lines()
+    let var_hit = -1
+    for i in 0..len(lines) {
+        let raw = lines[i]
+        let t = raw.trim_start()
+        let ws = t.words()
+        let first = ""
+        if len(ws) > 0 { first = ws[0] }
+        if first in ["fn", "Fn", "struct", "Struct", "enum", "Enum", "trait"] {
+            let rest = slice(t, len(first), len(t)).trim_start()
+            let name = lsp_decl_name(rest)
+            if name == w {
+                let col = len(raw) - len(rest)
+                let notes: List of String = []
+                let k = i
+                while k > 0 and lines[k - 1].trim_start().starts_with("#") {
+                    k -= 1
+                    notes.add(lsp_note(lines[k]))
+                }
+                let h = t.trim_end()
+                while h.ends_with("{") { h = slice(h, 0, len(h) - 1) }
+                return LspDef(true, i, col, h.trim(), notes.reversed().join("\n"), uri)
+            }
+        } else if var_hit < 0 {
+            if w in lsp_let_names_line(raw) { var_hit = i }
+        }
+    }
+    if var_hit >= 0 {
+        let vraw = lines[var_hit]
+        let occ = lsp_occurrences(vraw, w, lsp_let_names(vraw))
+        let vcol = len(vraw) - len(vraw.trim_start())
+        if len(occ) >= 3 { vcol = occ[1] }
+        return LspDef(true, var_hit, vcol, vraw.trim(), "", uri)
+    }
+    lsp_no_def()
+}
+
+# the same, also in the other files of the package
+fn lsp_find_all(uri: String, text_: String, others: List of LspFile, w: String) -> LspDef {
+    let here = lsp_find_def(uri, text_, w)
+    if here.found { return here }
+    for o in others {
+        let d = lsp_find_def(o.uri, o.text, w)
+        if d.found { return d }
+    }
+    lsp_no_def()
+}
+
+# the project folder (the one with pack.kind, or the old package.kind) above a file ("" = none)
+fn lsp_root(path: String) -> String {
+    let cur = path_folder(path)
+    while true {
+        if cur == "" { return "" }
+        if drv_kind_path(cur) != "" { return cur }
+        let up = path_folder(cur)
+        if up == "" or up == cur or cur == "/" { return "" }
+        cur = up
+    }
+    ""
+}
+
+# the files of the package that holds this file, with the editor's text where a file is open
+fn lsp_others(path: String, docs: Map of String to String) -> List of LspFile {
+    let out: List of LspFile = []
+    let root = lsp_root(path)
+    if root == "" { return out }
+    for f in drv_package_files(root) {
+        let body = files.read(f).otherwise("")
+        for u in docs.keys() {
+            if lsp_uri_path(u) == f { body = docs.get(u).otherwise("") }
+        }
+        out.add(LspFile("file://" + f, body))
+    }
+    out
+}
+
+# ---------------------------------------------------------------- mistakes and warnings
+
+fn lsp_diag_off() {
+    if __c_diag_on(0) < 0 { return }
+}
+
+fn lsp_diag_on() {
+    if __c_diag_on(1) < 0 { return }
+}
+
+# the checker's lines  E|file|line|words  /  W|file|line|words  for the open file (the whole package when the file belongs to one)
+fn lsp_check(path: String, text_: String) -> List of String {
+    let root = lsp_root(path)
+    let inputs: List of String = [path]
+    if root != "" {
+        let all_files = drv_package_files(root)
+        if path in all_files {
+            inputs = all_files
+            if not drv_is_entry(path_name(path)) {
+                # a file of the package is checked like  nivc run  on that file: the others give only their fn / struct / enum / const
+                inputs = []
+                for f in all_files {
+                    if f != path { inputs.add("@" + f) }
+                }
+                inputs.add(path)
+            }
+        }
+    }
+    if __c_over_set(path, text_) < 0 { return inputs }
+    lsp_diag_on()
+    let built = drv_build2(inputs, "", false, false, "check")
+    let n = __c_diag_take()
+    let recs: List of String = []
+    if n > 0 { recs = __c_proc_out().lines() }
+    lsp_diag_off()
+    if not built and len(recs) == 0 { recs.add("E||1|this file could not be checked") }
+    recs
+}
+
+fn lsp_diag_items(path: String, text_: String) -> List of Json {
+    let recs = lsp_check(path, text_)
+    let my_lines = text_.lines()
+    let items: List of Json = []
+    for rec in recs {
+        if rec == "" { continue }
+        let parts = rec.split("|")
+        if len(parts) < 4 { continue }
+        let kind = parts[0]
+        let file = parts[1]
+        let ln = parts[2].parse_int().otherwise(0)
+        let msg = slice(parts, 3, len(parts)).join("|")
+        let here = file == path or file == "" or file == "package" or file == "nivc"
+        if not here {
+            if kind == "W" { continue }
+            msg = "a mistake in another file: " + file + ":" + text(ln) + "  " + msg
+            ln = 1
+        }
+        if ln < 1 { ln = 1 }
+        let width = 1
+        if ln <= len(my_lines) { width = max(len(my_lines[ln - 1]), 1) }
+        let sev = 2
+        if kind == "E" { sev = 1 }
+        items.add(JObj(["range", "severity", "source", "message"], [lsp_range(ln - 1, 0, width), JInt(sev), JText("niv"), JText(msg)]))
+    }
+    items
+}
+
+fn lsp_publish(uri: String, docs: Map of String to String) {
+    let t = docs.get(uri).otherwise("")
+    let items = lsp_diag_items(lsp_uri_path(uri), t)
+    let note = JObj(["jsonrpc", "method", "params"], [JText("2.0"), JText("textDocument/publishDiagnostics"), JObj(["uri", "diagnostics"], [JText(uri), JList(items)])])
+    lsp_send(json_text(note, false))
+}
+
+# ---------------------------------------------------------------- what a declaration looks like: kind, inputs, type
+# Every fn / struct / enum / trait of the files is read into an LspSig.  signatureHelp (the hint of the inputs while you write a call),
+# completion (kind + type of every suggestion) and hover (kind + type) all use it.  Nothing here writes text into the file for you.
+
+struct LspSig {
+    found: Bool
+    kind: String
+    name: String
+    params: List of String
+    ret: String
+    notes: String
+    uri: String
+    line: Int
+}
+
+fn lsp_no_sig() -> LspSig {
+    let empty: List of String = []
+    LspSig(false, "", "", empty, "", "", "", 0)
+}
+
+# fn / struct / enum / trait  (the first word of a declaration line, "" = not a declaration)
+fn lsp_decl_kind(first: String) -> String {
+    if first in ["fn", "Fn"] { return "fn" }
+    if first in ["struct", "Struct"] { return "struct" }
+    if first in ["enum", "Enum"] { return "enum" }
+    if first == "trait" { return "trait" }
+    ""
+}
+
+# the text without a # note at its end (a # inside a text is not a note)
+fn lsp_cut_note(s: String) -> String {
+    let in_text = false
+    let cs = s.chars()
+    let i = 0
+    while i < len(cs) {
+        let k = char_code(cs[i])
+        if in_text {
+            if k == 92 {
+                i += 2
+                continue
+            }
+            if k == 34 { in_text = false }
+        } else if k == 34 {
+            in_text = true
+        } else if k == 35 {
+            return slice(s, 0, i)
+        }
+        i += 1
+    }
+    s
+}
+
+# the pieces of a text cut at the commas that are not inside ( ) [ ] { } or a text
+fn lsp_split_top(s: String) -> List of String {
+    let out: List of String = []
+    let depth = 0
+    let in_text = false
+    let cur = ""
+    let cs = s.chars()
+    let i = 0
+    while i < len(cs) {
+        let c = cs[i]
+        let k = char_code(c)
+        if in_text {
+            cur = cur + text(c)
+            if k == 92 and i + 1 < len(cs) {
+                cur = cur + text(cs[i + 1])
+                i += 2
+                continue
+            }
+            if k == 34 { in_text = false }
+            i += 1
+            continue
+        }
+        if k == 34 { in_text = true }
+        if c == '(' or c == '[' or c == '{' { depth += 1 }
+        if c == ')' or c == ']' or c == '}' { depth -= 1 }
+        if c == ',' and depth == 0 {
+            out.add(cur.trim())
+            cur = ""
+        } else {
+            cur = cur + text(c)
+        }
+        i += 1
+    }
+    if cur.trim() != "" { out.add(cur.trim()) }
+    out
+}
+
+# the text of a declaration that starts at line i: the lines are glued while its ( ) are open (at most 12 lines)
+fn lsp_decl_text(lines: List of String, i: Int) -> String {
+    let out = ""
+    let depth = 0
+    let seen_open = false
+    let k = i
+    while k < len(lines) and k < i + 12 {
+        let part = lsp_cut_note(lines[k]).trim()
+        for c in part.chars() {
+            if c == '(' {
+                depth += 1
+                seen_open = true
+            }
+            if c == ')' { depth -= 1 }
+        }
+        out = out + " " + part
+        k += 1
+        if not seen_open { break }
+        if depth <= 0 { break }
+    }
+    out.trim()
+}
+
+# the declaration at line i of a file, read: the inputs (fn: "a: Int"; struct: its fields), the type it gives back, the # notes above it
+fn lsp_parse_sig(uri: String, lines: List of String, i: Int, kind: String, name: String) -> LspSig {
+    let notes: List of String = []
+    let k = i
+    while k > 0 and lines[k - 1].trim_start().starts_with("#") {
+        k -= 1
+        notes.add(lsp_note(lines[k]))
+    }
+    let params: List of String = []
+    let ret = ""
+    if kind == "fn" {
+        let d = lsp_decl_text(lines, i)
+        let cs = d.chars()
+        let p = 0
+        while p < len(cs) and cs[p] != '(' { p += 1 }
+        if p < len(cs) {
+            let depth = 0
+            let q = p
+            let close = -1
+            while q < len(cs) {
+                if cs[q] == '(' { depth += 1 }
+                if cs[q] == ')' {
+                    depth -= 1
+                    if depth == 0 {
+                        close = q
+                        break
+                    }
+                }
+                q += 1
+            }
+            if close > p {
+                params = lsp_split_top(slice(d, p + 1, close))
+                let after = slice(d, close + 1, len(d)).trim()
+                if after.starts_with("->") {
+                    let r = ""
+                    for c in slice(after, 2, len(after)).chars() {
+                        if c == '{' { break }
+                        r = r + text(c)
+                    }
+                    ret = r.trim()
+                }
+            }
+        }
+    }
+    if kind == "struct" {
+        if not lines[i].contains("}") {
+            let j = i + 1
+            while j < len(lines) and j < i + 300 {
+                let t = lsp_cut_note(lines[j]).trim()
+                if t.starts_with("}") { break }
+                if t != "" and not t.starts_with("fn") {
+                    let colon = t.find(":")
+                    if colon > 0 { params.add(t) }
+                }
+                j += 1
+            }
+        }
+    }
+    LspSig(true, kind, name, params, ret, notes.reversed().join("\n"), uri, i)
+}
+
+# the first declaration called w in one text
+fn lsp_sig_in(uri: String, text_: String, w: String) -> LspSig {
+    let lines = text_.lines()
+    for i in 0..len(lines) {
+        let t = lines[i].trim_start()
+        let ws = t.words()
+        if len(ws) < 2 { continue }
+        let kind = lsp_decl_kind(ws[0])
+        if kind == "" { continue }
+        let rest = slice(t, len(ws[0]), len(t)).trim_start()
+        if lsp_decl_name(rest) == w { return lsp_parse_sig(uri, lines, i, kind, w) }
+    }
+    lsp_no_sig()
+}
+
+# the same, also in the other files of the package
+fn lsp_sig_all(uri: String, text_: String, others: List of LspFile, w: String) -> LspSig {
+    let here = lsp_sig_in(uri, text_, w)
+    if here.found { return here }
+    for o in others {
+        let d = lsp_sig_in(o.uri, o.text, w)
+        if d.found { return d }
+    }
+    lsp_no_sig()
+}
+
+# every fn / struct / enum / trait of the open file and the other files of the package (each name once)
+fn lsp_collect_decls(uri: String, text_: String, others: List of LspFile) -> List of LspSig {
+    let out: List of LspSig = []
+    let seen: Map of String to Int = {}
+    let mine = lsp_uri_path(uri)
+    let all_files: List of LspFile = [LspFile(uri, text_)]
+    for o in others {
+        if lsp_uri_path(o.uri) != mine { all_files.add(o) }
+    }
+    for f in all_files {
+        let ls = f.text.lines()
+        for i in 0..len(ls) {
+            let t = ls[i].trim_start()
+            let ws = t.words()
+            if len(ws) < 2 { continue }
+            let kind = lsp_decl_kind(ws[0])
+            if kind == "" { continue }
+            let rest = slice(t, len(ws[0]), len(t)).trim_start()
+            let name = lsp_decl_name(rest)
+            if name == "" { continue }
+            let key = kind + " " + name
+            if seen.get(key).is_some() { continue }
+            seen[key] = 1
+            out.add(lsp_parse_sig(f.uri, ls, i, kind, name))
+        }
+    }
+    out
+}
+
+# the one line text of a call:  add_two(a: Int, b: Int) -> Int
+fn lsp_sig_label(s: LspSig) -> String {
+    if s.kind == "fn" {
+        let l = s.name + "(" + s.params.join(", ") + ")"
+        if s.ret != "" { l = l + " -> " + s.ret }
+        return l
+    }
+    if s.kind == "struct" { return s.name + "(" + s.params.join(", ") + ")" }
+    s.kind + " " + s.name
+}
+
+# name -> the type a call of it gives (fn: its -> type, struct / enum: itself)
+fn lsp_rets(decls: List of LspSig) -> Map of String to String {
+    let m: Map of String to String = {}
+    for d in decls {
+        if d.kind == "fn" { m[d.name] = d.ret }
+        if d.kind == "struct" or d.kind == "enum" { m[d.name] = d.name }
+    }
+    m
+}
+
+# ---------------------------------------------------------------- the type of a variable
+# The type is read from what is written:  let x: Int = ..  (written type)  or a guess from the value: a text, a number, a list, a call of a
+# fn / struct of the files, another variable.  "" = not known (nothing is invented).
+
+fn lsp_guess_type(v0: String, rets: Map of String to String, vars: Map of String to String) -> String {
+    let v = v0.trim()
+    if v == "" { return "" }
+    let cs = v.chars()
+    let k = char_code(cs[0])
+    if k == 34 { return "String" }
+    if k == 39 { return "Char" }
+    if v == "true" or v == "false" { return "Bool" }
+    if is_digit(cs[0]) or (cs[0] == '-' and len(cs) > 1 and is_digit(cs[1])) {
+        for c in cs {
+            if not (is_digit(c) or c == '.' or c == '_' or c == '-') { return "" }
+        }
+        if v.contains(".") { return "Float" }
+        return "Int"
+    }
+    if cs[0] == '[' {
+        if v.ends_with("]") {
+            let inner = lsp_split_top(slice(v, 1, len(v) - 1))
+            if len(inner) > 0 {
+                let el = lsp_guess_type(inner[0], rets, vars)
+                if el != "" { return "List of " + el }
+            }
+        }
+        return "List"
+    }
+    if cs[0] == '{' { return "Map" }
+    let nv = v.words().join(" ")
+    if vars.get(nv).is_some() { return vars.get(nv).otherwise("") }
+    let lead = lsp_lead(v)
+    if lead != "" and len(cs) > len(lead) and cs[len(lead)] == '(' and v.ends_with(")") {
+        let depth = 0
+        let closes_last = true
+        for i in len(lead)..len(cs) {
+            if cs[i] == '(' { depth += 1 }
+            if cs[i] == ')' {
+                depth -= 1
+                if depth == 0 and i < len(cs) - 1 { closes_last = false }
+            }
+        }
+        if closes_last {
+            if lead == "text" { return "String" }
+            if lead == "len" { return "Int" }
+            return rets.get(lead).otherwise("")
+        }
+    }
+    ""
+}
+
+# the names a let line makes with their types, as  name + char 1 + type   (type "" = not known)
+fn lsp_let_types(line0: String, rets: Map of String to String, vars: Map of String to String) -> List of String {
+    let out: List of String = []
+    let sep = text(from_code(1))
+    let line = lsp_cut_note(line0)
+    let t = line.trim_start()
+    if not t.starts_with("let") { return out }
+    let rest = slice(t, 3, len(t))
+    if len(rest) == 0 or not lsp_is_blank(rest.chars()[0]) { return out }
+    rest = rest.trim()
+    let cs = rest.chars()
+    let eq = -1
+    let depth = 0
+    let i = 0
+    while i < len(cs) {
+        let c = cs[i]
+        if c == '(' or c == '[' { depth += 1 }
+        if c == ')' or c == ']' { depth -= 1 }
+        if c == '=' and depth == 0 {
+            if i + 1 >= len(cs) or cs[i + 1] != '=' { eq = i }
+            break
+        }
+        i += 1
+    }
+    let lhs = rest
+    let rhs = ""
+    if eq >= 0 {
+        lhs = slice(rest, 0, eq).trim()
+        rhs = slice(rest, eq + 1, len(rest)).trim()
+    }
+    let lp = lsp_split_top(lhs)
+    let rp = lsp_split_top(rhs)
+    for idx in 0..len(lp) {
+        let piece = lp[idx]
+        if piece.starts_with("(") { continue }
+        let name = piece
+        let ty = ""
+        let colon = piece.find(":")
+        if colon >= 0 {
+            name = slice(piece, 0, colon)
+            ty = slice(piece, colon + 1, len(piece)).trim()
+        }
+        name = name.words().join(" ")
+        if name == "" { continue }
+        if ty == "" {
+            let value = ""
+            if len(rp) == len(lp) {
+                value = rp[idx]
+            } else if len(lp) == 1 {
+                value = rhs
+            }
+            ty = lsp_guess_type(value, rets, vars)
+        }
+        out.add(name + sep + ty)
+    }
+    out
+}
+
+# name -> type of the variables the lets of the lines before line `upto` make (a later let of the same name wins)
+fn lsp_var_types(text_: String, rets: Map of String to String, upto: Int) -> Map of String to String {
+    let vars: Map of String to String = {}
+    let sep = text(from_code(1))
+    let ls = text_.lines()
+    let n = len(ls)
+    if upto < n { n = upto }
+    for i in 0..n {
+        for e in lsp_let_types(ls[i], rets, vars) {
+            let cut = e.split(sep)
+            if len(cut) >= 2 { vars[cut[0]] = cut[1] }
+        }
+    }
+    vars
+}
+
+# ---------------------------------------------------------------- parameter hint (signatureHelp)
+
+struct LspCall {
+    name: String
+    arg: Int
+}
+
+# the call the caret is inside:  its name and the number of the input the caret is at (counted from 0)
+fn lsp_call_at(text_: String, line: Int, ch: Int) -> LspCall {
+    let ls = text_.lines()
+    if line < 0 or line >= len(ls) { return LspCall("", 0) }
+    let first = line - 20
+    if first < 0 { first = 0 }
+    let cs: List of Char = []
+    for ln in first..line {
+        for c in ls[ln].chars() { cs.add(c) }
+        cs.add(from_code(10))
+    }
+    let cur = ls[line].chars()
+    let upto = ch
+    if upto > len(cur) { upto = len(cur) }
+    for q in 0..upto { cs.add(cur[q]) }
+    let open_at: List of Int = []
+    let commas: List of Int = []
+    let in_text = false
+    let in_note = false
+    let i = 0
+    while i < len(cs) {
+        let c = cs[i]
+        let k = char_code(c)
+        if in_note {
+            if k == 10 { in_note = false }
+            i += 1
+            continue
+        }
+        if in_text {
+            if k == 92 {
+                i += 2
+                continue
+            }
+            if k == 34 { in_text = false }
+            i += 1
+            continue
+        }
+        if k == 34 {
+            in_text = true
+        } else if k == 35 {
+            in_note = true
+        } else if c == '(' or c == '[' or c == '{' {
+            open_at.add(i)
+            commas.add(0)
+        } else if c == ')' or c == ']' or c == '}' {
+            if len(open_at) > 0 {
+                open_at.pop()
+                commas.pop()
+            }
+        } else if c == ',' and len(open_at) > 0 {
+            commas[len(commas) - 1] = commas[len(commas) - 1] + 1
+        }
+        i += 1
+    }
+    let f = len(open_at) - 1
+    while f >= 0 {
+        let p = open_at[f]
+        if cs[p] == '(' {
+            let e = p
+            while e > 0 and (lsp_wc(cs[e - 1]) or lsp_is_blank(cs[e - 1])) { e -= 1 }
+            let nm = ""
+            for q in e..p { nm = nm + text(cs[q]) }
+            let pw = nm.words()
+            if len(pw) > 0 { return LspCall(pw.join(" "), commas[f]) }
+        }
+        f -= 1
+    }
+    LspCall("", 0)
+}
+
+fn lsp_signature_request(rid: Json, msg: Json, docs: Map of String to String) {
+    let uri = lsp_str(msg, "params.textDocument.uri")
+    let t = docs.get(uri).otherwise("")
+    let call = lsp_call_at(t, lsp_int(msg, "params.position.line"), lsp_int(msg, "params.position.character"))
+    if call.name == "" {
+        lsp_reply(rid, JNull)
+        return
+    }
+    let others = lsp_others(lsp_uri_path(uri), docs)
+    # the words before ( may be more than the name  (return karan mehta( ): the longest ending that is a declared name wins
+    let cw = call.name.split(" ")
+    let s = lsp_no_sig()
+    let ck = 0
+    while ck < len(cw) and not s.found {
+        s = lsp_sig_all(uri, t, others, slice(cw, ck, len(cw)).join(" "))
+        ck += 1
+    }
+    if not s.found or not (s.kind in ["fn", "struct"]) {
+        lsp_reply(rid, JNull)
+        return
+    }
+    let pars: List of Json = []
+    let pos = len(s.name) + 1
+    for p in s.params {
+        pars.add(JObj(["label"], [JList([JInt(pos), JInt(pos + len(p))])]))
+        pos = pos + len(p) + 2
+    }
+    let keys = ["label", "parameters"]
+    let vals: List of Json = [JText(lsp_sig_label(s)), JList(pars)]
+    if s.notes != "" {
+        keys.add("documentation")
+        vals.add(JText(s.notes))
+    }
+    let sig = JObj(keys, vals)
+    lsp_reply(rid, JObj(["signatures", "activeSignature", "activeParameter"], [JList([sig]), JInt(0), JInt(call.arg)]))
+}
+
+# ---------------------------------------------------------------- completion
+# Every suggestion has a kind (the number of the Language Server Protocol: 3 fn, 22 struct, 13 enum, 8 trait, 6 variable, 5 field, 9 library,
+# 14 Niv word, 25 type word) and a detail line (fn (a: Int) -> Int,  variable: Int,  struct ..., a Niv word: what it is for; S30).  A fn is written with () and the caret between.
+# When a NEW name is made (after let / fn / struct / enum / trait / for, an input name, a field name) nothing is suggested and nothing is filled in:
+# the name is yours.
+
+fn lsp_libraries() -> List of String {
+    ["files", "path", "time", "random", "math", "args", "env", "stdin", "process", "json", "hash", "base64", "regex", "url", "http", "net", "threads", "db", "compress", "encrypt"]
+}
+
+# is the caret at a place where a new name is written?  (the text of the line before the caret, all lines, the caret line)
+fn lsp_declaring(pre: String, ls: List of String, line: Int) -> Bool {
+    let t = pre.trim_start()
+    let ws = t.words()
+    if len(ws) == 0 { return lsp_in_struct(ls, line) }
+    let first = ws[0]
+    if first == "let" and len(t) > 3 and lsp_is_blank(t.chars()[3]) {
+        if t.contains("=") or t.contains(":") { return false }
+        return true
+    }
+    if first == "for" and len(t) > 3 and lsp_is_blank(t.chars()[3]) {
+        if t.contains(" in ") { return false }
+        return true
+    }
+    if (first in ["fn", "Fn", "struct", "Struct", "enum", "Enum", "trait"]) and t.contains(" ") {
+        if not t.contains("(") and not t.contains("{") and not t.contains(":") { return true }
+        if (first in ["fn", "Fn"]) and t.contains("(") and not t.contains(")") {
+            let cs = t.chars()
+            let k = len(cs)
+            while k > 0 and cs[k - 1] != ',' and cs[k - 1] != '(' { k -= 1 }
+            if not slice(t, k, len(t)).contains(":") { return true }
+        }
+        return false
+    }
+    if not t.contains(":") and not t.contains(" ") and lsp_in_struct(ls, line) { return true }
+    false
+}
+
+# is the line inside the { } of a struct (a field name is written there)
+fn lsp_in_struct(ls: List of String, line: Int) -> Bool {
+    let k = line - 1
+    while k >= 0 and k < len(ls) {
+        let t = ls[k].trim()
+        if t.starts_with("}") { return false }
+        let ws = t.words()
+        if len(ws) >= 2 and (ws[0] in ["struct", "Struct"]) and t.ends_with("{") { return true }
+        k -= 1
+    }
+    false
+}
+
+# one suggestion.  edit: the part before the caret that the suggestion replaces when a name with spaces is half written (-1 = the editor's own word)
+fn lsp_item(label: String, kind: Int, detail: String, insert: String, snippet: Bool, doc: String, rank: String, line: Int, ch: Int, replace_len: Int) -> Json {
+    let keys = ["label", "kind", "detail", "sortText"]
+    let vals: List of Json = [JText(label), JInt(kind), JText(detail), JText(rank + label)]
+    if label.contains(" ") {
+        keys.add("filterText")
+        vals.add(JText(label))
+    }
+    if replace_len > 0 {
+        keys.add("textEdit")
+        vals.add(JObj(["range", "newText"], [lsp_range(line, ch - replace_len, ch), JText(insert)]))
+    } else if insert != label {
+        keys.add("insertText")
+        vals.add(JText(insert))
+    }
+    if snippet {
+        keys.add("insertTextFormat")
+        vals.add(JInt(2))
+    }
+    if doc != "" {
+        keys.add("documentation")
+        vals.add(JText(doc))
+    }
+    JObj(keys, vals)
+}
+
+# how many characters before the caret are the beginning of the name with spaces (0 = the editor's own word is enough)
+fn lsp_space_prefix(pre: String, name: String) -> Int {
+    if not name.contains(" ") { return 0 }
+    let pcs = pre.chars()
+    let ncs = name.chars()
+    let m = len(ncs)
+    if m > len(pcs) { m = len(pcs) }
+    while m > 0 {
+        let start = len(pcs) - m
+        let ok_here = true
+        for q in 0..m {
+            if pcs[start + q] != ncs[q] {
+                ok_here = false
+                break
+            }
+        }
+        if ok_here and start > 0 and lsp_wc(pcs[start - 1]) { ok_here = false }
+        if ok_here and slice(name, 0, m).contains(" ") { return m }
+        m -= 1
+    }
+    0
+}
+
+# ---------------------------------------------------------------- S30: every word with a purpose line, and the place a word belongs to
+# Karan (27 Nov): write one letter -> every word that begins with that letter (Niv words, nivui words, your own names), each with a short
+# "what is it for" line in the detail.  The words of the PLACE the caret is in come first (inside Panel( the Panel words, inside Button( the
+# Button words, inside  window {  the window words, in a show body the widgets), then the rest.  The start of sortText (the rank):
+#   0 the words of this place   1 variable   2 fn / struct / enum / trait   3 library / type   4 Niv word / builtin fn   5 nivui words of other places
+# The place is found from the text before the caret: the stack of the ( and { that are still open, with the name written before each one.
+# All the words and their lines are in lsp_words_data (one line each): D = word|detail, C = place|words of it, O = place|word|detail only there,
+# R = widget|word of its result (b.clicked), W..: K Niv word, T type, L library, F builtin fn  (word|detail).  Details have no brace (a text with a brace is a format).
+
+fn lsp_ui_widgets() -> List of String {
+    ["Panel", "OutPanel", "Button", "SButton", "Text", "TextBox", "Search", "Link", "Layout", "GroupButtons", "SGroup", "Rect", "Circle", "Ellipse", "Line", "Triangle", "Star"]
+}
+
+fn lsp_words_data() -> List of String {
+    let r: List of String = []
+    # ---- Niv words
+    r.add("K|let|naya variable banata hai: let x = 5")
+    r.add("K|const|na badalne wali value: const NAAM = 5")
+    r.add("K|fn|naya function banata hai: fn naam(input: Type) -> Type")
+    r.add("K|struct|naya dabba (type) banata hai: naam aur uske fields")
+    r.add("K|enum|kuch tay vikalpon me se ek ka type (jaise Red, Green)")
+    r.add("K|trait|wada: jis struct me ye functions hon wo is trait ki jagah chal sakta hai")
+    r.add("K|match|value ke hisaab se raasta chunta hai (err = baaki sab)")
+    r.add("K|if|shart sach ho to andar ka kaam karo")
+    r.add("K|elif|pichli shart galat thi to ye shart dekho")
+    r.add("K|else|koi shart sach nahi hui to ye karo")
+    r.add("K|for|list ya range ke har item ke liye dohrao: for x in list")
+    r.add("K|while|jab tak shart sach hai dohrao")
+    r.add("K|repeat|N baar dohrao: repeat 3")
+    r.add("K|forever|hamesha dohrao (break se nikalo)")
+    r.add("K|return|function se value lekar wapas jao")
+    r.add("K|break|loop se bahar niklo")
+    r.add("K|continue|loop ka agla round shuru karo")
+    r.add("K|import|library ka naam jodta hai (zaroori nahi, library bina import bhi chalti hai)")
+    r.add("K|test|jaanch (test) ka block, niv test se chalta hai")
+    r.add("K|print|screen par likhta hai: print(x)")
+    r.add("K|ask|keyboard se poochta hai: ask Int(\"umar: \")")
+    r.add("K|and|aur (dono shart sach)")
+    r.add("K|or|ya (koi ek sach)")
+    r.add("K|not|ulta (sach ka jhooth)")
+    r.add("K|in|ke andar hai (list, text, range)")
+    r.add("K|is|struct field ki shuru ki value: field: Type is value")
+    r.add("K|as|type badalna: x as Float")
+    r.add("K|of|type ke saath: List of Int")
+    r.add("K|to|Map ke type me: Map of String to Int")
+    r.add("K|err|match me baaki sab cases")
+    r.add("K|true|sach (Bool)")
+    r.add("K|false|jhooth (Bool)")
+    r.add("K|some|Option: value hai, some(5)")
+    r.add("K|none|Option: kuch nahi")
+    r.add("K|ok|Result: kaam hua, ok(5)")
+    r.add("K|fail|Result: kaam nahi hua, fail(msg)")
+    r.add("K|List of|type: kisi cheez ki list, List of Int")
+    r.add("K|Map of|type: key se value, Map of String to Int")
+    r.add("K|Option of|type: value ho bhi sakti hai, nahi bhi, Option of Int")
+    r.add("K|Result of|type: kaam hua (value) ya fail (message)")
+    r.add("K|Set of|type: bina doharav ka set")
+    r.add("K|Deque of|type: dono sire se nikalne wali line")
+    r.add("K|Heap of|type: sabse chhota pehle nikalne wala dher")
+    r.add("K|window|window ka block: title, size, blur, theme ... (main.niv)")
+    r.add("K|nivui|UI ka block: Panel, Button, Text ... (window ke baad)")
+    # ---- type words
+    r.add("T|Int|poora number")
+    r.add("T|Float|dashmlav wala number")
+    r.add("T|String|text")
+    r.add("T|Bool|sach ya jhooth")
+    r.add("T|Char|ek akshar")
+    # ---- libraries
+    r.add("L|files|file aur folder padhna, likhna, dhundhna")
+    r.add("L|path|raste (path) ke naam jodna, todna")
+    r.add("L|time|waqt aur taarikh")
+    r.add("L|random|random number, random chunav")
+    r.add("L|math|ganit: sin, cos, log ...")
+    r.add("L|args|program ko diye gaye command-line inputs")
+    r.add("L|env|environment variables")
+    r.add("L|stdin|keyboard ya pipe se padhna")
+    r.add("L|process|doosra program chalana")
+    r.add("L|json|json padhna aur likhna")
+    r.add("L|hash|text ka hash (sha jaisa) nikalna")
+    r.add("L|base64|base64 me badalna aur wapas")
+    r.add("L|regex|text me pattern dhundhna")
+    r.add("L|url|url ke hisse karna ya banana")
+    r.add("L|http|internet se data lena ya bhejna")
+    r.add("L|net|network: socket aur server")
+    r.add("L|threads|ek saath kai kaam")
+    r.add("L|db|chhota database (ek file me)")
+    r.add("L|compress|data chhota karna aur kholna")
+    r.add("L|encrypt|data chhupana (seal, open, hmac)")
+    # ---- builtin functions (no import)
+    r.add("F|len|lambai: len(x)")
+    r.add("F|text|kisi bhi cheez ko text banata hai: text(5)")
+    r.add("F|int|number ko Int banata hai")
+    r.add("F|float|number ko Float banata hai")
+    r.add("F|abs|bina minus ka number")
+    r.add("F|min|chhota: min(a, b)")
+    r.add("F|max|bada: max(a, b)")
+    r.add("F|sum|list ka jod")
+    r.add("F|sqrt|vargmool")
+    r.add("F|pow|power: pow(a, b)")
+    r.add("F|floor|neeche ka poora number")
+    r.add("F|ceil|upar ka poora number")
+    r.add("F|round|paas ka number: round(3.14159, 2)")
+    r.add("F|slice|text ya list ka tukda: slice(x, a, b)")
+    r.add("F|sorted|sorted nayi list")
+    r.add("F|unique|doharav hata kar nayi list")
+    r.add("F|reversed|ulti nayi list")
+    r.add("F|enumerate|(number, item) ki jodiyan")
+    r.add("F|zip|do list ko jodi me jodna")
+    r.add("F|average|list ka ausat")
+    r.add("F|product|list ka guna")
+    r.add("F|set|Set banata hai: set([1, 2])")
+    r.add("F|deque|Deque banata hai")
+    r.add("F|heap|Heap banata hai")
+    r.add("F|char_code|akshar ka number: char_code('A')")
+    r.add("F|from_code|number se akshar: from_code(97)")
+    r.add("F|hex|number ko hex text me")
+    r.add("F|ask_int|keyboard se Int poochta hai")
+    r.add("F|ask_float|keyboard se Float poochta hai")
+    r.add("F|assert|jaanch: shart sach na ho to program ruk jata hai")
+    r.add("F|panic|message ke saath program rok do")
+    r.add("F|exit|program band karo: exit(0)")
+    # ---- nivui widgets
+    r.add("D|Panel|window ka ek hissa (left, right, top, bottom, center); andar .show se widgets")
+    r.add("D|OutPanel|panel jo content ke bahar khulta ya band hota hai")
+    r.add("D|Button|dabane wala button: let b = Button(..), phir b.clicked")
+    r.add("D|SButton|system ka glass button (Mac: Liquid Glass)")
+    r.add("D|Text|likha hua text: Text('abc', color .., size .., bold ..)")
+    r.add("D|TextBox|likhne ka dabba: TextBox(&text, hint ..), .changed .entered")
+    r.add("D|Layout|andar ke widgets ko row ya column me lagata hai")
+    r.add("D|GroupButtons|kai buttons ka ek group")
+    r.add("D|SGroup|system glass ka group")
+    r.add("D|Rect|seedha dabba (rang, blur, stroke, radius), apna click nahi")
+    r.add("D|Circle|gol shape")
+    r.add("D|Ellipse|lamba gol shape (size (w, h))")
+    r.add("D|Line|seedhi lakeer")
+    r.add("D|Triangle|tikona")
+    r.add("D|Star|taara")
+    r.add("D|Image|tasveer: Image(light(path) dark(path)) ya ek path")
+    # ---- nivui words (the same detail everywhere unless an O line says otherwise)
+    r.add("D|color|rang: default (theme), invert (ulta), hex jaise 'FF3B30', light(..) dark(..)")
+    r.add("D|opacity|rang kitna gaadha (0 = bilkul gayab, 100 = poora)")
+    r.add("D|blur|peeche ka dhundhla-pan (glass): blur N")
+    r.add("D|size|chaudai aur unchai: size (w, h), ya ek number (square)")
+    r.add("D|stroke|kinare ki lakeer ki motai")
+    r.add("D|stroke color|kinare ki lakeer ka rang")
+    r.add("D|radius|kone kitne gol")
+    r.add("D|hover|mouse upar aaye to effect: hover(pop 2, color ..)")
+    r.add("D|image|andar tasveer: image(Image(..), size ..)")
+    r.add("D|text|andar likha text: text(Text('abc'), left 4)")
+    r.add("D|hover_text|mouse upar aane par ka text")
+    r.add("D|left|is kinare se itni door rakho: left 10")
+    r.add("D|right|daayen kinare se itni door rakho: right 10")
+    r.add("D|top|upar ke kinare se itni door rakho: top 10")
+    r.add("D|bottom|neeche ke kinare se itni door rakho: bottom 10")
+    r.add("D|center|beech me rakho (center x ya center y bhi)")
+    r.add("D|fixed size|panel ka pakka size (left/right me chaudai, top/bottom me unchai)")
+    r.add("D|range|panel ka size min se max ke beech: range (min, max), kinare se kheench kar badlo")
+    r.add("D|frame|frame(true): panel ke gird patli lakeer, frame(false): band")
+    r.add("D|padding|andar ki khaali jagah (kinare se saamaan tak)")
+    r.add("D|free|panel sirf apni jagah leta hai, bachi jagah nahi gherta")
+    r.add("D|claim|panel apne side ki poori jagah gher leta hai (default)")
+    r.add("D|visible|sirf tab dikhao jab shart sach ho: visible open")
+    r.add("D|bold|text kitna moti: low, medium, high, extra")
+    r.add("D|hint|khali box me halka text: hint 'Naam'")
+    r.add("D|hint color|hint ke text ka rang")
+    r.add("D|lines|kitni lines ka box: lines 5, ya lines fill (bachi unchai)")
+    r.add("D|line numbers|har line ke aage line number")
+    r.add("D|mono|barabar chaudai wala (code wala) font")
+    r.add("D|password|likha hua dots me dikhta hai")
+    r.add("D|read only|sirf padhna, badal nahi sakte (copy chalta hai)")
+    r.add("D|char limit|zyada se zyada itne akshar: char limit 20")
+    r.add("D|wrap|lambi line toote ya nahi: wrap(true)")
+    r.add("D|focus|pehle frame se keyboard isi box ke paas")
+    r.add("D|font size|text ka size")
+    r.add("D|text color|text ka rang")
+    r.add("D|width|chaudai (number ya variable)")
+    r.add("D|height|unchai (number ya variable)")
+    r.add("D|left to right|row: baayen se daayen lagao")
+    r.add("D|right to left|row: daayen se baayen lagao")
+    r.add("D|top to bottom|column: upar se neeche lagao")
+    r.add("D|bottom to top|column: neeche se upar lagao")
+    r.add("D|horizontal|ek row me lagao")
+    r.add("D|vertical|ek column me lagao")
+    r.add("D|gap|do widgets ke beech ki doori: gap 8")
+    r.add("D|selected|group me kaun sa button chuna hua hai (0 se ginti)")
+    r.add("D|angle|apne beech ke gird ghumao (degree)")
+    r.add("D|from|Line ka shuru ka point: from (x, y) to (x, y)")
+    r.add("D|to|Line ka aakhri point (from ke saath)")
+    r.add("D|length|Line ki lambai (angle ke saath)")
+    r.add("D|thickness|Line ki motai")
+    r.add("D|round ends|Line ke sire gol")
+    r.add("D|points|taare ke kitne nok (kam se kam 3)")
+    r.add("D|inner|taare ki andar ki nok kitni andar (0 se 100 percent)")
+    r.add("D|pop|hover me button utna ubharta hai: pop 2")
+    r.add("D|light|light theme ki tasveer: light(path)")
+    r.add("D|dark|dark theme ki tasveer: dark(path)")
+    # ---- window words
+    r.add("D|title|window ke upar ka naam: title 'Calc'")
+    r.add("D|titlebar|titlebar dikhana ya chhupana (!titlebar = nahi)")
+    r.add("D|min size|window isse chhoti nahi hogi: min size 300 200")
+    r.add("D|max size|window isse badi nahi hogi")
+    r.add("D|window buttons|close, minimise, zoom buttons ki jagah aur dikhna")
+    r.add("D|minimise_button|!minimise_button: minimise button hatao")
+    r.add("D|maximise_button|!maximise_button: zoom button hatao")
+    r.add("D|close_button|!close_button: close button hatao")
+    r.add("D|minimize_button|!minimize_button: minimise button hatao (American spelling)")
+    r.add("D|maximize_button|!maximize_button: zoom button hatao (American spelling)")
+    r.add("D|minimise_button_disappear|minimise button sirf gayab (jagah rehti hai)")
+    r.add("D|maximise_button_disappear|zoom button sirf gayab (jagah rehti hai)")
+    r.add("D|close_button_disappear|close button sirf gayab (jagah rehti hai)")
+    r.add("D|minimize_button_disappear|minimise button sirf gayab (American spelling)")
+    r.add("D|maximize_button_disappear|zoom button sirf gayab (American spelling)")
+    r.add("D|nivui|window ke andar UI ka hissa: nivui, jisme Panel, Button ...")
+    r.add("D|theme|window ka theme ya rang: theme light, dark ya hex")
+    r.add("D|border|window ke gird lakeer")
+    r.add("D|border color|window ki lakeer ka rang")
+    r.add("D|appicon|app ka icon: appicon(..)")
+    r.add("D|keep running|aakhri window band hone par bhi app chalta rahe")
+    r.add("D|drag|window ko khaali jagah se kheench sakte hain")
+    r.add("D|remember size|window ka size agli baar yaad rakho")
+    r.add("D|remember position|window ki jagah agli baar yaad rakho")
+    # ---- the same word, another meaning in one place
+    r.add("O|Panel|left|panel ko baayen kinare par lagata hai")
+    r.add("O|Panel|right|panel ko daayen kinare par lagata hai")
+    r.add("O|Panel|top|panel ko upar ke kinare par lagata hai")
+    r.add("O|Panel|bottom|panel ko neeche ke kinare par lagata hai")
+    r.add("O|Panel|center|bachi hui poori jagah leta hai (pehle kinare wale likho)")
+    r.add("O|window|size|window ki chaudai aur unchai: size 800 600")
+    r.add("O|window|opacity|poori window kitni gaadhi dikhe")
+    r.add("O|window|blur|window ke peeche dhundhla-pan: blur N, ya bina N (system material)")
+    r.add("O|window|radius|window ke kone kitne gol")
+    r.add("O|hover|color|hover par naya rang")
+    r.add("O|Text|color|text ka rang: default, invert, hex")
+    r.add("O|Text|size|text ka size (font)")
+    r.add("O|image|size|tasveer ka size")
+    r.add("O|image|color|tasveer ka rang (ek rang wali tasveer)")
+    # ---- the words of each place
+    r.add("C|show|Panel,OutPanel,Button,SButton,Text,TextBox,Layout,GroupButtons,SGroup,Rect,Circle,Ellipse,Line,Triangle,Star")
+    r.add("C|Panel|left,right,top,bottom,center,fixed size,range,frame,color,opacity,stroke,stroke color,radius,padding,free,claim,visible")
+    r.add("C|Button|color,opacity,blur,size,stroke,stroke color,radius,hover,image,text,hover_text,left,right,top,bottom,center")
+    r.add("C|SButton|color,opacity,size,radius,hover,image,text,hover_text,left,right,top,bottom,center")
+    r.add("C|Text|color,size,bold")
+    r.add("C|TextBox|hint,hint color,lines,line numbers,mono,password,read only,char limit,frame,padding,wrap,focus,font size,text color,width,height,size,color,opacity,blur,stroke,stroke color,radius")
+    r.add("C|Layout|left to right,right to left,top to bottom,bottom to top,horizontal,vertical,left,right,top,bottom,center,gap")
+    r.add("C|GroupButtons|padding,radius,color,opacity,blur,stroke,stroke color,selected,size,width,height,gap")
+    r.add("C|SGroup|padding,radius,color,opacity,selected,size,width,height,gap")
+    r.add("C|Rect|color,opacity,hover,angle,left,right,top,bottom,center,size,width,height,blur,stroke,stroke color,radius,image,text,hover_text")
+    r.add("C|Circle|color,opacity,hover,angle,left,right,top,bottom,center,size,radius,blur,stroke,stroke color")
+    r.add("C|Ellipse|color,opacity,hover,angle,left,right,top,bottom,center,size,width,height,stroke,stroke color")
+    r.add("C|Line|color,opacity,hover,angle,left,right,top,bottom,center,from,to,length,thickness,round ends")
+    r.add("C|Triangle|color,opacity,hover,angle,left,right,top,bottom,center,size,width,height,stroke,stroke color")
+    r.add("C|Star|color,opacity,hover,angle,left,right,top,bottom,center,size,width,height,points,inner,stroke,stroke color")
+    r.add("C|hover|pop,color,opacity,blur,stroke,stroke color")
+    r.add("C|hover_text|color,size,bold")
+    r.add("C|text|Text,left,right,top,bottom,center")
+    r.add("C|image|Image,size,color,left,right,top,bottom,center")
+    r.add("C|Image|light,dark")
+    r.add("C|window|title,titlebar,size,min size,max size,window buttons,minimise_button,maximise_button,close_button,minimize_button,maximize_button,minimise_button_disappear,maximise_button_disappear,close_button_disappear,minimize_button_disappear,maximize_button_disappear,opacity,blur,theme,radius,border,border color,appicon,keep running,drag,remember size,remember position,nivui")
+    # ---- what a widget gives back:  let b = Button(..)  b.clicked
+    r.add("R|Panel|show|andar ke widgets likhne ka block (har frame chalta hai): Panel(..).show")
+    r.add("R|OutPanel|show|andar ke widgets likhne ka block (har frame chalta hai)")
+    r.add("R|Layout|show|andar ke widgets likhne ka block (har frame chalta hai)")
+    r.add("R|GroupButtons|show|andar ke buttons likhne ka block (har frame chalta hai)")
+    r.add("R|SGroup|show|andar ke buttons likhne ka block (har frame chalta hai)")
+    r.add("R|Button|clicked|button is frame me dabaya gaya")
+    r.add("R|Button|hovered|mouse button ke upar hai")
+    r.add("R|SButton|clicked|button is frame me dabaya gaya")
+    r.add("R|SButton|hovered|mouse button ke upar hai")
+    r.add("R|TextBox|changed|user ne text badla (typing, paste, cut, undo)")
+    r.add("R|TextBox|entered|Enter dabaya (ek line wale box me)")
+    r.add("R|TextBox|focused|box me cursor hai (keyboard yahan hai)")
+    r
+}
+
+# the place of the caret, from the text before it: "" (ordinary code), a widget name (Panel, Button, ..), hover, hover_text, text, image, Image,
+# window (the  window { }  block) or show (the body of a  nivui { }  /  .show { }  /  Widget(..) { } )
+fn lsp_place(before: String) -> String {
+    let cs = before.chars()
+    let n = len(cs)
+    let stack: List of String = []
+    let word = ""
+    let dotted = false
+    let sig = ' '
+    let closed = ""
+    let in_text = false
+    let in_note = false
+    let i = 0
+    while i < n {
+        let c = cs[i]
+        let k = char_code(c)
+        if in_note {
+            if k == 10 { in_note = false }
+            i += 1
+            continue
+        }
+        if in_text {
+            if k == 92 {
+                i += 2
+                continue
+            }
+            if k == 34 { in_text = false }
+            i += 1
+            continue
+        }
+        if lsp_wc(c) {
+            let j = i
+            while j < n and lsp_wc(cs[j]) { j += 1 }
+            word = slice(before, i, j)
+            dotted = i > 0 and cs[i - 1] == '.'
+            sig = 'a'
+            i = j
+            continue
+        }
+        if lsp_is_blank(c) or k == 10 or k == 13 {
+            i += 1
+            continue
+        }
+        if k == 39 and i + 2 < n and char_code(cs[i + 2]) == 39 {
+            sig = 'a'
+            word = ""
+            i += 3
+            continue
+        }
+        if k == 34 {
+            in_text = true
+            sig = '"'
+            word = ""
+        } else if k == 35 {
+            in_note = true
+        } else if c == '(' {
+            let callee = ""
+            if sig == 'a' { callee = word }
+            stack.add("(" + callee)
+            sig = '('
+            word = ""
+        } else if c == ')' {
+            closed = ""
+            if len(stack) > 0 and stack[len(stack) - 1].starts_with("(") {
+                let top = stack.pop().otherwise("")
+                closed = slice(top, 1, len(top))
+            }
+            sig = ')'
+            word = ""
+        } else if c == '{' {
+            let kind = "{code"
+            if sig == 'a' and word == "window" and not dotted { kind = "{window" }
+            if sig == 'a' and (word in ["nivui", "Ui"]) and not dotted { kind = "{nivui" }
+            if sig == 'a' and word == "show" and dotted { kind = "{show" }
+            if sig == ')' and (closed in lsp_ui_widgets()) { kind = "{show" }
+            stack.add(kind)
+            sig = '{'
+            word = ""
+        } else if c == '}' {
+            if len(stack) > 0 and stack[len(stack) - 1].starts_with("{") {
+                let _dropped = stack.pop()
+            }
+            sig = '}'
+            word = ""
+        } else {
+            sig = c
+            word = ""
+        }
+        i += 1
+    }
+    let t = len(stack) - 1
+    while t >= 0 {
+        let e = stack[t]
+        if e.starts_with("(") {
+            let nm = slice(e, 1, len(e))
+            if nm == "OutPanel" { return "Panel" }
+            if (nm in lsp_ui_widgets()) or (nm in ["hover", "hover_text", "text", "image", "Image"]) { return nm }
+            return ""
+        }
+        if e == "{window" { return "window" }
+        if e == "{nivui" or e == "{show" { return "show" }
+        t -= 1
+    }
+    ""
+}
+
+# does the word start with what was typed (not case sensitive; nothing typed = every word)
+fn lsp_pfx(prefix: String, label: String) -> Bool {
+    if prefix == "" { return true }
+    label.lower().starts_with(prefix.lower())
+}
+
+# one nivui word as a suggestion: a widget is written with ( and the caret between, the other words are words
+fn lsp_ui_item(w: String, detail: String, rank: String, line: Int, ch: Int, pre: String) -> Json {
+    if (w in lsp_ui_widgets()) or w == "Image" {
+        return lsp_item(w, 22, detail, w + "($0)", true, "", rank, line, ch, 0)
+    }
+    lsp_item(w, 14, detail, w, false, "", rank, line, ch, lsp_space_prefix(pre, w))
+}
+
+# the widget a text before a dot belongs to:  Panel(..).|  ->  Panel     let sidebar button = Button(..)   sidebar button.|  ->  Button   ("" = none)
+fn lsp_dot_widget(text_: String, before_dot: String) -> String {
+    let bc = before_dot.chars()
+    let n = len(bc)
+    if n == 0 { return "" }
+    if bc[n - 1] == ')' {
+        let depth = 0
+        let k = n - 1
+        while k >= 0 {
+            if bc[k] == ')' { depth += 1 }
+            if bc[k] == '(' {
+                depth -= 1
+                if depth == 0 { break }
+            }
+            k -= 1
+        }
+        if k <= 0 { return "" }
+        let s = k
+        while s > 0 and lsp_wc(bc[s - 1]) { s -= 1 }
+        let nm = slice(before_dot, s, k)
+        if nm in lsp_ui_widgets() { return nm }
+        return ""
+    }
+    let best = ""
+    for vn in lsp_let_names(text_) {
+        if len(vn) > len(best) and before_dot.ends_with(vn) {
+            let cut = n - len(vn)
+            if cut == 0 or not lsp_wc(bc[cut - 1]) { best = vn }
+        }
+    }
+    if best == "" { return "" }
+    for ln in text_.lines() {
+        let t = ln.trim_start()
+        if not t.starts_with("let ") { continue }
+        let rest = slice(t, 4, len(t)).trim_start()
+        if not rest.starts_with(best) { continue }
+        let after = slice(rest, len(best), len(rest)).trim_start()
+        if after.starts_with("=") and not after.starts_with("==") {
+            let rhs = slice(after, 1, len(after)).trim_start()
+            let w = lsp_lead(rhs)
+            if w in lsp_ui_widgets() { return w }
+        }
+    }
+    ""
+}
+
+fn lsp_completions(uri: String, text_: String, line: Int, ch: Int, others: List of LspFile) -> List of Json {
+    let items: List of Json = []
+    let ls = text_.lines()
+    let pre = ""
+    if line >= 0 and line < len(ls) {
+        let cur = ls[line].chars()
+        let upto = ch
+        if upto > len(cur) { upto = len(cur) }
+        pre = slice(ls[line], 0, upto)
+    }
+    if lsp_declaring(pre, ls, line) { return items }
+    let decls = lsp_collect_decls(uri, text_, others)
+    let data = lsp_words_data()
+    let pcs = pre.chars()
+    let e = len(pcs)
+    while e > 0 and lsp_wc(pcs[e - 1]) { e -= 1 }
+    # what is typed of the word (S30: only the words that begin with it are suggested; nothing typed = all)
+    let prefix = slice(pre, e, len(pcs))
+    # after a dot:  x.  or  x.na
+    if e > 0 and pcs[e - 1] == '.' {
+        # a widget's result:  let b = Button(..)  b.cl|  ->  clicked, hovered      Panel(..).sh|  ->  show
+        let wname = lsp_dot_widget(text_, slice(pre, 0, e - 1))
+        if wname != "" {
+            for ln in data {
+                let p = ln.split("|")
+                if len(p) >= 4 and p[0] == "R" and p[1] == wname and lsp_pfx(prefix, p[2]) {
+                    items.add(lsp_item(p[2], 5, p[3], p[2], false, "", "0", line, ch, 0))
+                }
+            }
+            if len(items) > 0 { return items }
+        }
+        # the fields of the structs (the type of x is not known here, so all fields are offered)
+        let s0 = e - 1
+        while s0 > 0 and lsp_wc(pcs[s0 - 1]) { s0 -= 1 }
+        let recv = slice(pre, s0, e - 1)
+        if not (recv in lsp_libraries()) {
+            let fseen: Map of String to Int = {}
+            for d in decls {
+                if d.kind != "struct" { continue }
+                for p in d.params {
+                    let colon = p.find(":")
+                    if colon <= 0 { continue }
+                    let fname = slice(p, 0, colon).trim()
+                    let fty = slice(p, colon + 1, len(p)).trim()
+                    let key = fname + "|" + d.name
+                    if fseen.get(key).is_some() { continue }
+                    fseen[key] = 1
+                    if not lsp_pfx(prefix, fname) { continue }
+                    items.add(lsp_item(fname, 5, "field: " + fty + "   (struct " + d.name + ")", fname, false, "", "0", line, ch, 0))
+                }
+            }
+            # not a library and no field: nothing (a word after a dot is a field or a result; the methods are not suggested yet)
+            return items
+        }
+    }
+    # the place of the caret (S30) from all the text before it
+    let before = ""
+    let upper = line
+    if upper > len(ls) { upper = len(ls) }
+    if upper < 0 { upper = 0 }
+    for q in 0..upper { before = before + ls[q] + text(from_code(10)) }
+    before = before + pre
+    let place = lsp_place(before)
+    # every suggestion: name + char 1 + number of its place in syms
+    let sep = text(from_code(1))
+    let sym_label: List of String = []
+    let sym_item: List of Json = []
+    let sym_rank: List of String = []
+    let seen: Map of String to Int = {}
+    let rets = lsp_rets(decls)
+    let vars = lsp_var_types(text_, rets, line + 1)
+    # the variables (the lets of the open file; a name with spaces is one name)
+    for vn in lsp_let_names(text_) {
+        let ty = vars.get(vn).otherwise("")
+        let detail = "variable"
+        if ty != "" { detail = "variable: " + ty }
+        sym_label.add(vn)
+        sym_item.add(lsp_item(vn, 6, detail, vn, false, "", "1", line, ch, lsp_space_prefix(pre, vn)))
+        sym_rank.add("1")
+    }
+    for d in decls {
+        if d.kind == "fn" {
+            let detail = "fn (" + d.params.join(", ") + ")"
+            if d.ret != "" { detail = detail + " -> " + d.ret }
+            let insert = d.name + "()"
+            let snippet = false
+            if len(d.params) > 0 {
+                insert = d.name + "($0)"
+                snippet = true
+            }
+            sym_label.add(d.name)
+            sym_item.add(lsp_item(d.name, 3, detail, insert, snippet, d.notes, "2", line, ch, lsp_space_prefix(pre, d.name)))
+            sym_rank.add("2")
+        } else if d.kind == "struct" {
+            sym_label.add(d.name)
+            sym_item.add(lsp_item(d.name, 22, "struct (" + d.params.join(", ") + ")", d.name, false, d.notes, "2", line, ch, lsp_space_prefix(pre, d.name)))
+            sym_rank.add("2")
+        } else if d.kind == "enum" {
+            sym_label.add(d.name)
+            sym_item.add(lsp_item(d.name, 13, "enum", d.name, false, d.notes, "2", line, ch, lsp_space_prefix(pre, d.name)))
+            sym_rank.add("2")
+        } else if d.kind == "trait" {
+            sym_label.add(d.name)
+            sym_item.add(lsp_item(d.name, 8, "trait", d.name, false, d.notes, "2", line, ch, lsp_space_prefix(pre, d.name)))
+            sym_rank.add("2")
+        }
+    }
+    # the words of the data: Niv words, types, libraries, builtin fns, and the nivui words (this place first, the other places last)
+    let det: Map of String to String = {}
+    let over: Map of String to String = {}
+    let place_words: List of String = []
+    let all_ui: List of String = []
+    for ln in data {
+        let p = ln.split("|")
+        if len(p) < 3 { continue }
+        let tag = p[0]
+        if tag == "D" {
+            det[p[1]] = p[2]
+        } else if tag == "O" and len(p) >= 4 {
+            if p[1] == place { over[p[2]] = p[3] }
+        } else if tag == "C" {
+            if p[1] == place { place_words = p[2].split(",") }
+            if p[1] != "window" {
+                for w in p[2].split(",") { all_ui.add(w) }
+            }
+        } else if tag == "K" {
+            sym_label.add(p[1])
+            sym_item.add(lsp_item(p[1], 14, p[2], p[1], false, "", "4", line, ch, 0))
+            sym_rank.add("4")
+        } else if tag == "T" {
+            sym_label.add(p[1])
+            sym_item.add(lsp_item(p[1], 25, p[2], p[1], false, "", "3", line, ch, 0))
+            sym_rank.add("3")
+        } else if tag == "L" {
+            sym_label.add(p[1])
+            sym_item.add(lsp_item(p[1], 9, p[2], p[1], false, "", "3", line, ch, 0))
+            sym_rank.add("3")
+        } else if tag == "F" {
+            sym_label.add(p[1])
+            sym_item.add(lsp_item(p[1], 3, p[2], p[1] + "($0)", true, "", "4", line, ch, 0))
+            sym_rank.add("4")
+        }
+    }
+    for w in place_words {
+        sym_label.add(w)
+        sym_item.add(lsp_ui_item(w, over.get(w).otherwise(det.get(w).otherwise("")), "0", line, ch, pre))
+        sym_rank.add("0")
+    }
+    for w in all_ui {
+        sym_label.add(w)
+        sym_item.add(lsp_ui_item(w, det.get(w).otherwise(""), "5", line, ch, pre))
+        sym_rank.add("5")
+    }
+    let entries: List of String = []
+    for idx in 0..len(sym_label) {
+        let lab = sym_label[idx]
+        if not lsp_pfx(prefix, lab) and lsp_space_prefix(pre, lab) == 0 { continue }
+        entries.add(sym_rank[idx] + lab + sep + text(idx))
+    }
+    for en in entries.sorted() {
+        let cut = en.split(sep)
+        let idx = cut[1].parse_int().otherwise(0)
+        let key = sym_label[idx] + sep + text(lsp_kind_of(sym_item[idx]))
+        if seen.get(key).is_some() { continue }
+        seen[key] = 1
+        items.add(sym_item[idx])
+    }
+    items
+}
+
+fn lsp_kind_of(item: Json) -> Int {
+    lsp_int(item, "kind")
+}
+
+fn lsp_completion_request(rid: Json, msg: Json, docs: Map of String to String) {
+    let uri = lsp_str(msg, "params.textDocument.uri")
+    let t = docs.get(uri).otherwise("")
+    let others = lsp_others(lsp_uri_path(uri), docs)
+    lsp_reply(rid, JList(lsp_completions(uri, t, lsp_int(msg, "params.position.line"), lsp_int(msg, "params.position.character"), others)))
+}
+
+# ---------------------------------------------------------------- hover, definition, rename
+
+fn lsp_hover_text(d: LspDef, w: String, decls: List of LspSig, text_: String) -> String {
+    let s = "```niv\n" + d.head + "\n```"
+    let ws = d.head.words()
+    let kw = ""
+    if len(ws) > 0 { kw = lsp_decl_kind(ws[0]) }
+    let badge = ""
+    if kw == "fn" {
+        badge = "**fn**"
+        for x in decls {
+            if x.kind == "fn" and x.name == w and x.ret != "" { badge = badge + " returns `" + x.ret + "`" }
+        }
+    } else if kw != "" {
+        badge = "**" + kw + "**"
+    } else {
+        badge = "**variable**"
+        let rets = lsp_rets(decls)
+        let vars = lsp_var_types(text_, rets, 1000000)
+        let sep = text(from_code(1))
+        for e in lsp_let_types(d.head, rets, vars) {
+            let cut = e.split(sep)
+            if len(cut) >= 2 and cut[0] == w and cut[1] != "" { badge = badge + " of type `" + cut[1] + "`" }
+        }
+    }
+    s = s + "\n\n" + badge
+    if d.notes != "" { s = s + "\n\n" + d.notes }
+    s
+}
+
+# is the word at (line, ch) written after a dot  (x.name)
+fn lsp_after_dot(text_: String, line: Int, ch: Int) -> Bool {
+    let ls = text_.lines()
+    if line < 0 or line >= len(ls) { return false }
+    let l = ls[line].chars()
+    let k = ch
+    if k > len(l) { k = len(l) }
+    while k > 0 and lsp_wc(l[k - 1]) { k -= 1 }
+    k > 0 and l[k - 1] == '.'
+}
+
+# the field called w of a struct:  "name: Type" and the struct ("" = none)
+fn lsp_field_hover(decls: List of LspSig, w: String) -> String {
+    for d in decls {
+        if d.kind != "struct" { continue }
+        for p in d.params {
+            let colon = p.find(":")
+            if colon > 0 and slice(p, 0, colon).trim() == w { return "```niv\n" + p + "\n```\n\n**field** of `" + d.name + "`" }
+        }
+    }
+    ""
+}
+
+fn lsp_word_request(method: String, rid: Json, msg: Json, docs: Map of String to String) {
+    let uri = lsp_str(msg, "params.textDocument.uri")
+    let t = docs.get(uri).otherwise("")
+    let others = lsp_others(lsp_uri_path(uri), docs)
+    let names = lsp_all_names(t)
+    for o in others {
+        for n in lsp_all_names(o.text) {
+            if not (n in names) { names.add(n) }
+        }
+    }
+    let w = lsp_word_at(t, lsp_int(msg, "params.position.line"), lsp_int(msg, "params.position.character"), names)
+    if w == "" {
+        lsp_reply(rid, JNull)
+        return
+    }
+    let d = lsp_find_all(uri, t, others, w)
+    if method == "textDocument/hover" {
+        let decls = lsp_collect_decls(uri, t, others)
+        let shown = ""
+        if lsp_after_dot(t, lsp_int(msg, "params.position.line"), lsp_int(msg, "params.position.character")) {
+            shown = lsp_field_hover(decls, w)
+        }
+        if shown == "" and d.found {
+            shown = lsp_hover_text(d, w, decls, t)
+        } else if shown == "" {
+            shown = lsp_field_hover(decls, w)
+        }
+        if shown == "" {
+            lsp_reply(rid, JNull)
+            return
+        }
+        lsp_reply(rid, JObj(["contents"], [JObj(["kind", "value"], [JText("markdown"), JText(shown)])]))
+        return
+    }
+    if method == "textDocument/definition" {
+        if not d.found {
+            lsp_reply(rid, JNull)
+            return
+        }
+        lsp_reply(rid, JObj(["uri", "range"], [JText(d.uri), lsp_range(d.line, d.col, d.col + len(w))]))
+        return
+    }
+    # rename
+    let new_name = lsp_str(msg, "params.newName")
+    if not d.found {
+        lsp_error(rid, -32602, "'" + w + "' is not a function, struct, enum or variable written in your files, so it is not renamed")
+        return
+    }
+    let good = new_name != ""
+    for part in new_name.split(" ") {
+        if part == "" or not lsp_all_wc(part) { good = false }
+    }
+    if good and is_digit(new_name.chars()[0]) { good = false }
+    if not good {
+        lsp_error(rid, -32602, "a name is made of letters, numbers and _ (words may be written with a space between) and does not start with a number")
+        return
+    }
+    let all_files: List of LspFile = [LspFile(uri, t)]
+    let mine = lsp_uri_path(uri)
+    for o in others {
+        if lsp_uri_path(o.uri) != mine { all_files.add(o) }
+    }
+    let keys: List of String = []
+    let vals: List of Json = []
+    for f in all_files {
+        let occ = lsp_occurrences(f.text, w, names)
+        let edits: List of Json = []
+        let k = 0
+        while k + 2 < len(occ) + 0 {
+            edits.add(JObj(["range", "newText"], [lsp_range(occ[k], occ[k + 1], occ[k + 2]), JText(new_name)]))
+            k += 3
+        }
+        if len(edits) > 0 {
+            keys.add(f.uri)
+            vals.add(JList(edits))
+        }
+    }
+    lsp_reply(rid, JObj(["changes"], [JObj(keys, vals)]))
+}
+
+# ---------------------------------------------------------------- the server
+
+fn lsp_init_result() -> Json {
+    let sig = JObj(["triggerCharacters", "retriggerCharacters"], [JList([JText("("), JText(",")]), JList([JText(",")])])
+    let caps = JObj(["textDocumentSync", "hoverProvider", "definitionProvider", "renameProvider", "completionProvider", "signatureHelpProvider"], [JInt(1), JBool(true), JBool(true), JBool(true), JObj(["triggerCharacters"], [JList([JText(".")])]), sig])
+    JObj(["capabilities", "serverInfo"], [caps, JObj(["name", "version"], [JText("niv"), JText("nivc")])])
+}
+
+fn lsp_main() {
+    let docs: Map of String to String = {}
+    let shutdown = false
+    while true {
+        let n = __c_lsp_read()
+        if n < 0 { break }
+        let parsed = json_parse(__c_proc_out())
+        if parsed.is_fail() { continue }
+        let msg = parsed.unwrap()
+        let method = lsp_str(msg, "method")
+        let rid = lsp_get(msg, "id")
+        let uri = lsp_str(msg, "params.textDocument.uri")
+        if method == "initialize" {
+            lsp_reply(rid, lsp_init_result())
+        } else if method == "textDocument/didOpen" {
+            docs[uri] = lsp_str(msg, "params.textDocument.text")
+            lsp_publish(uri, docs)
+        } else if method == "textDocument/didChange" {
+            # full-text sync: the last change holds the whole file
+            let last = json_dig(msg, "params.contentChanges.-1.text")
+            if last.is_some() { docs[uri] = json_as_text(last.unwrap()).otherwise("") }
+            lsp_publish(uri, docs)
+        } else if method == "textDocument/didSave" {
+            let saved = json_dig(msg, "params.text")
+            if saved.is_some() { docs[uri] = json_as_text(saved.unwrap()).otherwise("") }
+            lsp_publish(uri, docs)
+        } else if method == "textDocument/didClose" {
+            docs.remove(uri)
+        } else if method == "textDocument/completion" {
+            lsp_completion_request(rid, msg, docs)
+        } else if method == "textDocument/signatureHelp" {
+            lsp_signature_request(rid, msg, docs)
+        } else if method == "textDocument/hover" or method == "textDocument/definition" or method == "textDocument/rename" {
+            lsp_word_request(method, rid, msg, docs)
+        } else if method == "shutdown" {
+            shutdown = true
+            lsp_reply(rid, JNull)
+        } else if method == "exit" {
+            if shutdown { exit(0) }
+            exit(1)
+        } else if not lsp_is_null(rid) {
+            # a request we do not know must still get an answer
+            lsp_reply(rid, JNull)
+        }
+    }
+}

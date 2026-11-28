@@ -1,0 +1,116 @@
+# ui package (Niv): Fold(..) and Tree(..)  (B12, UI_GAPS B4 B5).
+#   Fold("src", icon "folder.svg", open).show { Row("main.niv") Fold("util").show { Row("a.niv") } }
+#       ==>  if fold_begin(fold_open(fold_icon(fold_new("src"), "folder.svg"))) { lst_row_end(row_new("main.niv")) .. fold_end() }
+# A Fold is a row with an arrow; a click opens / closes it and what is written inside it is only made while it is open (a closed folder of 100 000 files costs nothing).
+# Inside a List / Tree the Fold is a row of it (selectable) and the rows inside it are pushed to the right, one step (18 px) for every Fold around them.  Outside a list
+# (written straight in a panel) it is a plain title line with an arrow.  Which folds are open is kept under the title of the fold and the folds around it, so it stays
+# when the data is reloaded.  A Tree(..) is a List(..) whose rows know their folds (the same words, same answers).
+# SHORTCUT: Tree("files").show { Fold("src").show { Row("a.niv") } }     LONGCUT: open the folds from the program with fold_set_open(path, true), read them with fold_is_open(path).
+
+struct FoldSpec {
+    title: String
+    icon: String
+    open: Bool
+    badge: Int
+    extra: String
+}
+
+fn fold_new(title: String) -> FoldSpec {
+    FoldSpec(title, "", false, -1, "")
+}
+
+fn fold_icon(f: FoldSpec, path: String) -> FoldSpec {
+    FoldSpec(f.title, path, f.open, f.badge, f.extra)
+}
+
+# `open`: the fold starts open (once the user closed it, it stays closed)
+fn fold_open(f: FoldSpec) -> FoldSpec {
+    FoldSpec(f.title, f.icon, true, f.badge, f.extra)
+}
+
+fn fold_badge(f: FoldSpec, n: Float) -> FoldSpec {
+    FoldSpec(f.title, f.icon, f.open, round(n), f.extra)
+}
+
+fn fold_extra(f: FoldSpec, s: String) -> FoldSpec {
+    FoldSpec(f.title, f.icon, f.open, f.badge, s)
+}
+
+# the number of a fold: its title and the folds around it.  The program may open / close a fold with it.
+fn fold_path(title: String) -> Int {
+    __c_fold_path(__c_lst_cur(), title)
+}
+
+fn fold_is_open(path: Int) -> Bool {
+    __c_fold_get(path, 0) == 1
+}
+
+fn fold_set_open(path: Int, open: Bool) -> Int {
+    __c_fold_set(path, lst_bool(open))
+}
+
+fn fold_begin(f: FoldSpec) -> Bool {
+    let l = __c_lst_cur()
+    let path = __c_fold_path(l, f.title)
+    let open = __c_fold_get(path, lst_bool(f.open)) == 1
+    let toggle = false
+    let st = 1
+    if open { st = 2 }
+    if l >= 0 {
+        let k = __c_lst_info(l, 10)
+        if k >= 2 { fold_wrong(k) }
+        let spec = RowSpec(f.title, f.icon, f.extra, f.badge, 0, true, st, lst_no_cells(), false, -1)
+        let r = lst_row_end(spec)
+        if r.clicked { toggle = true }
+    } else {
+        toggle = fold_plain(f, st, __c_lst_depth(-1))
+    }
+    if toggle {
+        open = not open
+        __c_fold_set(path, lst_bool(open))
+    }
+    if open { __c_fold_enter(l, path) }
+    open
+}
+
+fn fold_end() -> Int {
+    __c_fold_leave(__c_lst_cur())
+}
+
+fn fold_wrong(kind: Int) {
+    eprint("nivui: Fold(..) goes in a List, a Tree or straight in a panel - not in a Table or a Grid (their rows are the same width everywhere)\n")
+    exit(1)
+}
+
+# a Fold written straight in a panel: one Button line with an arrow (x = how deep it sits)
+fn fold_plain(f: FoldSpec, st: Int, depth: Int) -> Bool {
+    let w = frame_width()
+    let x0 = lst_pad_x(depth, 0)
+    let b = btn_new()
+    btn_size(b, w, 28.0)
+    btn_text(b, lst_chevron(st))
+    btn_text_place(b, 0, 1, x0)
+    btn_text_place_center(b, 1)
+    let ex = x0 + 18.0
+    if f.icon != "" {
+        btn_image_new(b)
+        btn_image_both(b, f.icon)
+        btn_image_size_sq(b, 16.0)
+        btn_image_place(b, 0, 1, ex)
+        btn_image_place_center(b, 1)
+        ex = ex + 22.0
+    }
+    btn_text(b, f.title)
+    btn_text_place(b, 0, 1, ex)
+    btn_text_place_center(b, 1)
+    btn_text_bold(b, 3)
+    if f.extra != "" {
+        btn_text(b, f.extra)
+        btn_text_place(b, 0, 2, 12.0)
+        btn_text_place_center(b, 1)
+        btn_text_size(b, 12.0)
+    }
+    let ev = btn_end(b)
+    lst_look(b, false, ev.hovered, false)
+    ev.clicked
+}

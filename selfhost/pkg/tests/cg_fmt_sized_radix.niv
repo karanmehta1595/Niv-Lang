@@ -1,0 +1,18 @@
+let a: u8 = 255
+let b: u64 = 9000000000000000000
+let c: i32 = 42
+let n: i8 = -1
+let m: i32 = -255
+let d: u128 = 1
+let e: i128 = -1
+let w: u128 = 1234567890123456789
+w = w * w * 7
+print("{a:x} {a:b} {a:X}")
+print("{c:x} {c:b} {c:08b} {c:#x} {c:#b} {c:6x}|")
+print("{n:x} {n:b} {m:x} {m:X}")
+print("{b:x} {b:X} {b:b}")
+print("{d:x} {d:b}")
+print("{e:x}")
+print("{w:x} {w:X} {w:#x} {w:40x}|")
+let x = 255
+print("{x:x} {x:b} {x:X} {x:o} {x:#06x}")

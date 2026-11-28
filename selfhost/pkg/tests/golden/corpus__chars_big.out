@@ -1,0 +1,7 @@
+caesar on a..j with shift 3:
+defghijklm
+wrap check: a b A m
+A B C F
+vowels in a..z = 5
+   a|  a  |'a'|0026|+3
+exit 0

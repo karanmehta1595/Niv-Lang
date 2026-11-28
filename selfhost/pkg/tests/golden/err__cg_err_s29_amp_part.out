@@ -1,0 +1,1 @@
+error 6: g() gets 'p' and 'p.score' with & - one is a part of the other, so the function could change the same value through both. Give & to only one of them, or use a copy

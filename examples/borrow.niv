@@ -1,0 +1,38 @@
+struct Player {
+    name: String
+    score: Int
+}
+
+fn add_one(&xs: List of Int) {
+    xs.add(xs.len() + 1)
+}
+
+fn inc(&n: Int, by: Int) -> Int {
+    n += by
+    return n * 2
+}
+
+fn bonus(&p: Player) {
+    p.score += 10
+}
+
+fn rename(&s) {
+    s = "{s}!"
+}
+
+let items: List of Int = [1]
+add_one(&items)
+add_one(&items)
+print(items)
+let count = 5
+let r = inc(&count, 3)
+print(count, r)
+let p = Player("A", 1)
+bonus(&p)
+print(p)
+let word = "hey"
+rename(&word)
+print(word)
+let grid: List of List of Int = [[1], [2]]
+add_one(&grid[1])
+print(grid)

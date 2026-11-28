@@ -1,0 +1,32 @@
+# Lesson 30: dates, running other programs, and more text tools
+import { time, process }
+
+# ---- time: seconds since 1970 (UTC) <-> a date ----
+let t = time.make(2026, 11, 19, 10, 30, 0)        # year, month, day, hour, minute, second
+print(time.format(t, "YYYY-MM-DD HH:mm:ss"))  # 2026-11-19 10:30:00
+print(time.format(t, "dddd, DD MMMM YYYY"))   # Thursday, 19 November 2026
+# a third number = hours from UTC.  time.zone("india") gives 5.5
+let india = time.zone("india").otherwise(0.0)
+print(time.format(t, "hh:mm A", india))       # 04:00 PM
+print(time.year(t), time.month(t), time.day(t), time.weekday(t))   # weekday: 1 Monday ... 7 Sunday
+print(time.format(t + 86400 * 30, "DD MMM YYYY"))                  # 30 days later
+# letters: YYYY YY MMMM MMM MM DD dddd ddd HH hh mm ss A   (text inside [ ] stays as it is)
+print(time.format(t, "[Today is] dddd"))
+
+# a date written as text can fail, so you get a Result
+match time.parse("2026-02-30") {
+    ok secs { print("fine", secs) }
+    fail why { print("problem:", why) }
+}
+
+# ---- process: run other programs ----
+print(process.run("echo", ["hello", "from", "Niv"]))   # ok("hello from Niv\n")
+print(process.shell("echo one && echo two"))
+print(process.run("no_such_program_xyz"))              # fail("cannot run ...")
+print(process.show("true"))                            # the program prints on the screen; gives ok(code)
+
+# ---- more text tools (no import) ----
+print("[" + center("hi", 10, '-') + "]")     # [----hi----]
+print(hex(255), binary(10))                  # ff 1010
+print(commas(1234567), commas(-9876))        # 1,234,567 -9,876
+print(char_code('A'), from_code(97))         # 65 a

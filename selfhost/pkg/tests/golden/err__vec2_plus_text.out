@@ -1,0 +1,1 @@
+cannot build: `+` between Vec2 and String: Vec2 has  fn plus  only for Float or Vec2   [in main, near line 2]

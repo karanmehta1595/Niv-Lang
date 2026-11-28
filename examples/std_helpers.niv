@@ -1,0 +1,18 @@
+print(abs(-5), abs(-2.5), sqrt(16), pow(2, 10), pow(2.0, 0.5))
+print(floor(3.7), ceil(3.2), round(3.5), round(3.14159, 2))
+print(min(3, 7), max(2.5, 1), min("b", "a"))
+let nums = [4, 9, 2]
+print(sum(nums), nums.min(), nums.max(), nums.sum())
+let fl: List of Float = [1.5, 0.5]
+print(fl.min(), sum(fl))
+let s = "  Hello, World  "
+print(s.trim().upper(), s.lower())
+print("a,b,c".split(","), "x y  z".words(), "abc".split(""))
+print("banana".replace("an", "AN"), "banana".contains("nan"), "banana".find("nan"), "banana".find("zz"))
+print("banana".count("a"), nums.count(9), nums.index_of(2), nums.index_of(100))
+print("ab" * 3, "abc".reverse(), "abc".chars())
+print(slice(nums, 1, 3), "hello".slice(1, 4))
+print("hello".starts_with("he"), "hello".ends_with("lo"))
+for ch in "a1 B" {
+    print(ch, ch.is_digit(), ch.is_letter(), ch.is_upper(), ch.is_lower(), ch.is_space(), ch.upper())
+}

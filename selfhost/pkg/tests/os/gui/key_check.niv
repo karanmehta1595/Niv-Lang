@@ -1,0 +1,32 @@
+# B16 by hand on a Mac:  nivc run tests/os/gui/key_check.niv     (a real window: press keys, click, right-click, double-click, drag the boxes; Tab moves between the two TextBoxes)
+# What to see: the printed lines in the terminal.  Cmd+Shift+F, Num5 (top row), Shift+Num5, key(0) (old form), mouse events on the red box, the blue Button, the green Circle, and the rotated bar.
+window {
+    title "Key and Mouse check"
+    size 520 420
+}
+nivui {
+    let name = ""
+    let mail = ""
+    Panel(left, fixed size 520).show {
+        Key(Cmd and Shift and F).pressed { print("Cmd+Shift+F pressed") }
+        Key(Num5).pressed { print("Num5 pressed") }
+        Key(Num5).released { print("Num5 released") }
+        Key(Shift and Num5).pressed { print("Shift+Num5 pressed (the % key)") }
+        Key(Space).held { print("Space held") }
+        key(0) = pressed { print("old form: key(0) pressed") }
+        let r = Rect(size (120, 40), color "FF0000", hover(pop 2 px), clicked(push 2 px, opacity 70))
+        if r.clicked { print("red Rect clicked") }
+        if r.right_clicked { print("red Rect right clicked") }
+        if r.double_clicked { print("red Rect double clicked") }
+        if r.dragged { print("red Rect dragged") }
+        let b = Button(size (120, 40), color "0000FF", clicked(push 2 px))
+        if b.clicked { print("blue Button clicked") }
+        let c = Circle(size 80, color "00AA00")
+        if c.clicked { print("green Circle clicked (also its corner: the whole box counts)") }
+        let bar = Rect(size (200, 20), angle 45, color "AAAAAA")
+        if bar.clicked { print("turned bar clicked (only where it really is)") }
+        TextBox(&name, id "name", width 150)
+        TextBox(&mail, id "mail", width 150)
+        if typed_text() != "" { print("typed: {typed_text()}") }
+    }
+}

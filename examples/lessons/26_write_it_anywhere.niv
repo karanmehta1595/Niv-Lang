@@ -1,0 +1,67 @@
+# Lesson 26: write it where you like.
+# { } and ( ) and [ ] may stand anywhere. Niv does not care about spaces or
+# where the line ends. Short things fit on one line, long things go one under the other.
+
+fn grade(marks: i64) -> String {
+    if marks >= 90 { return "A" } elif marks >= 60 { return "B" } else { return "C" }
+}
+
+# 1. the same code, written three ways. All three do the same.
+fn way_one(x: i64) {
+    match x {
+        1 { print("one") }
+        2 { if x == 2 { print("two") } else { print("not two") } }
+        err { print("other") }
+    }
+}
+
+fn way_two(x: i64)
+{
+    match x
+    {
+        1
+        {
+            print("one")
+        }
+        2
+        {
+            if x == 2
+            {
+                print("two")
+            }
+            else
+            {
+                print("not two")
+            }
+        }
+        err
+        {
+            print("other")
+        }
+    }
+}
+
+fn way_three(x: i64) { match x { 1 { print("one") } 2 { if x == 2 { print("two") } else { print("not two") } } err { print("other") } } }
+
+way_one(2)
+way_two(2)
+way_three(2)
+
+# 2. ( ) and [ ] can be broken over many lines, or kept short
+let total = add_up(
+    1,
+    2,
+    3
+)
+let names = [
+    "Asha",
+    "Ravi"
+]
+let small = [1, 2, 3]
+print(total, names, small, grade(95), grade(70))
+
+fn add_up(a: i64, b: i64, c: i64) -> i64 { return a + b + c }
+
+# 3. two short statements may share a line
+let x = add_up(1, 2, 3) let y = x + 1
+print(x, y)

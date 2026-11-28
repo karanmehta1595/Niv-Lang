@@ -1,0 +1,6 @@
+# Lesson 1 - Hello
+# A line that starts with # is a note for people. Niv ignores it.
+# print() shows something on the screen.
+
+print("Hello from Niv!")
+print("You can print many things:", 1, 2.5, true)

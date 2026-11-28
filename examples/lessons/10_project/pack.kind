@@ -1,0 +1,4 @@
+# The package file (pack.kind). Flat lines: name = "value".
+name = "lesson10"
+version = "1.0.0"
+year = "2026"

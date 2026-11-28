@@ -1,0 +1,25 @@
+fn describe(n: Int) {
+    if n > 5 {
+        print("big")
+    } else {
+        print("small")
+    }
+}
+describe(9)
+describe(1)
+for i in 1..4 {
+    print("i is {i}")
+}
+let total = 0
+for i in 1..=4 {
+    total += i
+}
+total
+struct Cat {
+    lives: Int is 9
+    fn speak() { print("meow") }
+}
+Cat().speak()
+Cat().lives
+let braces = "{ not open"
+braces

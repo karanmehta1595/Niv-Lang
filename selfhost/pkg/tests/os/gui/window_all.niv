@@ -1,0 +1,19 @@
+# By hand on a Mac (opens a real window):   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && nivc run window_all.niv
+# Look at: a dark glass window, rounded corners, a red border, the three buttons moved to top 14 / left 16,
+# Cmd+N / Dock menu "New Window" = a second window in the SAME process (one Dock icon), Cmd+Q quits, closing the last window quits.
+# appicon: put two square png files named icon_light.png and icon_dark.png next to this file. The first run makes icon_light.icns and
+# icon_dark.icns beside them (same name); the Dock icon follows the theme (System Settings > Appearance).
+window {
+    title "B1 window test"
+    size 640 420
+    min size 320 200
+    window buttons top 14 left 16
+    opacity 70
+    blur 80
+    theme "#1C1C1E"
+    radius 18
+    border 2
+    border color "#FF3B30"
+    let appicon = appicon(light("icon_light.png"), dark("icon_dark.png"))
+    appicon(appicon)
+}

@@ -1,0 +1,1 @@
+error 4: 'grade' is a function of Student - inside Student write  self.grade()  to call it (only the fields can be written without self.)

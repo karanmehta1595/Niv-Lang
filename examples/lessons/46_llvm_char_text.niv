@@ -1,0 +1,47 @@
+# LLVM way: Char, number helpers and text tools (Go 28). Run it both ways and compare:
+#   niv run this.niv      niv run --llvm this.niv     (the output is the same, letter by letter)
+# Shows: Char ('a'), for ch in text, abs / sqrt / floor / ceil / round / pow / min / max / sum,
+# upper / lower / trim / words / split / replace / starts_with / ends_with / contains / find / count,
+# repeat / reverse / chars / slice / first / last / byte_len, String compare with < >.
+
+fn shout(s: String) -> String {
+    return upper(s) + "!"
+}
+fn vowels(s: String) -> Int {
+    let n = 0
+    for ch in s {
+        if ch == 'a' or ch == 'e' or ch == 'i' or ch == 'o' or ch == 'u' {
+            n += 1
+        }
+    }
+    return n
+}
+print(abs(-5), abs(-2.5), sqrt(16), sqrt(2.0), floor(3.7), ceil(3.2), round(2.5), round(-2.5), round(3.14159, 2))
+print(pow(2, 10), pow(2.0, 0.5), pow(3, 0), min(3, 9), max(3, 9.5), min(2.5, 1))
+let xs = [4, 9, 2, 7]
+print(min(xs), max(xs), sum(xs))
+let fs = [1.5, 2.25]
+print(sum(fs), min(fs), max(fs))
+let t = "  Hello, World  "
+print(trim(t), "|", trim_start(t), "|", trim_end(t), "|")
+print(upper("abc é"), lower("ABC"), shout("hi"))
+print(words("  the quick   brown fox "))
+print(split("a,b,,c", ","), split("héy", ""))
+print(replace("banana", "an", "AN"), replace("abc", "", "-"))
+print(starts_with("hello", "he"), ends_with("hello", "lo"), contains("hello", "ell"), contains("hello", 'z'))
+print(find("héllo", "llo"), find("abc", "z"), count("banana", "an"), count("aaaa", "aa"))
+print("ab".repeat(3), "x".repeat(0), reverse("héllo"))
+print(chars("abc"), slice("héllo", 1, 3), first("héllo"), last("abé"))
+print(byte_len("héllo"), len("héllo"), vowels("education"))
+let c = 'x'
+print(c, upper(c), c == 'x', c < 'y')
+let cs: List of Char = []
+cs.add('a')
+cs.add('\n')
+print(cs, len(cs))
+print("abc" < "abd", "b" > "a")
+let t2 = "hello world".upper()
+print(t2, "a-b".split("-"), "  z ".trim())
+for w in words("one two three") {
+    print(w, len(w))
+}

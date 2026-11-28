@@ -1,0 +1,138 @@
+# trace.niv - `nivc trace` (S20): in which ORDER the functions are called.  Written in Niv, no Rust.
+#
+#   nivc trace [file|folder] [--limit N] [--depth D] [--all] [-- program arguments]
+#
+# How (simple): like profile.niv, nivc builds with `--keep-ll` and changes the program TEXT (codegen.niv / types.niv are not
+# touched): at the start of every function of YOUR program `nv_trace_enter("name")` is called, and before every `ret`
+# `nv_trace_leave()` (runtime/nvprof.c).  Functions of the standard library (the names in stdlib.niv) are left out, unless --all.
+# The program runs with your screen and keyboard; the calls are written to a file and shown here: one line per call, moved to
+# the right for a call inside a call, then how many times each function was called.
+#   --limit N   how many call lines are shown (default 200; the counts at the end are always complete)
+#   --depth D   only calls up to D levels inside main (0 = only the calls main makes itself)
+#   --all       also the functions of the standard library and the runtime helpers named nv.*
+import { env, files, process, time }
+
+# "nv.fib" -> "fib" (a name from the program text); gives "" for everything that is not an nv.* function
+fn tr_user_name(line: String) -> String {
+    let at = line.find("@" + text(from_code(34)) + "nv.")
+    if at < 0 { return "" }
+    let rest = slice(line, at + 5, len(line))
+    let stop = rest.find(text(from_code(34)) + "(")
+    if stop < 0 { return "" }
+    rest.slice(0, stop)
+}
+
+# the characters of a name as the text of an LLVM constant (anything unusual becomes \XX)
+fn tr_const_text(name: String) -> String {
+    let t = ""
+    let hex = "0123456789ABCDEF"
+    for c in name.chars() {
+        let code = char_code(c)
+        if c.is_letter() and code < 128 or c.is_digit() or code == 95 or code == 46 {
+            t = t + text(c)
+        } else {
+            t = t + "\\" + text(hex.slice(code / 16 % 16, code / 16 % 16 + 1)) + text(hex.slice(code % 16, code % 16 + 1))
+        }
+    }
+    t
+}
+
+# the changed program text
+fn tr_rewrite(ll: String, everything: Bool) -> String {
+    let std = bt_std_names()
+    let out: List of String = []
+    let consts: List of String = []
+    let q = text(from_code(34))
+    let in_fn = false
+    let pending = ""
+    let k = 0
+    for line in ll.split("\n") {
+        if pending != "" {
+            # the first line of the body: after a label (entry:) the call goes below it, else above the first instruction
+            if line.ends_with(":") {
+                out.add(line)
+                out.add(pending)
+            } else {
+                out.add(pending)
+                out.add(line)
+            }
+            pending = ""
+            continue
+        }
+        if line.starts_with("define ") and line.ends_with("{") {
+            in_fn = false
+            let name = tr_user_name(line)
+            if line.contains("@main(") { name = "main" }
+            if name != "" and (everything or line.contains("@main(") or not std.contains(name)) {
+                in_fn = true
+                let id = ".nvtr." + text(k)
+                k += 1
+                let ct = tr_const_text(name)
+                consts.add("@" + id + " = private unnamed_addr constant [" + text(len(name) + 1) + " x i8] c" + q + ct + "\\00" + q)
+                pending = "  call void @nv_trace_enter(ptr @" + id + ")"
+            }
+            out.add(line)
+            continue
+        }
+        if in_fn and line == "}" { in_fn = false }
+        if in_fn and line.trim().starts_with("ret ") { out.add("  call void @nv_trace_leave()") }
+        out.add(line)
+    }
+    out.add("declare void @nv_trace_enter(ptr)")
+    out.add("declare void @nv_trace_leave()")
+    for c in consts { out.add(c) }
+    out.join("\n") + "\n"
+}
+
+fn tr_main(all: List of String) {
+    let o = bt_parse(all, 1)
+    if o.bad != "" { bt_die("", o.bad, "see  nivc help") }
+    if o.fname != "" or o.fargs != "" { bt_die("", "--fn and --args belong to  nivc bench, not to  nivc trace", "") }
+    let dir = bt_tmp()
+    let ll = bt_build(o, dir, true)
+    let exe = bt_link(dir, tr_rewrite(ll, o.everything))
+    let outf = dir + "/trace.out"
+    let on = drv_color()
+    let envs = "NV_TRACE_OUT=" + bt_q(outf) + " NV_TRACE_LIMIT=" + text(o.limit)
+    if o.depth >= 0 { envs = envs + " NV_TRACE_DEPTH=" + text(o.depth + 1) }
+    let code = bt_run(exe, envs, o.prog_args)
+    if not files.exists(outf) {
+        bt_die(dir, "the program stopped (exit code " + text(code) + ") before it could write the trace", "a program that crashes or ends in an unusual way gives no trace")
+    }
+    let lines = files.read(outf).otherwise("").split("\n")
+    bt_done(dir)
+    print("")
+    print(drv_paint(on, "1", "trace") + "  " + o.target)
+    let calls: List of String = []
+    let total = 0
+    let shown = 0
+    for line in lines {
+        let w = line.split(" ")
+        if len(w) >= 3 and w[0] == "T" {
+            let depth = w[1].parse_int().otherwise(0)
+            let name = slice(w, 2, len(w)).join(" ")
+            if name.starts_with("nv.") { name = slice(name, 3, len(name)) }
+            print("  " + "  ".repeat(depth) + drv_paint(on, "36", name))
+        }
+        if len(w) >= 3 and w[0] == "C" { calls.add(line) }
+        if len(w) >= 4 and w[0] == "N" {
+            total = w[1].parse_int().otherwise(0)
+            shown = w[2].parse_int().otherwise(0)
+        }
+    }
+    if total > shown {
+        print("  " + drv_paint(on, "2", "... " + text(total) + " calls in all, " + text(shown) + " shown (--limit N shows more, --depth D hides the inner calls)"))
+    }
+    print("")
+    print("  " + drv_paint(on, "2", bt_pad_left("calls", 9) + "   function"))
+    let n = 0
+    for c in calls {
+        if n >= 25 { break }
+        let w = c.split(" ")
+        let name = slice(w, 2, len(w)).join(" ")
+        if name.starts_with("nv.") { name = slice(name, 3, len(name)) }
+        print("  " + bt_pad_left(w[1], 9) + "   " + name)
+        n += 1
+    }
+    if len(calls) > n { print("  " + drv_paint(on, "2", "... " + text(len(calls) - n) + " more functions")) }
+}

@@ -1,0 +1,62 @@
+let ages = {"amit": 30, "ravi": 25}
+print(ages, len(ages))
+ages["neha"] = 28
+ages["amit"] += 1
+print(ages["amit"], ages["neha"])
+if "ravi" in ages {
+    print("ravi is there")
+}
+if "zed" not in ages {
+    print("no zed")
+}
+print(ages.get("ravi"), ages.get("zed"), ages.get("zed").otherwise(0))
+for name, age in ages {
+    print("{name} = {age}")
+}
+for name in ages {
+    print(name)
+}
+print(ages.keys(), ages.values())
+let old = ages.remove("ravi")
+print(old, ages)
+let words = "the cat the dog the end".words()
+let counts: Map of String to Int = {}
+for w in words {
+    if w in counts {
+        counts[w] += 1
+    } else {
+        counts[w] = 1
+    }
+}
+print(counts)
+let scores: Map of Int to List of String = {1: ["a"], 2: []}
+scores[2].add("b")
+scores[1][0] = "z"
+print(scores)
+struct Shop {
+    stock: Map of String to Int
+    name: String
+}
+fn restock(&shop: Shop, item: String, n: Int) {
+    if item in shop.stock {
+        shop.stock[item] += n
+    } else {
+        shop.stock[item] = n
+    }
+}
+let s = Shop({"apple": 3}, "S")
+restock(&s, "apple", 2)
+restock(&s, "pear", 7)
+print(s)
+fn total(m: Map of String to Int) -> Int {
+    let t = 0
+    for k, v in m {
+        t += v
+    }
+    return t
+}
+print(total(s.stock), total({"a": 1, "b": 2}))
+ages.clear()
+print(ages, len(ages))
+let mix = {"a": 1, "b": 2.5}
+print(mix)

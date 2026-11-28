@@ -1,0 +1,581 @@
+######## hairline widths: x100 in the dump
+== Rect stroke 0.1
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0.10 left 0.10 bottom 0.10 right 0.10
+exit 0
+== Rect stroke 0.2
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0.20 left 0.20 bottom 0.20 right 0.20
+exit 0
+== Rect stroke 0.5
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0.50 left 0.50 bottom 0.50 right 0.50
+exit 0
+== Rect stroke 1
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+exit 0
+== Rect stroke 2
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+exit 0
+== Rect stroke 1.234
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 1.23 left 1.23 bottom 1.23 right 1.23
+exit 0
+== Rect stroke 0.001
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0 left 0 bottom 0 right 0
+exit 0
+== Circle stroke 0.1
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  stroke: top 0.10 left 0.10 bottom 0.10 right 0.10
+exit 0
+== Ellipse stroke 0.5
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 60 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 30 15
+  look now: light, the shape is drawn in #121213
+  stroke: top 0.50 left 0.50 bottom 0.50 right 0.50
+exit 0
+== Star stroke 0.2
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+  stroke: top 0.20 left 0.20 bottom 0.20 right 0.20
+exit 0
+== Triangle stroke 0.5
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+  stroke: top 0.50 left 0.50 bottom 0.50 right 0.50
+exit 0
+== Button stroke 0.1
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 0.10 left 0.10 bottom 0.10 right 0.10
+exit 0
+== per side hairlines
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0.10 left 0 bottom 0.50 right 0
+  stroke color top: #FF0000
+  stroke color bottom: #0000FF
+exit 0
+== per side same colour, widths differ
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0.50 left 2 bottom 1 right 0.10
+  stroke color: #336699
+exit 0
+== round corners and 0.5
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 120 40
+  color: none (transparent)
+  stroke: top 0.50 left 0.50 bottom 0.50 right 0.50
+  stroke color: #336699
+  radius: tl 12 tr 12 bl 12 br 12
+exit 0
+######## stroke inside | center | outside
+== Rect stroke inside
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== Circle stroke inside
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== Ellipse stroke inside
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 60 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 30 15
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== Triangle stroke inside
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== Star stroke inside
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== Button stroke inside
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== long way: stroke align inside
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: inside
+exit 0
+== Rect stroke center
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== Circle stroke center
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== Ellipse stroke center
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 60 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 30 15
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== Triangle stroke center
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== Star stroke center
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== Button stroke center
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== long way: stroke align center
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: center
+exit 0
+== Rect stroke outside
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== Circle stroke outside
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== Ellipse stroke outside
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 60 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 30 15
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== Triangle stroke outside
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== Star stroke outside
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== Button stroke outside
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== long way: stroke align outside
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+exit 0
+== align before the width
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke align: outside
+exit 0
+== align only (no width written)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke align: center
+exit 0
+== align with one side width
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 0 bottom 0 right 0
+  stroke align: center
+exit 0
+== align with hover
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke align: outside
+  hover: pop 1.20 (scale)
+exit 0
+######## stroke align: wrong words
+== wrong: middle
+error: 'middle' is not a stroke place. Write stroke inside, stroke center or stroke outside (the line lies inside the frame, half in and half out, or outside)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke middle)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: insde (a typo)
+error: 'insde' is not a stroke place. Write stroke inside, stroke center or stroke outside (the line lies inside the frame, half in and half out, or outside)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke insde)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: centre
+error: 'centre' is not a stroke place. Write stroke inside, stroke center or stroke outside (the line lies inside the frame, half in and half out, or outside)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke centre)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: two places
+error: stroke align takes one word: stroke inside (the line lies inside the frame, the default), stroke center (half in, half out) or stroke outside, like Figma. The long way: stroke align inside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke inside outside)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: align alone
+error: stroke align takes one word: stroke inside (the line lies inside the frame, the default), stroke center (half in, half out) or stroke outside, like Figma. The long way: stroke align inside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke align)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: align top
+error: 'top' is not a stroke place. stroke align takes one word: stroke inside (the line lies inside the frame, the default), stroke center (half in, half out) or stroke outside, like Figma. The long way: stroke align inside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke align top)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: align a number
+error: stroke align takes one word: stroke inside (the line lies inside the frame, the default), stroke center (half in, half out) or stroke outside, like Figma. The long way: stroke align inside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke align 3)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: written twice
+error: 'stroke align' is written twice in this Rect
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke 1, stroke inside, stroke outside)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: a Line has none
+error: 'stroke align' is not a Line word (a Line is  from (x, y) to (x, y)  or  length N with angle N, plus thickness, round ends, color, opacity, hover). The Line words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, from (x, y) to (x, y), length N, thickness N, round ends
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(stroke inside)
+  |         ^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: SButton has none
+error: stroke align is not for SButton: the system (Liquid Glass) draws it (color = its tint, opacity = the tint's opacity). For your own glass use  Button(blur 40, color .., opacity ..)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         SButton(size 40, stroke inside)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== wrong: Ellipse per side + align
+error: Ellipse has ONE stroke width: stroke 2  (a stroke per side is for Rect and Circle)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Ellipse(size 30, stroke top 2, stroke inside)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+######## widths: 0, negative, huge, text
+== width 0
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0 left 0 bottom 0 right 0
+exit 0
+== width -2
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0 left 0 bottom 0 right 0
+exit 0
+== width 100000
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 100000 left 100000 bottom 100000 right 100000
+exit 0
+== width 1000 outside
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 1000 left 1000 bottom 1000 right 1000
+  stroke align: outside
+exit 0
+== width text
+error: stroke wants a number, but this is text
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 50, stroke "a")
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== width 0 on every side
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 0 left 0 bottom 0 right 0
+exit 0
+######## stroke color default / invert = the text colour
+== Rect stroke color default (light run) [NV_WIN_DARK=0]
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: light #121213, dark #FFFFFF
+  stroke drawn now: light #121213
+exit 0
+== Circle stroke color invert (light run) [NV_WIN_DARK=0]
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: light #FFFFFF, dark #121213
+  stroke drawn now: light #FFFFFF
+exit 0
+== Star stroke color default (light run) [NV_WIN_DARK=0]
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #121213, dark #FFFFFF
+  stroke drawn now: light #121213
+exit 0
+== Button stroke color default (light run) [NV_WIN_DARK=0]
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #121213, dark #FFFFFF
+  stroke drawn now: light #121213
+exit 0
+== per side default / invert (light run) [NV_WIN_DARK=0]
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color top: light #121213, dark #FFFFFF
+  stroke color bottom: light #FFFFFF, dark #121213
+exit 0
+== hover stroke color default (light run) [NV_WIN_DARK=0]
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  hover: stroke color light #121213, dark #FFFFFF
+exit 0
+== fill color default stays the panel rule (light run) [NV_WIN_DARK=0]
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: light #FFFFFF, dark #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #FFFFFF, dark #121213
+  stroke drawn now: light #FFFFFF
+exit 0
+== Rect stroke color default (dark run) [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: light #121213, dark #FFFFFF
+  stroke drawn now: dark #FFFFFF
+exit 0
+== Circle stroke color invert (dark run) [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: dark, the shape is drawn in #FFFFFF
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: light #FFFFFF, dark #121213
+  stroke drawn now: dark #121213
+exit 0
+== Star stroke color default (dark run) [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: dark, the shape is drawn in #FFFFFF
+  star: points 5, inner 40 percent
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #121213, dark #FFFFFF
+  stroke drawn now: dark #FFFFFF
+exit 0
+== Button stroke color default (dark run) [NV_WIN_DARK=1]
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #121213, dark #FFFFFF
+  stroke drawn now: dark #FFFFFF
+exit 0
+== per side default / invert (dark run) [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color top: light #121213, dark #FFFFFF
+  stroke color bottom: light #FFFFFF, dark #121213
+exit 0
+== hover stroke color default (dark run) [NV_WIN_DARK=1]
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  hover: stroke color light #121213, dark #FFFFFF
+exit 0
+== fill color default stays the panel rule (dark run) [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: light #FFFFFF, dark #121213
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #FFFFFF, dark #121213
+  stroke drawn now: dark #121213
+exit 0
+== a written colour stays
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: #FF0000
+exit 0
+== light dark pair stays
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: light #FFFFFF, dark #000000
+  stroke drawn now: light #FFFFFF
+exit 0
+######## stroke geometry (stroke_geom_test.c)
+ALL OK 42 checks

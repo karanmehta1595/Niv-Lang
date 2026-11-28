@@ -1,0 +1,16 @@
+struct Shape:
+    name: String
+
+fn area(s: Shape) -> Float:
+    match s.name:
+        "sq": return 1.0
+        "ci": return 3.0
+    if s.name == "x":
+        print("x")
+    else:
+        print("y")
+    for i in 0..3:
+        print(i)
+    return 0.0
+
+print(area(Shape("sq")))

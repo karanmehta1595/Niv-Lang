@@ -1,0 +1,15 @@
+# Lesson 23: import - bringing a library in
+
+# Libraries that come with Niv are brought in by name, with curly brackets.
+# Several names are separated with commas.
+import { random, time }
+
+print(random.int(3, 3))      # 3
+let start = time.now()
+print(time.now() - start < 1.0)   # true
+
+# Things that are always there need no import: print, String, List, Map, Option, Result, numbers.
+# Forgetting an import gives a message with the exact line to write:
+#   'files' is a library, so bring it in first: write  import { files }  at the top of this file
+# A misspelt name gets a hint:  import { jsno }  ->  did you mean  import { json }
+# Old files get their import lines automatically:  niv fix

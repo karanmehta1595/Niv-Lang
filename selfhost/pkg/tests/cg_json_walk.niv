@@ -1,0 +1,75 @@
+import { json, hash, base64 }
+
+struct Holder {
+    name: String
+    data: Json
+}
+
+# walk a Json value: add up every number and count the depth
+fn total(j: Json) -> Float {
+    let sum_all = 0.0
+    let n = j.as_float()
+    if n.is_some() { sum_all = sum_all + n.unwrap() }
+    for item in j.items() { sum_all = sum_all + total(item) }
+    for key in j.keys() {
+        let child = j.get(key)
+        if child.is_some() { sum_all = sum_all + total(child.unwrap()) }
+    }
+    sum_all
+}
+
+fn depth(j: Json) -> Int {
+    let best = 0
+    for item in j.items() {
+        let d = depth(item)
+        if d > best { best = d }
+    }
+    for key in j.keys() {
+        let child = j.get(key)
+        let d = depth(child.otherwise(json.null()))
+        if d > best { best = d }
+    }
+    if len(j.items()) > 0 or len(j.keys()) > 0 { return best + 1 }
+    0
+}
+
+fn load(t: String) -> Json {
+    match json.parse(t) {
+        ok j { j }
+        fail why {
+            print("could not read:", why)
+            json.null()
+        }
+    }
+}
+
+let doc = load("\{\"items\": [\{\"price\": 10.5, \"qty\": 2\}, \{\"price\": 3, \"qty\": 4\}], \"meta\": \{\"v\": [1, [2, [3]]]\}\}")
+print(total(doc), depth(doc))
+let bad = load("[1, 2")
+print(bad, bad.is_null())
+
+let h = Holder("first", doc)
+print(h.name, h.data.get_int("meta.v.0"), depth(h.data))
+print(json.write(h.name), json.write(h))
+
+let docs: List of Json = [doc, bad, load("\"text\"")]
+for d in docs { print(d, depth(d)) }
+let byname: Map of String to Json = {}
+byname["a"] = doc
+byname["b"] = load("[true]")
+for k, v in byname { print(k, v) }
+print(json.write(byname))
+let maybe: Option of Json = some(doc)
+print(maybe.is_some(), maybe.otherwise(json.null()).get_text("nothing"))
+
+# a table of codes
+let words = ["niv", "json", "hash"]
+for w in words {
+    let c = base64.encode(w)
+    print(w, c, hash.md5(w), base64.decode(c).otherwise("?"))
+}
+# a long text goes through json and back unchanged
+let long = "line one" + "\n" + "tab\t" * 50 + "quote\" " * 20 + "é" * 30
+let back = json.parse(json.write(long)).unwrap()
+print(back.as_text().otherwise("") == long, len(long))
+print(hash.sha256(long))

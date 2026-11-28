@@ -1,0 +1,6 @@
+ok(5) fail("divide by zero") ok(5)
+some(20) none
+ok(9) fail("'x' is not a whole number")
+42 -1 2.5
+3 5 some(5) [3, 4]
+exit 101

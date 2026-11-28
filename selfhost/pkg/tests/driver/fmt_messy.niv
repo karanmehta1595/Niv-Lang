@@ -1,0 +1,23 @@
+fn add(a: Int,b: Int) -> Int {
+        a+b   
+}
+
+
+
+struct P { x: Int, y: Int }
+enum C { A B }
+# a comment   
+for i in 0..3 {
+print(i)
+      if i == 1 {
+   print("one")
+        }
+}
+let s = "multi
+   line   text
+ here"
+print(s)
+let m = {"a": 1}
+test "t" {
+  assert add(1,2)==3
+}

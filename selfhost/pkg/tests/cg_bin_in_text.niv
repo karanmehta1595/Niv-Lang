@@ -1,0 +1,5 @@
+let n = 255
+let m = -5
+let z = 0
+print("{n:#x}|{n:#b}|{n:#010x}|{n:b}|{m:b}|{n:#o}|{n:08b}|{m:x}|{n:#X}|{z:b}|{n:#12b}|{n:>10b}")
+print("a" in "cat", 'c' in "cat", "z" in "cat", "z" not in "cat")

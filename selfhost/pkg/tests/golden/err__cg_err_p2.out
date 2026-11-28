@@ -1,0 +1,1 @@
+cannot build: process.run("git", ["status"])  - the program, then its words as a List of String   [in main, near line 2]

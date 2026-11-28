@@ -1,0 +1,274 @@
+# Niv compiler written in Niv - part 1: the lexer.
+# It cuts a Niv source text into tokens: Int, Float, Str, Char, Word, Sym.
+# (Texts with {x} inside are kept whole for now; comments are dropped; line numbers are kept.)
+
+struct Token {
+    kind: String
+    text: String
+    line: Int
+}
+
+fn is_digit(c: Char) -> Bool { c >= '0' and c <= '9' }
+
+fn is_word_start(c: Char) -> Bool { (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or c == '_' }
+
+fn is_word_char(c: Char) -> Bool { is_word_start(c) or is_digit(c) }
+
+# the longest symbol that starts at place i ("" when there is none)
+fn symbol_at(cs: List of Char, i: Int) -> String {
+    let three = ["..="]
+    let two = ["..", "||", "=>", "==", "!=", "<=", ">=", "->", "+=", "-=", "*=", "/=", "%="]
+    let one = ["+", "-", "*", "/", "%", "<", ">", "=", "(", ")", "[", "]", "{", "}", ",", ":", "!", "&", "?", "."]
+    if i + 3 <= len(cs) {
+        let s = text(cs[i]) + text(cs[i + 1]) + text(cs[i + 2])
+        if s in three { return s }
+    }
+    if i + 2 <= len(cs) {
+        s = text(cs[i]) + text(cs[i + 1])
+        if s in two { return s }
+    }
+    s = text(cs[i])
+    if s in one { s } else { "" }
+}
+
+# the letter after a backslash inside a char ('\n', '\'' ...); "" = a wrong letter (the caller reports it)
+fn escape_char(e: Char, line: Int) -> String {
+    if char_code(e) == 34 { return text(from_code(34)) }
+    if char_code(e) == 39 { return text(from_code(39)) }
+    match e {
+        'n' { "\n" }
+        't' { "\t" }
+        'r' { "\r" }
+        '0' { text(from_code(0)) }
+        err {
+            if char_code(e) == 92 { return text(from_code(92)) }
+            return ""
+        }
+    }
+}
+
+fn is_space(c: Char) -> Bool { c == ' ' or c == '\t' or c == '\n' or c == '\r' }
+
+fn is_letter(c: Char) -> Bool { is_word_start(c) or (char_code(c) >= 128 and not lay_symbol(char_code(c))) }
+
+# the letter after a backslash inside a text
+fn unescape(e: Char) -> String {
+    if char_code(e) == 34 { return text(from_code(34)) }
+    match e {
+        'n' { "\n" }
+        't' { "\t" }
+        'r' { "\r" }
+        err {
+            if char_code(e) == 92 { return text(from_code(92)) }
+            if char_code(e) == 123 { return text(from_code(123)) }
+            if char_code(e) == 125 { return text(from_code(125)) }
+            text(from_code(92)) + text(e)
+        }
+    }
+}
+
+# "x:.2" -> ("x", ".2");  "x" -> ("x", "")   (the first ':' outside quotes and brackets)
+fn split_spec(code: String) -> (String, String) {
+    let cs = chars(code)
+    let depth = 0
+    let inq = false
+    let k = 0
+    while k < len(cs) {
+        let ch = cs[k]
+        if ch == '"' { inq = not inq }
+        else if ch == '\'' and not inq {
+            k += 1
+            if k < len(cs) and cs[k] == '\\' { k += 1 }
+            k += 1
+        }
+        else if (ch == '(' or ch == '[') and not inq { depth += 1 }
+        else if (ch == ')' or ch == ']') and not inq { depth -= 1 }
+        else if ch == ':' and not inq and depth == 0 { return (slice(code, 0, k), slice(code, k + 1, len(cs))) }
+        k += 1
+    }
+    (code, "")
+}
+
+# the text between two character places, made from the list of characters. slice() on a big String has to count the
+# characters from its start every time, so cutting many words out of one file was quadratic (GAPS 128)
+fn chars_part(cs: List of Char, a: Int, b: Int) -> String {
+    if b - a == 1 { return text(cs[a]) }
+    let parts: List of String = []
+    let k = a
+    while k < b {
+        parts.add(text(cs[k]))
+        k += 1
+    }
+    parts.join("")
+}
+
+fn lex(src: String) -> List of Token { lex_from(src, 1) }
+
+fn lex_from(src: String, first_line: Int) -> List of Token {
+    let cs = chars(src)
+    let out: List of Token = []
+    let i = 0
+    let phys = first_line
+    let line = first_line
+    let depth = 0
+    while i < len(cs) {
+        let c = cs[i]
+        if c == '\n' {
+            phys += 1
+            if depth == 0 { line = phys }
+            i += 1
+        }
+        else if c == ' ' or c == '\t' or c == '\r' { i += 1 }
+        else if c == '#' { while i < len(cs) and cs[i] != '\n' { i += 1 } }
+        else if c == '/' and i + 1 < len(cs) and cs[i + 1] == '/' { while i < len(cs) and cs[i] != '\n' { i += 1 } }
+        else if c == '/' and i + 1 < len(cs) and cs[i + 1] == '*' {
+            i += 2
+            while i + 1 < len(cs) and not (cs[i] == '*' and cs[i + 1] == '/') {
+                if cs[i] == '\n' { phys += 1  if depth == 0 { line = phys } }
+                i += 1
+            }
+            i += 2
+        }
+        else if is_digit(c) {
+            let start = i
+            while i < len(cs) and is_digit(cs[i]) { i += 1 }
+            let kind = "Int"
+            if i + 1 < len(cs) and cs[i] == '.' and is_digit(cs[i + 1]) {
+                i += 1
+                while i < len(cs) and is_digit(cs[i]) { i += 1 }
+                kind = "Float"
+            }
+            let word = chars_part(cs, start, i)
+            if kind == "Int" and len(word) > 1 and word.starts_with("0") { kind = "Word" }
+            out.add(Token(kind, word, line))
+        }
+        else if is_letter(c) {
+            start = i
+            while i < len(cs) and (is_word_char(cs[i]) or is_letter(cs[i])) { i += 1 }
+            word = chars_part(cs, start, i)
+            if (word == "print" or word == "eprint") and i < len(cs) {
+                if cs[i] == '!' and not (i + 1 < len(cs) and cs[i + 1] == '=') { word = word + "!"  i += 1 }
+                else if cs[i] == '?' and word == "print" { word = word + "?"  i += 1 }
+            }
+            out.add(Token("Word", word, line))
+        }
+        else if c == '"' {
+            i += 1
+            let pieces: List of String = []
+            let is_code: List of Bool = []
+            let s = ""
+            let closed = false
+            while i < len(cs) and not closed {
+                let d = cs[i]
+                i += 1
+                if d == '"' { closed = true }
+                else if char_code(d) == 123 {
+                    let next = if i < len(cs) { cs[i] } else { ' ' }
+                    let found = false
+                    let q = i
+                    while q < len(cs) and cs[q] != '"' and not found {
+                        if char_code(cs[q]) == 125 { found = true }
+                        q += 1
+                    }
+                    if i >= len(cs) or is_space(next) or char_code(next) == 125 or not found {
+                        s = s + text(from_code(123))
+                        if char_code(next) == 125 { s = s + text(from_code(125))  i += 1 }
+                    } else {
+                        let code = ""
+                        let ok = false
+                        while i < len(cs) and not ok {
+                            let e = cs[i]
+                            i += 1
+                            if char_code(e) == 125 { ok = true } else { code = code + text(e) }
+                        }
+                        if not ok { return lex_error(out, line, "an open brace in the text is never closed (write backslash and the brace for a plain brace)") }
+                        if trim(code) == "" { return lex_error(out, line, "there is nothing between the braces in the text") }
+                        pieces.add(s)
+                        is_code.add(false)
+                        pieces.add(code)
+                        is_code.add(true)
+                        s = ""
+                    }
+                }
+                else if d == '\\' and i < len(cs) {
+                    s = s + unescape(cs[i])
+                    i += 1
+                }
+                else {
+                    if d == '\n' { phys += 1 }
+                    s = s + text(d)
+                }
+            }
+            if not closed { return lex_error(out, line, "text is missing its closing \"") }
+            if len(pieces) == 0 { out.add(Token("Str", s, line)) }
+            else {
+                pieces.add(s)
+                is_code.add(false)
+                out.add(Token("Sym", "(", line))
+                out.add(Token("Str", "", line))
+                for k in 0..len(pieces) {
+                    if is_code[k] {
+                        let (inner_src, spec) = split_spec(pieces[k])
+                        let inner = lex_from(inner_src, line)
+                        out.add(Token("Sym", "+", line))
+                        if spec != "" {
+                            out.add(Token("Word", "__fmt", line))
+                            out.add(Token("Sym", "(", line))
+                            out.extend(inner)
+                            out.add(Token("Sym", ",", line))
+                            out.add(Token("Str", spec, line))
+                            out.add(Token("Sym", ")", line))
+                        } else {
+                            out.add(Token("Word", "text", line))
+                            out.add(Token("Sym", "(", line))
+                            out.extend(inner)
+                            out.add(Token("Sym", ")", line))
+                        }
+                    }
+                    else if pieces[k] != "" {
+                        out.add(Token("Sym", "+", line))
+                        out.add(Token("Str", pieces[k], line))
+                    }
+                }
+                out.add(Token("Sym", ")", line))
+            }
+        }
+        else if c == '\'' {
+            i += 1
+            let ch = ""
+            if cs[i] == '\\' {
+                e = cs[i + 1]
+                i += 2
+                ch = escape_char(e, line)
+                if ch == "" { return lex_error(out, line, "after backslash in a char write n, t, r, 0, a quote or a backslash") }
+            } else {
+                ch = text(cs[i])
+                i += 1
+            }
+            if i >= len(cs) or cs[i] != '\'' { return lex_error(out, line, "a char is one letter between single quotes, like 'a'") }
+            out.add(Token("Char", ch, line))
+            i += 1
+        }
+        else {
+            let sym = symbol_at(cs, i)
+            if sym == "" { return lex_error(out, line, "the letter {c} is not known to Niv") }
+            if sym == "(" or sym == "[" { depth += 1 }
+            if sym == ")" or sym == "]" { depth -= 1 }
+            out.add(Token("Sym", sym, line))
+            i += len(sym)
+        }
+    }
+    out
+}
+
+# show: print the tokens, one per line (used to compare with the Rust compiler)
+# a mistake in the text: one last token tells the parser (it reports the line)
+fn lex_error(out: List of Token, line: Int, msg: String) -> List of Token {
+    let copy = out
+    copy.add(Token("Error", msg, line))
+    copy
+}
+
+fn show(tokens: List of Token) {
+    for t in tokens { print("{t.line} {t.kind} {t.text}") }
+}

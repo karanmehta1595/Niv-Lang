@@ -1,0 +1,7 @@
+# theme invert: the opposite of default (dark system -> FFFFFF, light system -> 1C1C1E).
+# Change System Settings > Appearance while it is open: the colour must swap at once.
+window {
+    title "theme invert"
+    size 360 220
+    theme invert
+}

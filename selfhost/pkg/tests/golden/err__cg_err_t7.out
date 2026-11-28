@@ -1,0 +1,1 @@
+cannot build: .add() works on a Shared number, but this holds Bool   [in main, near line 3]

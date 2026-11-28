@@ -1,0 +1,88 @@
+# profile.niv - `nivc profile` (S20): which function takes how much time.  Written in Niv, no Rust.
+#
+#   nivc profile [file|folder] [--hz N] [--top N] [-- program arguments]
+#
+# How (simple): nivc builds the program with `nivc build --keep-ll`, then changes the program TEXT a little (codegen.niv is not
+# touched): every `define` gets the words "frame-pointer"="all" uwtable (so the stack can be read), and a start-up call of
+# nv_prof_start() (runtime/nvprof.c, inside nvrt.a) is added.  clang links it, the program runs with your screen and keyboard, and
+# nvprof.c looks at the stack N times a second (default 1000, CPU time only: waiting for the keyboard or sleep does not count).
+# When the program ends, it writes the counts to a file and this command shows them:
+#    self  = the program was IN this function (not in a function it called)
+#    total = this function was somewhere on the stack (itself + everything it called)
+import { env, files, process, time }
+
+# the changed program text
+fn pf_rewrite(ll: String) -> String {
+    let out: List of String = []
+    let q = text(from_code(34))
+    for line in ll.split("\n") {
+        if line.starts_with("define ") and line.ends_with(" {") {
+            out.add(slice(line, 0, len(line) - 2) + " " + q + "frame-pointer" + q + "=" + q + "all" + q + " uwtable {")
+        } else {
+            out.add(line)
+        }
+    }
+    out.add("declare void @nv_prof_start()")
+    out.add("@llvm.global_ctors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 0, ptr @nv_prof_start, ptr null }]")
+    out.join("\n") + "\n"
+}
+
+# "nv.fib" -> "fib"; other names (runtime, libc) stay
+fn pf_name(raw: String) -> String {
+    if raw.starts_with("nv.") { return slice(raw, 3, len(raw)) }
+    if raw == "main" { return "(top-level lines of main)" }
+    raw
+}
+
+fn pf_main(all: List of String) {
+    let o = bt_parse(all, 1)
+    if o.bad != "" { bt_die("", o.bad, "see  nivc help") }
+    if o.fname != "" or o.fargs != "" { bt_die("", "--fn and --args belong to  nivc bench, not to  nivc profile", "") }
+    let dir = bt_tmp()
+    let ll = bt_build(o, dir, true)
+    let exe = bt_link(dir, pf_rewrite(ll))
+    let outf = dir + "/profile.out"
+    let on = drv_color()
+    let envs = "NV_PROF_OUT=" + bt_q(outf) + " NV_PROF_HZ=" + text(o.hz)
+    let code = bt_run(exe, envs, o.prog_args)
+    if not files.exists(outf) {
+        bt_die(dir, "the program stopped (exit code " + text(code) + ") before it could write the profile", "a program that crashes or ends in an unusual way gives no profile; use a smaller input that ends well")
+    }
+    let lines = files.read(outf).otherwise("").split("\n")
+    bt_done(dir)
+    let samples = 0
+    let us = 1000
+    let dropped = 0
+    let rows: List of String = []
+    for line in lines {
+        let w = line.split(" ")
+        if len(w) >= 4 and w[0] == "P" {
+            samples = w[1].parse_int().otherwise(0)
+            us = w[2].parse_int().otherwise(1000)
+            dropped = w[3].parse_int().otherwise(0)
+        }
+        if len(w) >= 4 and w[0] == "F" { rows.add(line) }
+    }
+    print("")
+    print(drv_paint(on, "1", "profile") + "  " + o.target + "  " + drv_paint(on, "2", text(samples) + " samples, one every " + bt_ps(us * 1000000) + " of CPU time (about " + bt_ps(samples * us * 1000000) + " in all)"))
+    if samples == 0 {
+        print("  no sample was taken: the program ran shorter than one sample. Give it more work, or use --hz 10000.")
+        return
+    }
+    print("  " + drv_paint(on, "2", bt_pad_left("self", 7) + bt_pad_left("total", 8) + "   function"))
+    let shown = 0
+    for r in rows {
+        if shown >= o.top { break }
+        let w = r.split(" ")
+        let self_n = w[1].parse_int().otherwise(0)
+        let total_n = w[2].parse_int().otherwise(0)
+        let name = pf_name(slice(w, 3, len(w)).join(" "))
+        let st = bt_pad_left(bt_pct(self_n, samples), 7)
+        if self_n * 2 >= samples { st = drv_paint(on, "1;31", st) } else if self_n * 10 >= samples { st = drv_paint(on, "33", st) }
+        print("  " + st + bt_pad_left(bt_pct(total_n, samples), 8) + "   " + name)
+        shown += 1
+    }
+    if len(rows) > shown { print("  " + drv_paint(on, "2", "... " + text(len(rows) - shown) + " more (--top N shows more)")) }
+    if samples < 30 { print("  " + drv_paint(on, "2", "only " + text(samples) + " samples: the program is short, the numbers are rough. More work or --hz 10000 helps.")) }
+    if dropped > 0 { print("  " + drv_paint(on, "2", text(dropped) + " late samples were not kept (the buffer holds 100000).")) }
+}

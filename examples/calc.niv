@@ -1,0 +1,25 @@
+# A calculator in the terminal: calculate, then print.
+
+fn calc(a: Float, op: String, b: Float) -> Float {
+    if op == "+" {
+        return a + b
+    } elif op == "-" {
+        return a - b
+    } elif op == "*" {
+        return a * b
+    } elif op == "/" {
+        return a / b
+    } elif op == "%" {
+        return a % b
+    }
+    return 0.0
+}
+
+print("12 + 8 =", calc(12.0, "+", 8.0))
+print("12 - 8 =", calc(12.0, "-", 8.0))
+print("12 * 8 =", calc(12.0, "*", 8.0))
+print("12 / 8 =", calc(12.0, "/", 8.0))
+print("12 % 8 =", calc(12.0, "%", 8.0))
+
+let total = calc(100.0, "+", 50.0)
+print("total =", total)

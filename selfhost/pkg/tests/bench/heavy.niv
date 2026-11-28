@@ -1,0 +1,6 @@
+fn fib(n: Int) -> Int {
+    if n < 2 { return n }
+    fib(n - 1) + fib(n - 2)
+}
+fn twice(n: Int) -> Int { fib(n) + fib(n) }
+print(twice(40))

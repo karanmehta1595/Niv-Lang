@@ -1,0 +1,13 @@
+enum Light {
+    red
+    yellow
+    green
+}
+
+fn act(l: Light) -> Int {
+    match l {
+        red { return 1 }
+        yellow { return 2 }
+    }
+}
+print(act(Light.red))

@@ -1,0 +1,55 @@
+# Lesson 44: the LLVM way - llvm_enums_match
+# Compare:  niv run FILE   and   niv run --llvm FILE   (same output)
+
+enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+    Empty
+}
+enum Light {
+    Red
+    Green
+}
+fn area(s: Shape) -> Float {
+    match s {
+        Circle(r) { 3.0 * r * r }
+        Rect(w, h) { w * h }
+        Empty { 0.0 }
+    }
+}
+fn kind(s: Shape) -> String {
+    match s {
+        Circle(r) if r > 5.0 { "big circle" }
+        Circle(r) { "circle" }
+        Rect(w, h) { "rect" }
+        err { "nothing" }
+    }
+}
+fn go(l: Light) -> String {
+    match l {
+        Light.Red { "stop" }
+        Light.Green { "go" }
+    }
+}
+fn grade(n: Int) -> String {
+    match n {
+        90..100 { "A" }
+        60..89 { "B" }
+        0 { "zero" }
+        err { "C" }
+    }
+}
+fn name(n: Int) {
+    match n {
+        1 { print("one") }
+        2 or 3 { print("two or three") }
+        k { print("other", k) }
+    }
+}
+let shapes = Circle(2.0)
+print(area(shapes), kind(shapes), area(Rect(2.0, 3.5)), kind(Rect(1.0, 1.0)), area(Empty), kind(Empty), kind(Circle(9.0)))
+print(go(Light.Red), go(Light.Green))
+print(grade(95), grade(70), grade(0), grade(10))
+name(1)
+name(3)
+name(8)

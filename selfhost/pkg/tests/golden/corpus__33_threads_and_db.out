@@ -1,0 +1,10 @@
+both are running now...
+ok(36) ok(49)
+[1, 4, 9, 16, 25, 36]
+5050
+some("Karan Store")
+none
+["open", "shop"] 2
+{"open": "9 to 6", "shop": "Karan Store"}
+false
+exit 0

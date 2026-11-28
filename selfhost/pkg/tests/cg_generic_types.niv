@@ -1,0 +1,43 @@
+struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn size() -> Int {
+        items.len()
+    }
+    fn top() -> T {
+        items[-1]
+    }
+}
+struct Pair of A to B {
+    first: A
+    second: B
+    fn show() {
+        print("{first} and {second}")
+    }
+}
+enum Maybe of T {
+    Has(value: T)
+    Nothing
+}
+fn show_maybe(m: Maybe of Int) {
+    match m {
+        Has(v) { print("has {v}") }
+        Nothing { print("nothing") }
+    }
+}
+let numbers = Stack of Int()
+numbers.push(5)
+numbers.push(7)
+let words = Stack of String()
+words.push("hi")
+print(numbers.size(), words.size(), numbers.top(), words.top())
+let p = Pair of Int to String()
+p.first = 1
+p.second = "one"
+p.show()
+show_maybe(Has(5))
+show_maybe(Nothing)
+let nested = Stack of Pair_of_Int_to_String()
+print(nested.size())

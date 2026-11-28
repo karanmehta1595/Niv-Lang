@@ -1,0 +1,1566 @@
+== Space fill: the gap takes the rest of the row
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 rects
+Rect 1 in panel 1: rect 12 10 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 32 10 748 0
+  color: none (transparent)
+Rect 3 in panel 1: rect 780 10 20 20
+  color: light #FFFFFF, dark #121213
+exit 0
+== Space(width 30) and Space(height 10) are fixed gaps
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 rects
+Rect 1 in panel 1: rect 12 10 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 32 10 30 1
+  color: none (transparent)
+Rect 3 in panel 1: rect 62 10 20 20
+  color: light #FFFFFF, dark #121213
+exit 0
+== Space wrong: unknown word
+error: 'wide' is not a Space word
+exit 1
+== Space wrong: two words
+error: Space takes one word
+exit 1
+== Layer: two widgets lie over each other, each by its place words
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 rects
+Rect 1 in panel 1: rect 10 10 50 50
+  color: light #FFFFFF, dark #121213
+  place: x left 10, y top 10
+Rect 2 in panel 1: rect 240 40 50 50
+  color: light #FFFFFF, dark #121213
+  place: x right 10, y bottom 10
+Rect 3 in panel 1: rect 140 40 20 20
+  color: light #FFFFFF, dark #121213
+  place: x center, y center
+exit 0
+== Layer: no size = the biggest member
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 rects
+Rect 1 in panel 1: rect 0 0 80 40
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 0 0 30 90
+  color: light #FFFFFF, dark #121213
+Rect 3 in panel 1: rect 0 90 10 10
+  color: light #FFFFFF, dark #121213
+exit 0
+== Layer wrong: unknown word
+error: 'color' is not a Layer word
+exit 1
+== Layer wrong: no show
+error: write  Layer(size (300, 200)).show { Rect(.., left 10, top 10) }
+exit 1
+== Layer wrong: outside a panel
+error: Layer(..) goes inside the show { } of a panel (it is placed in the room of a panel, like a Layout)
+exit 1
+== Card with a title and words
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 texts
+text 1 in panel 1: rect 82.13 20 30.80 18.20
+  text: "Info", color default, size 14, bold high
+text 2 in panel 1: rect 82.13 46.20 35.75 16.90
+  text: "hello", color default
+text 3 in panel 1: rect 82.13 71.10 35.75 16.90
+  text: "world", color default
+GroupButtons 1 in panel 1: rect 0 0 200 108
+  buttons: 1 2 3
+  padding: 20
+  size: width 200 (what is inside sits in the middle)
+  radius: 14
+  color: light #FFFFFF, dark #121213
+  opacity: 6
+  blur: 0
+  stroke: 1
+exit 0
+== Card without a title, dark [NV_WIN_DARK=1]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 1: rect 82.13 14 35.75 16.90
+  text: "hello", color default
+GroupButtons 1 in panel 1: rect 0 0 200 44.90
+  buttons: 1
+  padding: 14
+  size: width 200 (what is inside sits in the middle)
+  radius: 14
+  color: light #FFFFFF, dark #121213
+  opacity: 6
+  blur: 0
+  stroke: 1
+exit 0
+== Card wrong: no show
+error: write  Card("Title").show { Text(..) Button(..) }
+exit 1
+== Toolbar top
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+  opacity: 6
+  stroke: top 0 left 0 bottom 1 right 0
+panel 2: panel center, claim
+  rect: 0 40 800 560
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 4 rects
+Rect 1 in panel 1: rect 12 10 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 38 10 20 20
+  color: light #FFFFFF, dark #121213
+Rect 3 in panel 1: rect 419 10 20 20
+  color: light #FFFFFF, dark #121213
+Rect 4 in panel 1: rect 768 10 20 20
+  color: light #FFFFFF, dark #121213
+text 5 in panel 2: rect 0 40 28.60 16.90
+  text: "page", color default
+exit 0
+== Toolbar bottom
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel bottom, claim
+  rect: 0 560 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+  opacity: 6
+  stroke: top 1 left 0 bottom 0 right 0
+panel 2: panel center, claim
+  rect: 0 0 800 560
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 4 rects
+Rect 1 in panel 1: rect 12 570 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 38 570 20 20
+  color: light #FFFFFF, dark #121213
+Rect 3 in panel 1: rect 419 570 20 20
+  color: light #FFFFFF, dark #121213
+Rect 4 in panel 1: rect 768 570 20 20
+  color: light #FFFFFF, dark #121213
+text 5 in panel 2: rect 0 0 28.60 16.90
+  text: "page", color default
+exit 0
+== Toolbar left
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 60 600
+  fixed size: 60
+  color: light #FFFFFF, dark #121213
+  opacity: 6
+  stroke: top 0 left 0 bottom 0 right 1
+panel 2: panel center, claim
+  rect: 60 0 740 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 4 rects
+Rect 1 in panel 1: rect 20 12 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 20 38 20 20
+  color: light #FFFFFF, dark #121213
+Rect 3 in panel 1: rect 20 319 20 20
+  color: light #FFFFFF, dark #121213
+Rect 4 in panel 1: rect 20 568 20 20
+  color: light #FFFFFF, dark #121213
+text 5 in panel 2: rect 60 0 28.60 16.90
+  text: "page", color default
+exit 0
+== Toolbar right
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel right, claim
+  rect: 740 0 60 600
+  fixed size: 60
+  color: light #FFFFFF, dark #121213
+  opacity: 6
+  stroke: top 0 left 1 bottom 0 right 0
+panel 2: panel center, claim
+  rect: 0 0 740 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 4 rects
+Rect 1 in panel 1: rect 760 12 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 760 38 20 20
+  color: light #FFFFFF, dark #121213
+Rect 3 in panel 1: rect 760 319 20 20
+  color: light #FFFFFF, dark #121213
+Rect 4 in panel 1: rect 760 568 20 20
+  color: light #FFFFFF, dark #121213
+text 5 in panel 2: rect 0 0 28.60 16.90
+  text: "page", color default
+exit 0
+== SToolbar: the system look has no fill and no line
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: none (transparent)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 12 10 20 20
+  color: light #FFFFFF, dark #121213
+exit 0
+== Toolbar wrong: height on a left toolbar
+error: a left toolbar has a width (the other side is the window's): write  width N
+exit 1
+== Toolbar wrong: no show
+error: write  Toolbar(top, height 44).show { ToolbarLeft(gap 8).show { Button(..) } }
+exit 1
+== ToolbarLeft wrong: no show
+error: write  ToolbarLeft(gap 8).show { Button(..) }
+exit 1
+== Split left: a pane with a draggable edge
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 220 600
+  fixed size: 220
+  range: 120 .. 400
+  size now: 220  (drag the right edge, the grab strip is 216 0 8 600)
+  color: none (transparent)
+  stroke: top 0 left 0 bottom 0 right 1
+panel 2: panel center, claim
+  rect: 220 0 580 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 2 texts
+text 1 in panel 1: rect 0 0 57.20 16.90
+  text: "pane one", color default
+text 2 in panel 2: rect 220 0 57.20 16.90
+  text: "pane two", color default
+exit 0
+== Split bottom and dark [NV_WIN_DARK=1]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel bottom, claim
+  rect: 0 480 800 120
+  fixed size: 120
+  range: 100 .. 640
+  size now: 120  (drag the top edge, the grab strip is 0 476 800 8)
+  color: none (transparent)
+  stroke: top 1 left 0 bottom 0 right 0
+panel 2: panel center, claim
+  rect: 0 0 800 480
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 2 texts
+text 1 in panel 1: rect 0 480 21.45 16.90
+  text: "log", color default
+text 2 in panel 2: rect 0 0 42.90 16.90
+  text: "editor", color default
+exit 0
+== Split wrong: no side
+error: a Split starts with the side of its pane: left, right, top or bottom, like  Split(left, size 220).show { .. }
+exit 1
+== Split wrong: no show
+error: write  Split(left, size 220, min 140, max 420).show { .. }
+exit 1
+== Tabs: the row (frame 1) [NV_WIN_FRAMES=1]
+0 3 -1 -1 -1 -1
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, claim
+  rect: 0 40 800 560
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 7 rects
+Rect 1 in panel 1: rect 8 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 8, y top 3
+  opacity: 16
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "A", color default, size 13, bold high
+Rect 2 in panel 1: rect 124 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 124, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 3 in panel 1: rect 152 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 152, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "B", color default, size 13, bold high
+Rect 4 in panel 1: rect 268 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 268, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 5 in panel 1: rect 296 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 296, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "C", color default, size 13, bold high
+Rect 6 in panel 1: rect 412 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 412, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 7 in panel 1: rect 442 3 28 28
+  color: light #FFFFFF, dark #121213
+  place: x left 442, y top 3
+  opacity: 8
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "+", color default, size 16, bold high
+text 8 in panel 2: rect 0 40 7.15 16.90
+  text: "A", color default
+exit 0
+== Tabs: click the 2nd tab (widget 3) -> active 1 [NV_WIN_FRAMES=3 NV_WIN_CLICK=3]
+0 3 -1 -1 -1 -1
+1 3 -1 -1 -1 -1
+1 3 -1 -1 -1 -1
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, claim
+  rect: 0 40 800 560
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 7 rects
+Rect 1 in panel 1: rect 8 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 8, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "A", color default, size 13, bold high
+Rect 2 in panel 1: rect 124 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 124, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 3 in panel 1: rect 152 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 152, y top 3
+  opacity: 16
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "B", color default, size 13, bold high
+Rect 4 in panel 1: rect 268 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 268, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 5 in panel 1: rect 296 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 296, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "C", color default, size 13, bold high
+Rect 6 in panel 1: rect 412 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 412, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 7 in panel 1: rect 442 3 28 28
+  color: light #FFFFFF, dark #121213
+  place: x left 442, y top 3
+  opacity: 8
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "+", color default, size 16, bold high
+text 8 in panel 2: rect 0 40 7.15 16.90
+  text: "B", color default
+exit 0
+== Tabs: click the x of the 1st tab (widget 2) -> tab A gone [NV_WIN_FRAMES=3 NV_WIN_CLICK=2]
+0 3 -1 -1 -1 -1
+0 2 0 -1 -1 -1
+0 2 -1 -1 -1 -1
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, claim
+  rect: 0 40 800 560
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 5 rects
+Rect 1 in panel 1: rect 8 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 8, y top 3
+  opacity: 16
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "B", color default, size 13, bold high
+Rect 2 in panel 1: rect 124 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 124, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 3 in panel 1: rect 152 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 152, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "C", color default, size 13, bold high
+Rect 4 in panel 1: rect 268 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 268, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 5 in panel 1: rect 298 3 28 28
+  color: light #FFFFFF, dark #121213
+  place: x left 298, y top 3
+  opacity: 8
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "+", color default, size 16, bold high
+text 6 in panel 2: rect 0 40 7.15 16.90
+  text: "B", color default
+exit 0
+== Tabs: click the + (widget 7) -> a new tab, active [NV_WIN_FRAMES=3 NV_WIN_CLICK=7]
+0 3 -1 -1 -1 -1
+3 4 -1 3 -1 -1
+3 4 -1 -1 -1 -1
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, claim
+  rect: 0 40 800 560
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts, 9 rects
+Rect 1 in panel 1: rect 8 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 8, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "A", color default, size 13, bold high
+Rect 2 in panel 1: rect 124 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 124, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 3 in panel 1: rect 152 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 152, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "B", color default, size 13, bold high
+Rect 4 in panel 1: rect 268 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 268, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 5 in panel 1: rect 296 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 296, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "C", color default, size 13, bold high
+Rect 6 in panel 1: rect 412 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 412, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 7 in panel 1: rect 440 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 440, y top 3
+  opacity: 16
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "Untitled", color default, size 13, bold high
+Rect 8 in panel 1: rect 556 11 18 18
+  color: light #FFFFFF, dark #121213
+  place: x left 556, y top 11
+  opacity: 8
+  radius: tl 9 tr 9 bl 9 br 9
+  text: "x", color default, size 12, bold high
+Rect 9 in panel 1: rect 586 3 28 28
+  color: light #FFFFFF, dark #121213
+  place: x left 586, y top 3
+  opacity: 8
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "+", color default, size 16, bold high
+text 10 in panel 2: rect 0 40 57.20 16.90
+  text: "Untitled", color default
+exit 0
+== Tabs: no plus, no close
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 8 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 8, y top 3
+  opacity: 4
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "A", color default, size 13, bold high
+Rect 2 in panel 1: rect 152 3 140 28
+  color: light #FFFFFF, dark #121213
+  place: x left 152, y top 3
+  opacity: 16
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "B", color default, size 13, bold high
+exit 0
+== Tabs wrong: one name only
+error: write  Tabs(&active, &titles)
+exit 1
+== Tabs wrong: unknown word
+error: 'wide' is not a Tabs word. Tabs knows: closable, plus, reorder, height N, tab width N, new "name" (numbers must be written as numbers)
+exit 1
+== Alert: shown (the dim layer, the card, 2 buttons) [NV_WIN_FRAMES=1]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 600
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 texts, 3 rects
+Rect 1 in panel 2: rect 0 0 800 600
+  color: #000000 alpha 30
+  place: x left 0, y top 0
+text 2 in panel 2: rect 268 234.80 99 19.50
+  text: "Delete note?", color default, size 15, bold high
+text 3 in panel 2: rect 268 264.30 143 16.90
+  text: "It cannot be undone.", color default, size 13
+Rect 4 in panel 2: rect 268 291.20 264 32
+  color: light #FFFFFF, dark #121213
+  opacity: 8
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "Cancel", color default, size 13, bold high
+Rect 5 in panel 2: rect 268 333.20 264 32
+  color: light #FFFFFF, dark #121213
+  opacity: 24
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "Delete", color default, size 13, bold high
+text 6 in panel 3: rect 0 0 28.60 16.90
+  text: "page", color default
+GroupButtons 1 in panel 2: rect 250 216.80 300 166.40
+  buttons: 2 3 4 5
+  padding: 18
+  size: width 300 (what is inside sits in the middle)
+  radius: 16
+  color: light #FFFFFF, dark #121213
+  opacity: 100
+  blur: 0
+  stroke: 1
+exit 0
+== Alert: the 2nd button (Delete) is clicked [NV_WIN_FRAMES=3 NV_WIN_CLICK=5]
+DELETE chosen
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 3: rect 0 0 28.60 16.90
+  text: "page", color default
+exit 0
+== Alert: the 1st button (Cancel) is clicked [NV_WIN_FRAMES=3 NV_WIN_CLICK=4]
+CANCEL chosen
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 3: rect 0 0 28.60 16.90
+  text: "page", color default
+exit 0
+== Alert not shown (ask = false): nothing [NV_WIN_FRAMES=2]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 3: rect 0 0 28.60 16.90
+  text: "page", color default
+exit 0
+== Alert dark [NV_WIN_FRAMES=1 NV_WIN_DARK=1]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 600
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 3 texts, 3 rects
+Rect 1 in panel 2: rect 0 0 800 600
+  color: #000000 alpha 30
+  place: x left 0, y top 0
+text 2 in panel 2: rect 268 234.80 99 19.50
+  text: "Delete note?", color default, size 15, bold high
+text 3 in panel 2: rect 268 264.30 143 16.90
+  text: "It cannot be undone.", color default, size 13
+Rect 4 in panel 2: rect 268 291.20 264 32
+  color: light #FFFFFF, dark #121213
+  opacity: 8
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "Cancel", color default, size 13, bold high
+Rect 5 in panel 2: rect 268 333.20 264 32
+  color: light #FFFFFF, dark #121213
+  opacity: 24
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "Delete", color default, size 13, bold high
+text 6 in panel 3: rect 0 0 28.60 16.90
+  text: "page", color default
+GroupButtons 1 in panel 2: rect 250 216.80 300 166.40
+  buttons: 2 3 4 5
+  padding: 18
+  size: width 300 (what is inside sits in the middle)
+  radius: 16
+  color: light #FFFFFF, dark #121213
+  opacity: 100
+  blur: 0
+  stroke: 1
+exit 0
+== Alert wrong: chose with a name that is no button
+error: chose("Nope"): this alert has no button with that name (its buttons: Cancel, Delete)
+exit 1
+== Alert wrong: no message
+error: Alert needs the variable, a title, a message and at least one button: write  Alert(&ask, "Title", "Message", "Cancel", "OK").chose("OK") { .. }
+exit 1
+== Alert wrong: a button that is not a text
+error: Alert: the title, the message and the buttons are texts in "": write  Alert(&ask, "Title", "Message", "Cancel", "OK").chose("OK") { .. }
+exit 1
+== Alert wrong: unknown style
+error: 'fancy' is not an alert style: write critical or warning, or leave it out
+exit 1
+== SAlert: the system alert, the last label (Delete) pressed (button 1) [NV_MAC_ALERT=1 NV_WIN_FRAMES=2]
+DELETE chosen
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 2: rect 0 0 28.60 16.90
+  text: "page", color default
+mac events:
+  alert (warning) "Delete note?" / "It cannot be undone." buttons "Cancel
+  Delete" -> 1
+exit 0
+== SAlert: the first label (Cancel) pressed (button 0) [NV_MAC_ALERT=0 NV_WIN_FRAMES=2]
+CANCEL chosen
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 2: rect 0 0 28.60 16.90
+  text: "page", color default
+mac events:
+  alert (warning) "Delete note?" / "It cannot be undone." buttons "Cancel
+  Delete" -> 0
+exit 0
+== SAlert: closed with no button (-1): no chose block runs [NV_WIN_FRAMES=2]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+panel 2: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 2: rect 0 0 28.60 16.90
+  text: "page", color default
+mac events:
+  alert (warning) "Delete note?" / "It cannot be undone." buttons "Cancel
+  Delete" -> -1
+exit 0
+== SAlert wrong: chose with a name that is no button
+error: chose("Nope"): this alert has no button with that name (its buttons: Cancel, Delete)
+exit 1
+== Sheet: a card in the middle over a dim layer
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  rect: 0 0 800 600
+  color: none (transparent)
+widgets: 0 buttons, 3 texts, 1 rects
+text 1 in panel 1: rect 0 0 28.60 16.90
+  text: "page", color default
+Rect 2 in panel 2: rect 0 0 800 600
+  color: #000000 alpha 30
+  place: x left 0, y top 0
+text 3 in panel 2: rect 376.90 278.45 46.20 18.20
+  text: "Rename", color default, size 14, bold high
+text 4 in panel 2: rect 376.90 304.65 28.60 16.90
+  text: "name", color default
+GroupButtons 1 in panel 2: rect 270 264.45 260 71.10
+  buttons: 3 4
+  padding: 14
+  size: width 260 (what is inside sits in the middle)
+  radius: 14
+  color: light #FFFFFF, dark #121213
+  opacity: 100
+  blur: 0
+  stroke: 1
+exit 0
+== Sheet closed (open = false): nothing
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  color: none (transparent)
+widgets: 0 buttons, 1 texts
+text 1 in panel 1: rect 0 0 28.60 16.90
+  text: "page", color default
+exit 0
+== Sheet wrong: below is for a Popover
+error: below is for a Popover (the place next to a widget); a Sheet is in the middle of the window
+exit 1
+== Sheet wrong: no variable
+error: Sheet starts with the yes / no variable that shows it, like  Sheet(&open ..)
+exit 1
+== Popover below a widget [NV_WIN_FRAMES=2]
+true
+true
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 600
+  color: none (transparent)
+widgets: 0 buttons, 1 texts, 2 rects
+Rect 1 in panel 1: rect 40 40 80 30
+  color: light #FFFFFF, dark #121213
+  place: x left 40, y top 40
+Rect 2 in panel 2: rect 0 0 800 600
+  color: #000000 alpha 0
+  place: x left 0, y top 0
+text 3 in panel 2: rect 105.70 88 28.60 16.90
+  text: "menu", color default
+GroupButtons 1 in panel 2: rect 40 74 160 44.90
+  buttons: 3
+  padding: 14
+  size: width 160 (what is inside sits in the middle)
+  radius: 14
+  color: light #FFFFFF, dark #121213
+  opacity: 100
+  blur: 0
+  stroke: 1
+exit 0
+== Popover right of a widget [NV_WIN_FRAMES=2]
+true
+true
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 600
+  color: none (transparent)
+widgets: 0 buttons, 1 texts, 2 rects
+Rect 1 in panel 1: rect 40 40 80 30
+  color: light #FFFFFF, dark #121213
+  place: x left 40, y top 40
+Rect 2 in panel 2: rect 0 0 800 600
+  color: #000000 alpha 0
+  place: x left 0, y top 0
+text 3 in panel 2: rect 189.70 54 28.60 16.90
+  text: "menu", color default
+GroupButtons 1 in panel 2: rect 124 40 160 44.90
+  buttons: 3
+  padding: 14
+  size: width 160 (what is inside sits in the middle)
+  radius: 14
+  color: light #FFFFFF, dark #121213
+  opacity: 100
+  blur: 0
+  stroke: 1
+exit 0
+== Popover at (x, y) [NV_WIN_FRAMES=2]
+true
+true
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 600
+  color: none (transparent)
+widgets: 0 buttons, 1 texts, 2 rects
+Rect 1 in panel 1: rect 40 40 80 30
+  color: light #FFFFFF, dark #121213
+  place: x left 40, y top 40
+Rect 2 in panel 2: rect 0 0 800 600
+  color: #000000 alpha 0
+  place: x left 0, y top 0
+text 3 in panel 2: rect 365.70 214 28.60 16.90
+  text: "menu", color default
+GroupButtons 1 in panel 2: rect 300 200 160 44.90
+  buttons: 3
+  padding: 14
+  size: width 160 (what is inside sits in the middle)
+  radius: 14
+  color: light #FFFFFF, dark #121213
+  opacity: 100
+  blur: 0
+  stroke: 1
+exit 0
+== Popover: a click outside (the blocker, widget 2) closes it [NV_WIN_FRAMES=3 NV_WIN_CLICK=2]
+true
+false
+false
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  inside: panel 1 (it sits in the room panel 1 has left)
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  color: none (transparent)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 40 40 80 30
+  color: light #FFFFFF, dark #121213
+  place: x left 40, y top 40
+exit 0
+== Popover wrong: no place
+error: a Popover needs the widget it sits at: Popover(&open, below b)  (b = a widget, like  let b = Button(..) )
+exit 1
+== Popover wrong: above is not built
+error: above of a widget is not built yet (KAMI)
+exit 1
+== Settings: a window of its own, closed until Cmd+,
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+widgets: 0 buttons, 1 texts
+text 1 in panel 1: rect 0 0 28.60 16.90
+  text: "main", color default
+windows: 1 "main" open; 2 "settings" closed;
+exit 0
+== Settings: Cmd+, opens it [NV_WIN_FRAMES=3 NV_WIN_KEYS=down Cmd+Comma]
+window 2 "settings" opened
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, free
+  rect: 0 0 800 600
+  color: #000000 alpha 0
+widgets: 0 buttons, 1 texts
+text 1 in panel 1: rect 0 0 28.60 16.90
+  text: "main", color default
+window 2
+  name: "settings"
+  title: "Prefs"
+  titlebar: shown
+  size: 0 x 0
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  remember: size
+panels: 1  (laid out in an area of 0 x 0)
+panel 1: panel center, claim
+  rect: 0 0 0 0
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 1 texts
+text 1 in panel 1: rect 0 0 92.95 16.90
+  text: "settings body", color default
+windows: 1 "main" open; 2 "settings" open;
+exit 0
+== Settings wrong: no show
+error: write  Settings(title "Settings", size (520, 380)).show { .. }
+exit 1
+== Scroll to end: the content is at its end
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 8 rects
+Rect 1 in panel 1: rect 0 -200 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: out of view
+Rect 2 in panel 1: rect 0 -100 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: out of view
+Rect 3 in panel 1: rect 0 0 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 4 in panel 1: rect 0 100 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 5 in panel 1: rect 0 200 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 6 in panel 1: rect 0 300 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 7 in panel 1: rect 0 400 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 8 in panel 1: rect 0 500 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 800 high, offset 200 (most 200)
+exit 0
+== Scroll to top: stays at the top
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 8 rects
+Rect 1 in panel 1: rect 0 0 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 2 in panel 1: rect 0 100 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 3 in panel 1: rect 0 200 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 4 in panel 1: rect 0 300 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 5 in panel 1: rect 0 400 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 6 in panel 1: rect 0 500 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 7 in panel 1: rect 0 600 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: out of view
+Rect 8 in panel 1: rect 0 700 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: out of view
+scroll 1 in panel 1: area 0 0 800 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 800 high, offset 0 (most 200)
+exit 0
+== Scroll to 150: 150 px down
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 0 buttons, 8 rects
+Rect 1 in panel 1: rect 0 -150 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: out of view
+Rect 2 in panel 1: rect 0 -50 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 3 in panel 1: rect 0 50 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 4 in panel 1: rect 0 150 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 5 in panel 1: rect 0 250 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 6 in panel 1: rect 0 350 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 7 in panel 1: rect 0 450 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+Rect 8 in panel 1: rect 0 550 200 100
+  color: light #FFFFFF, dark #121213
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 800 high, offset 150 (most 200)
+exit 0
+== Scroll wrong: to with no value
+error: to needs a number (px from the top)  (to top, to end, or to N: the Scroll goes there when the value changes)
+exit 1
+== Scroll wrong: to twice
+error: to is written twice in this Scroll
+exit 1

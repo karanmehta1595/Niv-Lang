@@ -1,0 +1,48 @@
+# S44: the convert words  .float() .int() .uint() .string()  /  float(x) int(x) uint(x) string(x)  /  x as float, Int, uint, String
+fn total(items: List of String) -> Int {
+    let t = 0
+    for s in items { t += s.int() }
+    t
+}
+
+fn half(s: String) -> Float {
+    s.float() / 2.0
+}
+
+# text -> number (three ways)
+let s = "42"
+print(s.int(), int(s), s as Int)
+print("2.5".float(), float("2.5"), "2.5" as float)
+print("42".uint(), uint("42"), "42" as uint)
+print(" 12 ".int() + 1, "-7".int(), "+7".int(), "1e3".float(), "-.5".float())
+print("18446744073709551615".uint())
+
+# number -> number
+let f = 3.9
+print(f.int(), int(f), f as Int, (-3.9).int())
+let i = 4
+print(i.float(), float(i), i as float)
+print(5.uint(), uint(5), 2.9.uint())
+
+# anything -> text
+print(i.string(), string(i), i as String)
+print(f.string(), string(f), f as String)
+print(true.string(), string(false), 'A'.string(), 'A' as String)
+print("n=" + i.string() + " x=" + f.string())
+
+# Char <-> Int
+let c = 'A'
+print(c.int(), int(c), c as Int)
+print(65 as Char, 122 as Char)
+
+# sized numbers
+let u: u8 = 200
+print(u.string(), u.int(), u.float(), u as String)
+print("200".u8(), u8("201"), "-5".i32(), "3000000000".u32(), "255" as u8)
+
+# old words still work
+print(text(12), text(12.5), int("12"), int(7.9), "5".parse_int(), "2.5".parse_float())
+
+# in functions
+print(total(["1", "2", "3", "4", "5"]))
+print(half("5"))

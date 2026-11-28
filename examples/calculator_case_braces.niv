@@ -1,0 +1,57 @@
+Struct Calculator {
+    n1: f64
+    n2: f64
+    result: f64
+    operator: char
+}
+
+fn calculation(&c: Calculator) {
+    match c.operator {
+        '+' {
+            c.result = c.n1 + c.n2
+        }
+        '-' {
+            c.result = c.n1 - c.n2
+        }
+        'x' or '*' or 'X' {
+            c.result = c.n1 * c.n2
+        }
+        '/' {
+            if c.n2 == 0.0 {
+                print("Infinity")
+                return
+            }
+            c.result = c.n1 / c.n2
+        }
+        '%' {
+            if c.n2 == 0.0 {
+                print("Infinity")
+                return
+            }
+            c.result = c.n1 % c.n2
+        }
+        err {
+            print("invalid input")
+        }
+    }
+}
+
+let c = Calculator(0.0, 0.0, 0.0, ' ')
+let s = said
+forever {
+    c.n1 = ask float("Num 1: ") || s
+    if s == "exit" {
+        break
+    }
+    c.operator = ask char("Operator: ") || s
+    if s == "exit" {
+        break
+    }
+    c.n2 = ask float("Num 2: ") || s
+    if s == "exit" {
+        break
+    }
+    calculation(&c)
+    print("{c.result:.2}")
+}
+print("bye!")

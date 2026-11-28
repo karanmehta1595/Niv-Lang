@@ -1,0 +1,20 @@
+fib:
+0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 
+fib(80) = 23416728348467685
+power(1.5, 10) = 57.6650390625
+power(2.0, 0) = 1.0
+1024.0
+count_up(7) = 7
+empty ranges run zero times:
+hits = 0
+while false never runs:
+k = 0
+average of 1..=100:
+5050 50.5
+a name made inside a loop is new each round:
+0 squared is 0
+1 squared is 1
+2 squared is 4
+bigger loop:
+big = 2999997
+exit 0

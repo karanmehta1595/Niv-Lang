@@ -1,0 +1,11 @@
+ok   token has 32 letters
+ok   two tokens differ
+ok   token is hex
+ok   64 bytes
+ok   all 0..255
+ok   not all equal
+ok   zero bytes
+ok   zero token
+ok   big token
+ok   random.int
+exit 0

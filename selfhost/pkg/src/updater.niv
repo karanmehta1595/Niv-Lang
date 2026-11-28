@@ -1,0 +1,567 @@
+# Niv compiler written in Niv - the updater:  nivc update [--fast] [--plain]
+# The compiler upgrades ITSELF: the installed nivc compiles the compiler source (A), A compiles it again (B), A and B must be the very same
+# program, then B is installed.  --fast skips the second round (the check A == B).  --plain draws no moving screen (a log of lines).
+# The screen (when it is a real terminal):
+#    42%   total 1m 12s                              ^      <- % of the work, time of everything, the chevron (click it, or press Space)
+#      v the finished steps, each with its time and size     (only the one that works now while the chevron is closed)
+#    - Compiling   2/4 steps   [########-----------]      <- the status line: always outside the chevron, always the last line
+
+struct UpStep {
+    label: String
+    prog: String
+    args: List of String
+    weight: Int
+    state: Int
+    ms: Int
+    info: String
+    out: String
+}
+
+# one source file of the compiler, for the open chevron: size, lines, when it was saved, which other files it calls into
+struct UpFile {
+    name: String
+    bytes: Int
+    lines: Int
+    age: String
+    uses: String
+}
+
+fn up_esc() -> String { text(from_code(27)) }
+
+fn up_secs(ms: Int) -> String {
+    let tenths = ms / 100
+    if tenths < 600 { return text(tenths / 10) + "." + text(tenths - (tenths / 10) * 10) + "s" }
+    let total = ms / 1000
+    return text(total / 60) + "m " + text(total - (total / 60) * 60) + "s"
+}
+
+fn up_cut(s: String, width: Int) -> String {
+    if len(s) <= width { return s }
+    if width < 2 { return "" }
+    slice(s, 0, width - 1) + "~"
+}
+
+fn up_color(on: Bool, code: String, s: String) -> String {
+    if not on { return s }
+    up_esc() + "[" + code + "m" + s + up_esc() + "[0m"
+}
+
+fn up_bar(on: Bool, pct: Int, width: Int, ok: Bool) -> String {
+    let filled = pct * width / 100
+    let done = "#".repeat(filled)
+    let rest = "-".repeat(width - filled)
+    if not on { return "[" + done + rest + "]" }
+    let code = "42"
+    if not ok { code = "41" }
+    "[" + up_esc() + "[" + code + "m" + " ".repeat(filled) + up_esc() + "[0m" + up_esc() + "[100m" + " ".repeat(width - filled) + up_esc() + "[0m" + "]"
+}
+
+# how many bytes / lines a file has: "412 KB" for the info of a step
+fn up_size(path: String) -> String {
+    let r = files.read(path)
+    if r.is_fail() { return "" }
+    let t = r.otherwise("")
+    let n = byte_len(t)
+    if n >= 1000000 { return text(n / 1000000) + "." + text((n / 100000) - (n / 1000000) * 10) + " MB" }
+    text(n / 1000 + 1) + " KB"
+}
+
+fn up_pad(s: String, width: Int) -> String {
+    if len(s) >= width { return s }
+    s + " ".repeat(width - len(s))
+}
+
+# the source files of the compiler, in the order they are compiled (the last one is main.niv)
+fn up_names() -> List of String {
+    ["ast", "lexer", "layout", "parser", "printer", "types", "codegen", "windowwords", "uiwords", "driver", "tools", "updater", "lsp", "release", "repl", "bench", "profile", "trace", "contwords"]
+}
+
+# a command that prints one number (0 when it fails)
+fn up_cmd_num(prog: String, args: List of String) -> Int {
+    let r = process.run(prog, args)
+    if r.is_fail() { return 0 }
+    up_num(r.otherwise(""))
+}
+
+# "just now", "5m ago", "3h ago", "2d ago"
+fn up_ago(sec: Int) -> String {
+    if sec < 0 { return "?" }
+    if sec < 60 { return "just now" }
+    if sec < 3600 { return text(sec / 60) + "m ago" }
+    if sec < 86400 { return text(sec / 3600) + "h ago" }
+    text(sec / 86400) + "d ago"
+}
+
+# seconds since the file was saved (-1 when unknown): stat of the Mac first, then stat of Linux
+fn up_age_secs(path: String, now: Int) -> Int {
+    if now <= 0 { return -1 }
+    let m = up_cmd_num("stat", ["-f", "%m", path])
+    if m <= 0 { m = up_cmd_num("stat", ["-c", "%Y", path]) }
+    if m <= 0 { return -1 }
+    if now < m { return 0 }
+    now - m
+}
+
+# the names grep finds in a file (one per line); empty when there is none
+fn up_grep(path: String, pattern: String) -> List of String {
+    let out: List of String = []
+    let r = process.run("grep", ["-o", "-E", pattern, path])
+    if r.is_fail() { return out }
+    for l in r.otherwise("").lines() {
+        if len(l.trim()) > 0 { out.add(l.trim()) }
+    }
+    out
+}
+
+# the functions and types a file defines
+fn up_defs(path: String) -> List of String {
+    let out: List of String = []
+    for l in up_grep(path, "^(fn|struct|enum) [A-Za-z0-9_]+") {
+        let parts = l.split(" ")
+        if len(parts) >= 2 { out.add(parts[1]) }
+    }
+    out
+}
+
+# the names a file calls:  name(
+fn up_calls(path: String) -> List of String {
+    let out: List of String = []
+    for c in up_grep(path, "[A-Za-z_][A-Za-z0-9_]*\\(") {
+        out.add(slice(c, 0, len(c) - 1))
+    }
+    out
+}
+
+# size, lines, age and dependencies of every source file (read once, before the work starts)
+fn up_collect(pkg: String, names: List of String) -> List of UpFile {
+    let paths: List of String = []
+    let labels: List of String = []
+    for n in names {
+        paths.add(pkg + "/src/" + n + ".niv")
+        labels.add(n)
+    }
+    paths.add(pkg + "/src/main.niv")
+    labels.add("main.niv")
+    let now = up_cmd_num("date", ["+%s"])
+    let owner: Map of String to Int = {}
+    for i in 0..len(paths) {
+        for d in up_defs(paths[i]) {
+            if d not in owner { owner[d] = i }
+        }
+    }
+    let fl: List of UpFile = []
+    for i in 0..len(paths) {
+        let r = files.read(paths[i])
+        if r.is_fail() {
+            fl.add(UpFile(labels[i], 0, 0, "missing", ""))
+            continue
+        }
+        let t = r.otherwise("")
+        # how many different names of each other file this file calls
+        let counts: Map of Int to Int = {}
+        let seen: Map of String to Int = {}
+        for c in up_calls(paths[i]) {
+            if c in seen { continue }
+            seen[c] = 1
+            if c in owner {
+                let j = owner[c]
+                if j != i { counts[j] = counts.get(j).otherwise(0) + 1 }
+            }
+        }
+        let uses: List of String = []
+        for j in 0..len(paths) {
+            if j in counts { uses.add(labels[j] + "(" + text(counts[j]) + ")") }
+        }
+        fl.add(UpFile(labels[i], byte_len(t), len(t.lines()), up_ago(up_age_secs(paths[i], now)), uses.join(" ")))
+    }
+    fl
+}
+
+# the table of the files (when the chevron is open).  done: step 1 is finished, ms: how long it took - the time of a
+# file is then its share of that (by size), written with ~ because nivc compiles all the files in one go
+fn up_file_lines(fl: List of UpFile, done: Bool, ms: Int, cols: Int) -> List of String {
+    let out: List of String = []
+    let total = 0
+    for f in fl { total += f.bytes }
+    out.add("   source files   (time: ~ = share of step 1 by size, not measured per file)")
+    out.add(up_cut("     " + up_pad("file", 10) + up_pad("size", 8) + up_pad("lines", 7) + up_pad("saved", 10) + up_pad("time", 8) + "uses (names called from)", cols + 20))
+    for f in fl {
+        let tm = "-"
+        if done and total > 0 { tm = "~" + up_secs(ms * f.bytes / total) }
+        let size = "-"
+        if f.bytes > 0 { size = text(f.bytes / 1000 + 1) + " KB" }
+        let uses = f.uses
+        if uses == "" { uses = "-" }
+        out.add(up_cut("     " + up_pad(f.name, 10) + up_pad(size, 8) + up_pad(text(f.lines), 7) + up_pad(f.age, 10) + up_pad(tm, 8) + uses, cols + 20))
+    }
+    out
+}
+
+# which earlier step made this file (-1: none, it is not made by a step)
+fn up_made_by(steps: List of UpStep, path: String, before: Int) -> Int {
+    for j in 0..before {
+        if steps[j].out == path { return j }
+    }
+    -1
+}
+
+fn up_base(path: String) -> String {
+    let parts = path.split("/")
+    parts[len(parts) - 1]
+}
+
+# what a step needs: the tool, the input files, and which step made them
+fn up_step_needs(steps: List of UpStep, k: Int) -> String {
+    let s = steps[k]
+    if s.prog == "env" {
+        let exe = s.args[1]
+        let j = up_made_by(steps, exe, k)
+        let tool = "installed nivc"
+        if j >= 0 { tool = up_base(exe) + " (made in step " + text(j + 1) + ")" }
+        return "needs: " + tool + ", " + text(len(s.args) - 5) + " source files, runtime.ll"
+    }
+    let inp = s.args[2]
+    j = up_made_by(steps, inp, k)
+    let from = up_base(inp)
+    if j >= 0 { from = from + " (made in step " + text(j + 1) + ")" }
+    "needs: " + s.prog + ", " + from
+}
+
+# the lines of the screen for the moment: top line, the steps, the status line
+fn up_frame(steps: List of UpStep, fl: List of UpFile, open: Bool, cur: Int, now_ms: Int, start_ms: Int, pct: Int, cols: Int, color: Bool, fail: Bool, finished: Bool, tick: Int, note: String) -> List of String {
+    let lines: List of String = []
+    let spin = ["|", "/", "-", "+"]
+    let total = len(steps)
+    let done = 0
+    for s in steps { if s.state == 2 { done += 1 } }
+    let chev = "^"
+    if open { chev = "v" }
+    let head = " " + text(pct) + "%   total " + up_secs(now_ms - start_ms)
+    let pad = cols - len(head) - 3
+    if pad < 1 { pad = 1 }
+    lines.add(head + " ".repeat(pad) + up_color(color, "1;36", chev))
+    for k in 0..total {
+        let s = steps[k]
+        let show = open or k == cur or (finished and k == total - 1) or (fail and s.state == 3)
+        if not show { continue }
+        let mark = " "
+        let text_ms = ""
+        if s.state == 2 {
+            mark = up_color(color, "32", "ok")
+            text_ms = up_secs(s.ms)
+        } else if s.state == 3 {
+            mark = up_color(color, "31", "XX")
+            text_ms = up_secs(s.ms)
+        } else if s.state == 1 {
+            mark = up_color(color, "33", spin[tick % 4] + " ")
+            text_ms = "(" + up_secs(now_ms - s.ms) + " ...)"
+        } else {
+            mark = ". "
+        }
+        let row = "   " + mark + " " + s.label
+        lines.add(up_cut(row + "   " + text_ms + "   " + s.info, cols + 20))
+        if open { lines.add(up_cut("        " + up_step_needs(steps, k), cols + 20)) }
+    }
+    if open {
+        for fr in up_file_lines(fl, steps[0].state == 2, steps[0].ms, cols) { lines.add(fr) }
+    }
+    if len(note) > 0 { lines.add("   " + up_cut(note, cols - 4)) }
+    let state = up_color(color, "33", spin[tick % 4] + " Compiling")
+    if fail { state = up_color(color, "1;31", "X Failed") }
+    if finished { state = up_color(color, "1;32", "ok Compiled") }
+    lines.add(" " + state + "   " + text(done) + "/" + text(total) + " steps   " + up_bar(color, pct, 24, not fail))
+    lines
+}
+
+fn up_draw(lines: List of String, drawn: Int) -> Int {
+    let out = ""
+    if drawn > 1 { out = up_esc() + "[" + text(drawn - 1) + "A" }
+    out = out + "\r"
+    for k in 0..len(lines) {
+        out = out + lines[k] + up_esc() + "[K"
+        if k < len(lines) - 1 { out = out + "\n" }
+    }
+    out = out + up_esc() + "[J"
+    print!(out)
+    __flush()
+    len(lines)
+}
+
+fn up_num(s: String) -> Int {
+    let r = s.trim().parse_int()
+    if r.is_fail() { return 0 }
+    r.unwrap()
+}
+
+# the events of __c_tty_event(ms):  kind + the two numbers
+fn up_ev_kind(ev: Int) -> Int { ev / 1000000000 }
+fn up_ev_a(ev: Int) -> Int { (ev - (ev / 1000000000) * 1000000000) / 10000 }
+fn up_ev_b(ev: Int) -> Int { ev - (ev / 10000) * 10000 }
+fn up_is_key(ev: Int, code: Int) -> Bool { ev == 1000000 + code }
+
+fn up_read_times(path: String, fallback: List of Int) -> List of Int {
+    let r = files.read(path)
+    if r.is_fail() { return fallback }
+    let parts = r.otherwise("").trim().split(" ")
+    if len(parts) < 4 { return fallback }
+    let out: List of Int = []
+    for p in parts { out.add(up_num(p)) }
+    out
+}
+
+# clang arguments of one step:  <options and the .ll>  <nvrt.a if there is one>  -o <out>  -lm
+fn up_cc(first: List of String, rt: List of String, out: List of String) -> List of String {
+    let a: List of String = []
+    a.extend(first)
+    a.extend(rt)
+    a.add("-o")
+    a.extend(out)
+    a.add("-lm")
+    a
+}
+
+fn up_fail(msg: String, help: String) {
+    drv_say(drv_render("error", "31", "nivc", 0, msg, help, ""))
+    exit(1)
+}
+
+fn up_main(args: List of String) {
+    let fast = "--fast" in args
+    let plain = "--plain" in args or not (__c_tty_ok() == 1)
+    let home = env.get("HOME").otherwise("")
+    let h = home + "/.niv"
+    let pkg = ""
+    let ph = h + "/pkg_home"
+    if files.exists(ph) { pkg = files.read(ph).otherwise("").trim() }
+    if pkg == "" or not files.exists(pkg + "/upgrade.sh") {
+        let d = drv_find("upgrade.sh")
+        if d != "" { pkg = slice(d, 0, len(d) - len("/upgrade.sh")) }
+    }
+    if pkg == "" { up_fail("cannot find the Niv compiler folder (selfhost/pkg)", "write it in NIV_HOME, or run  bash selfhost/pkg/upgrade.sh  once") }
+    if "--files" in args {
+        # only the table of the source files (size, lines, saved, uses): no work, nothing is changed
+        for fr in up_file_lines(up_collect(pkg, up_names()), false, 0, 80) { print(fr) }
+        return
+    }
+    if not files.exists(h + "/nivc") { up_fail("no nivc in " + h + " yet", "run once:  bash " + pkg + "/install.sh") }
+    let w = env.get("TMPDIR").otherwise("/tmp") + "/nivup"
+    process.run("rm", ["-rf", w])
+    process.run("mkdir", ["-p", w])
+    let color = not plain and not env.has("NO_COLOR")
+    let names = up_names()
+    let src: List of String = []
+    for n in names { src.add(pkg + "/src/" + n + ".niv") }
+    src.add(pkg + "/src/main.niv")
+    # the C part of the runtime (runtime/*.c) is built by the clang of this machine into nvrt.a; every clang step below links it
+    let rt: List of String = []
+    if files.exists(pkg + "/tools/build_rt.sh") {
+        print("[0] the C part of the runtime (clang makes " + pkg + "/nvrt.a)")
+        let rb = process.run("bash", [pkg + "/tools/build_rt.sh", pkg + "/nvrt.a"])
+        if rb.is_fail() {
+            print(rb.message())
+            up_fail("the C part of the runtime could not be built", "run it alone to see why:  bash " + pkg + "/tools/build_rt.sh")
+        }
+        print(rb.otherwise("").trim())
+        if not files.exists(pkg + "/nvrt.a") { up_fail("the C part of the runtime was not made", "run it alone to see why:  bash " + pkg + "/tools/build_rt.sh") }
+        rt.add(pkg + "/nvrt.a")
+    }
+    let base = ["NIV_HOME=" + pkg, h + "/nivc", "pkg", w + "/a.ll", pkg + "/runtime.ll"]
+    base.extend(src)
+    let again = ["NIV_HOME=" + pkg, w + "/nivc_a", "pkg", w + "/b.ll", pkg + "/runtime.ll"]
+    again.extend(src)
+    let fl = up_collect(pkg, names)
+    let times_path = h + "/upgrade_times"
+    let t = up_read_times(times_path, [35, 20, 80, 130])
+    let steps: List of UpStep = []
+    steps.add(UpStep("the installed nivc compiles the compiler", "env", base, t[0], 0, 0, "", w + "/a.ll"))
+    if fast {
+        steps.add(UpStep("clang makes the new nivc (tuned)", "clang", up_cc(["-O1", "-w", w + "/a.ll"], rt, [w + "/nivc_b"]), t[3], 0, 0, "", w + "/nivc_b"))
+    } else {
+        steps.add(UpStep("clang makes program A (quick, no tuning)", "clang", up_cc(["-O0", "-w", w + "/a.ll"], rt, [w + "/nivc_a"]), t[1], 0, 0, "", w + "/nivc_a"))
+        steps.add(UpStep("A compiles the compiler again", "env", again, t[2], 0, 0, "", w + "/b.ll"))
+        steps.add(UpStep("clang makes program B (tuned)", "clang", up_cc(["-O1", "-w", w + "/b.ll"], rt, [w + "/nivc_b"]), t[3], 0, 0, "", w + "/nivc_b"))
+    }
+    let total_w = 0
+    for s in steps { total_w += s.weight }
+    if total_w < 1 { total_w = 1 }
+    let raw = false
+    if not plain { raw = __c_tty_raw(1) == 1 }
+    let start = __c_now_ms()
+    let open = false
+    let drawn = 0
+    let top_row = 0
+    let cur = 0
+    let tick = 0
+    let fail = false
+    let note = ""
+    let done_w = 0
+    let dirty = true
+    let need_pos = true
+    let last_draw = 0
+    let cols = 80
+    if raw { cols = __c_tty_cols() }
+    while cur < len(steps) {
+        let s = steps[cur]
+        s.state = 1
+        s.ms = __c_now_ms()
+        steps[cur] = s
+        let log = w + "/step" + text(cur + 1) + ".log"
+        let pid = __c_bg_start(s.prog, s.args.join(text(from_code(1))), log)
+        if pid < 0 {
+            if raw { __c_tty_raw(0) }
+            up_fail(__c_proc_why(), "check that " + s.prog + " is installed")
+        }
+        let code = -1
+        while code < 0 {
+            code = __c_bg_poll(pid)
+            let now = __c_now_ms()
+            let el = now - s.ms
+            let part = el * 100 / (s.weight * 1000 + 1)
+            if part > 99 { part = 99 }
+            let pct = (done_w * 100 + s.weight * part) / total_w
+            if pct > 99 { pct = 99 }
+            if raw {
+                if dirty or now - last_draw >= 150 {
+                    cols = __c_tty_cols()
+                    let lines = up_frame(steps, fl, open, cur, now, start, pct, cols, color, false, false, tick, "")
+                    let before = drawn
+                    drawn = up_draw(lines, drawn)
+                    last_draw = now
+                    tick += 1
+                    dirty = false
+                    if drawn != before or need_pos {
+                        __c_tty_ask_pos()
+                        need_pos = false
+                    }
+                }
+                let ev = __c_tty_event(100)
+                if up_ev_kind(ev) == 3 { top_row = up_ev_a(ev) - (drawn - 1) }
+                if up_is_key(ev, 32) or up_is_key(ev, 13) or up_is_key(ev, 101) {
+                    open = not open
+                    dirty = true
+                }
+                if up_ev_kind(ev) == 2 and up_ev_b(ev) == top_row {
+                    open = not open
+                    dirty = true
+                }
+                if up_is_key(ev, 3) or up_is_key(ev, 113) {
+                    __c_bg_kill(pid)
+                    __c_tty_raw(0)
+                    print("")
+                    print("stopped - nothing was changed")
+                    exit(130)
+                }
+            } else {
+                __c_sleep_ms(200)
+            }
+        }
+        s = steps[cur]
+        s.ms = __c_now_ms() - s.ms
+        if code == 0 and not files.exists(s.out) {
+            # nivc says its errors and still ends well: no output file means the step did not work
+            code = 1
+        }
+        if code == 0 {
+            s.state = 2
+            if cur == 0 { s.info = up_size(w + "/a.ll") + " of LLVM text" }
+            if s.prog == "clang" { s.info = "ok" }
+            steps[cur] = s
+            done_w += s.weight
+            if plain { print("[" + text(cur + 1) + "/" + text(len(steps)) + "] ok  " + s.label + "   " + up_secs(s.ms)) }
+        } else {
+            s.state = 3
+            steps[cur] = s
+            fail = true
+            let tail = files.read(log).otherwise("").lines()
+            let from = len(tail) - 12
+            if from < 0 { from = 0 }
+            let shown: List of String = []
+            for k in from..len(tail) { shown.add(tail[k]) }
+            if raw {
+                lines = up_frame(steps, fl, open, cur, __c_now_ms(), start, done_w * 100 / total_w, cols, color, true, false, tick, "")
+                drawn = up_draw(lines, drawn)
+                __c_tty_raw(0)
+                print("")
+            } else {
+                print("[" + text(cur + 1) + "/" + text(len(steps)) + "] FAILED  " + s.label + "   " + up_secs(s.ms))
+            }
+            print(shown.join("\n"))
+            print("Status: FAILED at step " + text(cur + 1) + " (" + s.label + ") - nothing was changed")
+            exit(1)
+        }
+        cur += 1
+    }
+    # the check, and the install (quick)
+    if not fast {
+        let a = files.read(w + "/a.ll").otherwise("a")
+        let b = files.read(w + "/b.ll").otherwise("b")
+        if a != b {
+            if raw { __c_tty_raw(0) }
+            print("")
+            print("Status: FAILED - DIFFERENT: the new compiler does not make itself the same - nothing was changed")
+            exit(1)
+        }
+    }
+    process.run("mkdir", ["-p", h])
+    let all_ms = __c_now_ms() - start
+    if not fast { files.write(times_path, text(steps[0].ms / 1000) + " " + text(steps[1].ms / 1000) + " " + text(steps[2].ms / 1000) + " " + text(steps[3].ms / 1000)) }
+    process.run("cp", [h + "/nivc", h + "/nivc.old"])
+    process.run("cp", [w + "/nivc_b", h + "/nivc.new"])
+    process.run("mv", [h + "/nivc.new", h + "/nivc"])
+    # niv is the very same program as nivc (a copy): niv run / build / check / test / fmt / clean / new / add / remove / doc / release / lsp
+    process.run("cp", [h + "/nivc", h + "/niv.new"])
+    process.run("mv", [h + "/niv.new", h + "/niv"])
+    process.run("cp", [pkg + "/runtime.ll", pkg + "/stdlib.niv", pkg + "/progress.sh", h + "/"])
+    if len(rt) > 0 { process.run("cp", [pkg + "/nvrt.a", h + "/"]) }
+    files.write(h + "/pkg_home", pkg + "\n")
+    process.run("mkdir", ["-p", pkg + "/seed"])
+    process.run("cp", [w + "/" + "a.ll", pkg + "/seed/nivc.ll"])
+    if not fast { process.run("cp", [w + "/b.ll", pkg + "/seed/nivc.ll"]) }
+    let idx = process.run(h + "/nivc", ["stdindex", pkg + "/stdlib.niv"])
+    if not idx.is_fail() {
+        files.write(h + "/stdlib.idx", idx.otherwise(""))
+        process.run("cp", [h + "/stdlib.idx", pkg + "/stdlib.idx"])
+    }
+    if files.exists(pkg + "/libs") {
+        process.run("rm", ["-rf", h + "/libs"])
+        process.run("cp", ["-R", pkg + "/libs", h + "/libs"])
+        let li = process.run(h + "/nivc", ["libindex", h + "/libs"])
+        if not li.is_fail() {
+            files.write(h + "/libs.idx", li.otherwise(""))
+            process.run("cp", [h + "/libs.idx", pkg + "/libs.idx"])
+        }
+    }
+    process.run("mkdir", ["-p", pkg + "/target/release"])
+    process.run("rm", ["-f", pkg + "/target/release/nivc"])
+    process.run("cp", [w + "/nivc_b", pkg + "/target/release/nivc"])
+    process.run("codesign", ["--force", "-s", "-", pkg + "/target/release/nivc"])
+    let result = "nivc upgraded by itself.  Old one: " + h + "/nivc.old"
+    if fast { result = result + "   (fast: the check A == B was skipped)" }
+    if raw {
+        now = __c_now_ms()
+        lines = up_frame(steps, fl, open, len(steps) - 1, now, start, 100, cols, color, false, true, tick, result)
+        drawn = up_draw(lines, drawn)
+        # the screen stays open: a click on the chevron still opens / closes the list until a key is pressed
+        __c_tty_ask_pos()
+        let keep = true
+        let t_end = now + 15000
+        while keep and __c_now_ms() < t_end {
+            ev = __c_tty_event(200)
+            if up_ev_kind(ev) == 3 { top_row = up_ev_a(ev) - (drawn - 1) }
+            if up_is_key(ev, 32) or up_is_key(ev, 13) or up_is_key(ev, 101) or (up_ev_kind(ev) == 2 and up_ev_b(ev) == top_row) {
+                open = not open
+                lines = up_frame(steps, fl, open, len(steps) - 1, now, start, 100, cols, color, false, true, tick, result)
+                drawn = up_draw(lines, drawn)
+                __c_tty_ask_pos()
+                t_end = __c_now_ms() + 15000
+            } else if ev >= 1000000 and up_ev_kind(ev) != 3 {
+                keep = false
+            }
+        }
+        __c_tty_raw(0)
+        print("")
+    } else {
+        print("100%   total " + up_secs(all_ms))
+        print("Status: OK - " + result)
+    }
+}

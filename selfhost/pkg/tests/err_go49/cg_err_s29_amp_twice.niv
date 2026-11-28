@@ -1,0 +1,4 @@
+fn f(&x: Int, &y: Int) { x = x + y }
+let v = 1
+f(&v, &v)
+print(v)

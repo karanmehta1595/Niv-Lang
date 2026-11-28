@@ -1,0 +1,28 @@
+# Lesson 32: regex (find patterns in text), url, http, net
+import { regex, url, http, net }
+
+# ---- regex ----
+# A pattern says what you look for: [0-9] a digit, \d digit, \w letter/digit/_, \s space,
+# . any letter, + one or more, * zero or more, ? maybe, ( ) a group, | or, ^ start, $ end.
+# In a Niv text write \{ and \} for the braces of a count:  a\{2,3\}
+print(regex.matches("^[a-z]+@[a-z]+\.com$", "karan@mail.com"))   # true
+print(regex.find("[0-9]+", "room 42 and 7"))                     # some("42")
+print(regex.find_all("[0-9]+", "room 42 and 7"))                 # ["42", "7"]
+print(regex.groups("(\w+)@(\w+)\.com", "mail karan@site.com"))   # some(["karan", "site"])
+print(regex.replace("(\d+)-(\d+)", "tel 98-76", "$2/$1"))        # tel 76/98
+print(regex.split(",\s*", "a, b,c"))                             # ["a", "b", "c"]
+
+# ---- url ----
+print(url.parts("https://site.com:8080/a/b?x=1#top"))   # ok({...host, port, path, query...})
+print(url.query("x=1&name=hello%20there"))              # {"name": "hello there", "x": "1"}
+print(url.encode("a b&c"), url.decode("a%20b"))         # a%20b%26c ok("a b")
+
+# ---- http: get a page (plain http:// works by itself; https:// uses the program curl) ----
+match http.get("http://127.0.0.1:1/") {
+    ok page { print(page) }
+    fail why { print("could not get the page:", why) }
+}
+
+# ---- net: send text to another program ----
+print(net.send("127.0.0.1:2", "hello"))   # fail("cannot connect ...")  (nobody listens there)
+# The other program waits with:  net.listen_once(9000, "hi back")

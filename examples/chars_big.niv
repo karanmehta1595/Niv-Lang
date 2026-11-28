@@ -1,0 +1,47 @@
+const alphabet size = 26
+Const shift = 3
+const start = 'a'
+
+fn rotate(c: Char, by: Int) -> Char {
+    if c >= 'a' and c <= 'z' {
+        let offset = (int(c) - int('a') + by) % alphabet size
+        return char(int('a') + offset)
+    }
+    return c
+}
+
+fn grade(marks: Int) -> Char {
+    if marks >= 90 {
+        return 'A'
+    } elif marks >= 75 {
+        return 'B'
+    } elif marks >= 33 {
+        return 'C'
+    }
+    return 'F'
+}
+
+print("caesar on a..j with shift {shift}:")
+let line = ""
+for i in 0..10 {
+    let c = char(int(start) + i)
+    line = line + text(rotate(c, shift))
+}
+print(line)
+
+print("wrap check:", rotate('z', 1), rotate('y', 3), rotate('A', 5), rotate('m', 26))
+
+let scores = 95
+let low = 40
+print(grade(scores), grade(80), grade(low), grade(10))
+
+let vowels = 0
+for code in int('a')..=int('z') {
+    let ch = char(code)
+    if ch == 'a' or ch == 'e' or ch == 'i' or ch == 'o' or ch == 'u' {
+        vowels = vowels + 1
+    }
+}
+print("vowels in a..z =", vowels)
+
+print("{start:>4}|{start:^5}|{start:?}|{alphabet size:04}|{shift:+}")

@@ -1,0 +1,7 @@
+# S18 (5): a stop word outside a loop ends the program
+let n = ask Int("n: ", "stop")
+print("n", n)
+let w = ask("word: ", "quit")
+print("w", w)
+let m = ask Int("m: ", "stop")
+print("never", m)

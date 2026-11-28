@@ -1,0 +1,15 @@
+ok   round trip
+ok   smaller
+ok   empty text
+ok   hindi round trip
+ok   big round trip
+ok   big is much smaller
+ok   zlib Hello World
+eJzLSM3JyVfAQQIAoxAK5Q==
+ok   not base64 fails
+this is not base64 text
+ok   not zlib fails
+this is not packed data (zlib header is wrong)
+ok   changed data fails
+the packed data is broken (check number differs)
+exit 0

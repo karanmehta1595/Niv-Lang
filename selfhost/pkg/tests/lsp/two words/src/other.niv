@@ -1,0 +1,3 @@
+fn bad_one() -> Int {
+    return 1 + "no"
+}

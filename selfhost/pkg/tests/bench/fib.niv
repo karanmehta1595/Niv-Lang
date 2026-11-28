@@ -1,0 +1,9 @@
+fn fib(n: Int) -> Int {
+    if n < 2 { return n }
+    fib(n - 1) + fib(n - 2)
+}
+fn say_hi() {
+    print("hi")
+}
+fn add(a: Int, b: Int) -> Int { a + b }
+print(fib(10))

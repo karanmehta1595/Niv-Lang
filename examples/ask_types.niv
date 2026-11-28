@@ -1,0 +1,7 @@
+let c = ask char("Operator: ")
+let b = ask bool("Continue? ")
+let u = ask u("Age: ")
+let i = ask int("Num: ")
+let f = ask float("F: ")
+let t = ask("Text: ")
+print("{c} {b} {u} {i} {f} {t}")

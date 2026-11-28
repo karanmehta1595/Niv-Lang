@@ -1,0 +1,75 @@
+# S14: language rules found by the GAPS triage
+# GAPS 31: `else if x is Pattern` after an `is` case, and after a plain `if`
+enum Shape {
+    Circle(r: Int)
+    Rect(w: Int, h: Int)
+    Empty
+}
+
+fn name(s: Shape, flag: Bool) -> String {
+    if s is Circle(r) {
+        return "circle {r}"
+    } else if s is Rect(w, h) {
+        return "rect {w}x{h}"
+    } else if flag {
+        return "flag"
+    } else {
+        return "other"
+    }
+}
+
+fn name2(s: Shape, n: Int) -> String {
+    if n == 1 {
+        return "one"
+    } else if s is Circle(r) {
+        return "c{r}"
+    } else if n == 2 {
+        return "two"
+    } else {
+        return "last"
+    }
+}
+
+print(name(Circle(2), false), name(Rect(3, 4), false), name(Empty, true), name(Empty, false))
+print(name2(Empty, 1), name2(Circle(5), 0), name2(Empty, 2), name2(Empty, 0))
+
+# GAPS 42: a match that names every choice, or has err, is fine; a case with `if` plus err is fine
+fn area(s: Shape) -> Int {
+    match s {
+        Circle(r) { return r * r * 3 }
+        Rect(w, h) { return w * h }
+        Empty { return 0 }
+    }
+}
+
+fn small(s: Shape) -> Int {
+    match s {
+        Circle(r) if r > 10 { return 1 }
+        Circle(r) { return 2 }
+        err { return 3 }
+    }
+}
+print(area(Circle(2)), area(Rect(3, 4)), area(Empty), small(Circle(20)), small(Circle(1)), small(Empty))
+
+# GAPS 33: fields of the one struct given in can be READ bare; a new name of its own is fine with var; writing needs &
+struct Info {
+    owner: String
+    n: Int
+}
+
+fn show(info: Info) -> String {
+    let label = "x"
+    return label + owner + text(n)
+}
+
+fn bump(&info: Info) {
+    n = n + 1
+}
+
+let i = Info("me", 1)
+bump(&i)
+print(show(i), i.n)
+
+# GAPS 130: sum of a real List
+let nums: List of Int = [1, 2, 3]
+print(sum(nums), nums.sum())

@@ -1,0 +1,9 @@
+# By hand on a Mac: ONE window with the maximise (green) button hidden; minimise + close stay, moved with window buttons top / left.
+#   cd selfhost/pkg/tests/os/gui && nivc run buttons_check.niv
+# Try also: !minimise_button   !close_button   (any one, any two, all three)   and  !window buttons  (hides all).
+window {
+    title "buttons"
+    size 420 260
+    window buttons top 14 left 16
+    !maximise_button
+}

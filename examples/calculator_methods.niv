@@ -1,0 +1,48 @@
+Struct Cal {
+n1: f64
+n2: f64
+result: f64
+operator: Char
+
+fn calculate() {
+match operator {
+'+' {
+result = n1 + n2
+}
+'-' {
+result = n1 - n2
+}
+'*' or 'x' or 'X' {
+result = n1 * n2
+}
+'/' {
+if n2 == 0.0 {
+print("Infinity")
+return
+}
+result = n1 / n2
+}
+err {
+print("Invalid input!")
+}
+}
+}
+
+fn twice() -> f64 {
+return self.result * 2.0
+}
+}
+
+let c = Cal(0.0, 0.0, 0.0, ' ')
+let s = said
+forever {
+c.n1 = ask float("Num 1: ") || s
+if s == "exit" { break }
+c.operator = ask char("Operator: ") || s
+if s == "exit" { break }
+c.n2 = ask float("Num 2: ") || s
+if s == "exit" { break }
+c.calculate()
+print("{c.result} twice {c.twice()}")
+}
+print("Bye!")

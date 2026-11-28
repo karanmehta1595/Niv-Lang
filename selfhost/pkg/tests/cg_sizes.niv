@@ -1,0 +1,74 @@
+# number sizes: u8 u16 u32 u64 u128 i8 i16 i32 i128 f32
+struct Pixel {
+    r: u8
+    g: u8
+    b: u8
+}
+
+fn mix(a: u8, b: u8) -> u8 {
+    a / 2 + b / 2
+}
+
+fn fact(n: u128) -> u128 {
+    if n <= 1 { return 1 }
+    n * fact(n - 1)
+}
+
+fn average3(a: f32, b: f32, c: f32) -> f32 {
+    (a + b + c) / 3.0
+}
+
+let age: u8 = 30
+age += 5
+print(age)
+let level: i32 = -7
+level *= 3
+print(level, level / 2, level % 4)
+let small: i8 = 100
+small -= 120
+print(small)
+let ratio: f32 = 0.1
+print(ratio)
+print(ratio * 3.0)
+print(ratio + 0.2)
+print(average3(1.0, 2.0, 2.5))
+let t = u8(200) + 50
+print(t)
+print(i128(5) * 100000000000)
+print(fact(30))
+print(fact(34))
+let big: u64 = u64(9223372036854775807) * 2 + 1
+print(big)
+print(big / 3)
+print(big % 1000)
+let am: i128 = 9223372036854775807
+let hi: i128 = am * am * 2 + am * 4 + 1
+print(hi)
+let lo = -hi - 1
+print(lo)
+let um: u128 = 9223372036854775807
+print(um * um * 4 + um * 8 + 3)
+let p = Pixel(255, 128, 0)
+print(p)
+print(p.r > p.g, p.g == 128, p.b != 0)
+print(mix(200, 100))
+print("age {age} level {level} ratio {ratio}")
+let w = [u8(1), 2, 3]
+print(w)
+print(w[1] + 250)
+let x = u32(4000000000)
+print(x, x + 294967295)
+print(i16(-300) * 100)
+print(int(x) + 1)
+print(float(age) / 4)
+print(f32(3) / 7)
+print(f32(1) / 3 + f32(1) / 3)
+let y: u16 = 65535
+print(y)
+print(i32(7) == 7, u8(7) < 8, i8(-3) >= -3)
+let z = 9223372036854775807
+print(z)
+for i in 0..3 {
+    age += u8(i)
+}
+print(age)

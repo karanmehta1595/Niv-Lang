@@ -1,0 +1,80 @@
+fn fib(n: Int) -> Int {
+    let a = 0
+    let b = 1
+    for i in 0..n {
+        let t = a + b
+        a = b
+        b = t
+    }
+    return a
+}
+
+fn power(base: Float, times: Int) -> Float {
+    let result = 1.0
+    for i in 0..times {
+        result = result * base
+    }
+    return result
+}
+
+fn count_up(limit: Int) -> Int {
+    let n = 0
+    while true {
+        n = n + 1
+        if n >= limit {
+            break
+        }
+    }
+    return n
+}
+
+print("fib:")
+let line = ""
+for i in 0..=15 {
+    line = line + text(fib(i)) + " "
+}
+print(line)
+print("fib(80) =", fib(80))
+
+print("power(1.5, 10) =", power(1.5, 10))
+print("power(2.0, 0) =", power(2.0, 0))
+print("{power(2.0, 10):.1}")
+
+print("count_up(7) =", count_up(7))
+
+print("empty ranges run zero times:")
+let hits = 0
+for i in 5..5 {
+    hits = hits + 1
+}
+for i in 5..0 {
+    hits = hits + 1
+}
+print("hits =", hits)
+
+print("while false never runs:")
+let k = 0
+while k > 10 {
+    k = k + 1
+}
+print("k =", k)
+
+print("average of 1..=100:")
+let sum = 0
+for i in 1..=100 {
+    sum = sum + i
+}
+print(sum, float(sum) / 100.0)
+
+print("a name made inside a loop is new each round:")
+for i in 0..3 {
+    let sq = i * i
+    print("{i} squared is {sq}")
+}
+
+print("bigger loop:")
+let big = 0
+for i in 0..1000000 {
+    big = big + i % 7
+}
+print("big =", big)

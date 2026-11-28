@@ -1,0 +1,19 @@
+let w: u128 = 1234567890123456789
+w = w * w * 7
+let d: u128 = 1
+let z: u128 = 0
+let e: i128 = -1
+let f: i128 = -5
+let s: u128 = 8
+print("{w:o}")
+print("{w:#o}")
+print("{w:60o}|")
+print("{w:#060o}")
+print("{e:o}")
+print("{f:o} {f:#o}")
+print("{d:o} {z:o} {s:o}")
+print("{w:x} {w:o}")
+let x = 255
+print("{x:o} {x:#o}")
+let big: u64 = 9000000000000000000
+print("{big:o}")

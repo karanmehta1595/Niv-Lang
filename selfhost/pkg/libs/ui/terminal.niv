@@ -1,0 +1,230 @@
+# ui package (Niv): Terminal(..) inside  Panel(..).show { }  (B39): a real shell (or any program) in a text grid with colours, scroll back, selection, many terminals.
+# nivc (src/uiwords.niv) turns one  Terminal(..)  into ONE call chain of these functions (the same way as TextBox(..)):
+#
+#   let t = Terminal(run "niv run", folder "~/work", id "build", font size 13)
+#   ==>
+#   let t = trm_end(trm_font_size(trm_id(trm_folder(trm_run(trm_new(), "niv run"), "~/work"), "build"), 13))
+#
+# SHORTCUT:  Terminal()                       your shell ($SHELL) in a login session, fills the room that is left in its panel
+#            Terminal(run "niv run")          runs that command line (through your shell, -c); the terminal shows what it prints and "[Process completed, exit code N]"
+#            Terminal(id "main", folder "~/work", shell "zsh", font size 14, scrollback 5000, cursor bar, focus, size (600, 300))
+#            t.changed / t.exited / t.exit_code / t.title / t.running .. say what happened in the frame (a terminal that is not written in a frame keeps running)
+#            terminal_send("main", "ls\n")    types for you;   terminal_clear / terminal_stop / terminal_kill / terminal_restart / terminal_focus / terminal_text ..  (by id)
+# LONGCUT:   pty_open / pty_read / pty_write / pty_resize / pty_alive / pty_exit_code / pty_kill / pty_wait / pty_close (stdlib.niv, runtime/nvpty.c): raw bytes in and out of a program in a
+#            pty; you draw / parse the ANSI codes yourself.  KAMI: your own grid widget (Canvas, B28).
+# A terminal is known by its id "name"; without an id by its PLACE among the terminals without an id ("the first Terminal(..) of the frame is #1"): do not write such a terminal only
+# sometimes before another one (use  Panel(.., visible false)  or give each an id).  A terminal in a hidden panel is not stopped: its program keeps running and its output keeps coming.
+# The engine (pty, grid, ANSI, keys, mouse, selection) is runtime_os/nvterm.c (the pty calls: runtime/nvpty.h); the drawing is the OS layer (Mac: nvterm_mac.m).
+
+struct UiTerminal {
+    changed: Bool
+    exited: Bool
+    focused: Bool
+    running: Bool
+    bell: Bool
+    exit_code: Int
+    columns: Int
+    rows: Int
+    scrolled: Int
+    title: String
+}
+
+# the box is a Button-like record of the frame: the same size / color / stroke / radius / opacity / blur words work
+fn trm_new() -> Int {
+    let b = __c_btn_new()
+    __c_btn_num(b, 400, 0, 0)
+}
+
+fn trm_int(v: Float) -> Int {
+    pnl_x100(pnl_pos(v)) / 100
+}
+
+# run "niv run": a command line (runs through your shell; the terminal ends with it)
+fn trm_run(b: Int, s: String) -> Int {
+    __c_term_cfg_str(b, 0, s)
+}
+
+# shell "zsh": the program of an interactive terminal (default: your $SHELL, else /bin/sh)
+fn trm_shell(b: Int, s: String) -> Int {
+    __c_term_cfg_str(b, 1, s)
+}
+
+# folder "~/work": where the program starts (a folder that does not exist: the terminal says so in red)
+fn trm_folder(b: Int, s: String) -> Int {
+    __c_term_cfg_str(b, 2, s)
+}
+
+# id "main": the terminal is known by this name (its program, screen, scroll back stay with the name)
+fn trm_id(b: Int, s: String) -> Int {
+    __c_term_cfg_str(b, 3, s)
+}
+
+fn trm_flag(v: Bool) -> Int {
+    if v { return 1 }
+    0
+}
+
+# login(false): a plain interactive shell instead of a login shell (the default is a login shell, so PATH is as in a Terminal window)
+fn trm_login(b: Int, on: Bool) -> Int {
+    __c_term_cfg_num(b, 0, trm_flag(on))
+}
+
+# scrollback 5000: lines kept above the screen (default 2000)
+fn trm_scrollback(b: Int, n: Float) -> Int {
+    __c_term_cfg_num(b, 1, trm_int(n))
+}
+
+fn trm_cursor_block(b: Int) -> Int {
+    __c_term_cfg_num(b, 2, 0)
+}
+
+fn trm_cursor_bar(b: Int) -> Int {
+    __c_term_cfg_num(b, 2, 1)
+}
+
+fn trm_cursor_underline(b: Int) -> Int {
+    __c_term_cfg_num(b, 2, 2)
+}
+
+# blink(false): the cursor does not blink
+fn trm_blink(b: Int, on: Bool) -> Int {
+    __c_term_cfg_num(b, 3, trm_flag(on))
+}
+
+# read only: keys are not sent to the program (the mouse still selects and copies)
+fn trm_read_only(b: Int) -> Int {
+    __c_term_cfg_num(b, 4, 1)
+}
+
+# focus: the terminal has the keyboard from the first frame
+fn trm_focus(b: Int) -> Int {
+    __c_term_cfg_num(b, 5, 1)
+}
+
+# rows 24 / columns 80: a grid of exactly that size (the box is not asked); without them the grid fills the box
+fn trm_rows(b: Int, n: Float) -> Int {
+    __c_term_cfg_num(b, 6, trm_int(n))
+}
+
+fn trm_columns(b: Int, n: Float) -> Int {
+    __c_term_cfg_num(b, 7, trm_int(n))
+}
+
+# keep open(false): when the program ends the screen says nothing about it (the default shows "[Process completed, exit code N]")
+fn trm_keep_open(b: Int, on: Bool) -> Int {
+    __c_term_cfg_num(b, 8, trm_flag(on))
+}
+
+# font size 13 (px)
+fn trm_font_size(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 50, pnl_x100(pnl_pos(v)), 0)
+}
+
+# padding 6: the space between the border of the box and the grid (default 4)
+fn trm_padding(b: Int, v: Float) -> Int {
+    __c_term_cfg_num(b, 10, pnl_x100(pnl_pos(v)))
+}
+
+# frame(true) = a thin border and round corners where you wrote nothing else (the same as TextBox)
+fn trm_frame(b: Int, on: Bool) -> Int {
+    if on { return __c_btn_num(b, 207, 1, 0) }
+    __c_btn_num(b, 207, 0, 0)
+}
+
+# width 600 / height 300: one side of the box (size (w, h) sets both); without them the box takes the free room of its panel
+fn trm_width(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 211, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn trm_height(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 212, pnl_x100(pnl_pos(v)), 0)
+}
+
+# the end of Terminal(..): the terminal of this frame meets its program (started the first time the box has a size)
+fn trm_end(b: Int) -> UiTerminal {
+    if b < 0 { return UiTerminal(false, false, false, false, false, 0 - 1, 0, 0, 0, "") }
+    __c_term_cfg(b)
+    UiTerminal(__c_term_info(b, 0) == 1, __c_term_info(b, 1) == 1, __c_term_info(b, 2) == 1, __c_term_info(b, 3) == 1, __c_term_info(b, 9) == 1, __c_term_info(b, 4), __c_term_info(b, 5), __c_term_info(b, 6), __c_term_info(b, 8), __c_term_title(b))
+}
+
+# ---- doing things with a terminal, by its id ----
+# terminal_send("main", "ls\n") types the text (\n = Enter, \x03 = Ctrl+C is written as the letter with code 3: use from_code(3));  false when there is no such terminal or it ended
+fn terminal_send(id: String, text: String) -> Bool {
+    __c_term_do(id, 1, text) == 1
+}
+
+# clear the screen and the scroll back
+fn terminal_clear(id: String) -> Bool {
+    __c_term_do(id, 2, "") == 1
+}
+
+# ask the program to end (SIGTERM);  terminal_kill = SIGKILL (it cannot refuse)
+fn terminal_stop(id: String) -> Bool {
+    __c_term_do(id, 3, "") == 1
+}
+
+fn terminal_kill(id: String) -> Bool {
+    __c_term_do(id, 11, "") == 1
+}
+
+# the keyboard goes to this terminal / to nobody
+fn terminal_focus(id: String) -> Bool {
+    __c_term_do(id, 4, "") == 1
+}
+
+fn terminal_unfocus(id: String) -> Bool {
+    __c_term_do(id, 12, "") == 1
+}
+
+# start the same program again on an empty screen (also after it ended)
+fn terminal_restart(id: String) -> Bool {
+    __c_term_do(id, 5, "") == 1
+}
+
+# go back to the end of the scroll back
+fn terminal_scroll_end(id: String) -> Bool {
+    __c_term_do(id, 6, "") == 1
+}
+
+# the clipboard goes to the program (like Cmd+V);  copy the selection to the clipboard (like Cmd+C);  select everything
+fn terminal_paste(id: String) -> Bool {
+    __c_term_do(id, 7, "") == 1
+}
+
+fn terminal_copy(id: String) -> Bool {
+    __c_term_do(id, 8, "") == 1
+}
+
+fn terminal_select_all(id: String) -> Bool {
+    __c_term_do(id, 9, "") == 1
+}
+
+# stop the program and forget the terminal (its id is free again)
+fn terminal_close(id: String) -> Bool {
+    __c_term_do(id, 10, "") == 1
+}
+
+# ---- reading a terminal, by its id ----
+fn terminal_text(id: String) -> String {
+    __c_term_text(id, 0)
+}
+
+fn terminal_selected_text(id: String) -> String {
+    __c_term_text(id, 1)
+}
+
+fn terminal_all_text(id: String) -> String {
+    __c_term_text(id, 2)
+}
+
+fn terminal_title(id: String) -> String {
+    __c_term_text(id, 3)
+}
+
+fn terminal_line(id: String) -> String {
+    __c_term_text(id, 4)
+}
+
+fn terminal_command(id: String) -> String {
+    __c_term_text(id, 5)
+}

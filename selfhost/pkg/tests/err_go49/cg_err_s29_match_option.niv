@@ -1,0 +1,7 @@
+fn m(o: Option of Int) -> Int {
+    match o {
+        some v { return v }
+    }
+    return 0
+}
+print(m(some(3)))

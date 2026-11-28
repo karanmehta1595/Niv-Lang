@@ -1,0 +1,183 @@
+== release outside a package
+error: no pack.kind found here
+  = help: run this inside a package (nivc new NAME makes one)
+
+exit 1
+== help
+nivc release [mac|linux] [folder]    release build + target/release/App/<Platform>/  (mac: a .app and a .dmg)
+    --no-dmg  --no-sign  --no-archive    leave out the .dmg, the signing, or keeping the old .app
+    settings (bundle id, icon, file types) go into release.kind in the package
+== release mac
+made TMP/work/demo/target/release/App/Mac/Demo.app
+exit 0
+-- files
+./Demo.app/Contents/Info.plist
+./Demo.app/Contents/MacOS/Demo
+./Demo.app/Contents/Resources/AppIcon.icns
+./Demo.app/Contents/Resources/DocType_niv.icns
+./Demo.app/Contents/Resources/assets/appicon/icon.png
+./Demo.app/Contents/Resources/assets/data.txt
+./Demo.app/Contents/Resources/assets/doctypes/niv.png
+-- Info.plist
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Demo</string>
+  <key>CFBundleDisplayName</key><string>Demo App</string>
+  <key>CFBundleIdentifier</key><string>com.nivos.demo</string>
+  <key>CFBundleExecutable</key><string>Demo</string>
+  <key>CFBundleVersion</key><string>1.2.3</string>
+  <key>CFBundleShortVersionString</key><string>1.2.3</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
+  <key>NSHumanReadableCopyright</key><string>Karan &amp; Co &lt;2026&gt;</string>
+  <key>CFBundleDocumentTypes</key><array>
+    <dict><key>CFBundleTypeName</key><string>Niv file</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string><key>CFBundleTypeIconFile</key><string>DocType_niv</string><key>LSItemContentTypes</key><array><string>com.nivos.niv.source</string></array></dict>
+    <dict><key>CFBundleTypeName</key><string>Niv package</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>com.nivos.demo.kind</string></array></dict>
+    <dict><key>CFBundleTypeName</key><string>Text and source code</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.text</string><string>public.plain-text</string><string>public.source-code</string><string>public.script</string><string>public.shell-script</string><string>public.json</string><string>public.xml</string><string>public.yaml</string><string>public.data</string><string>public.item</string></array></dict>
+    <dict><key>CFBundleTypeName</key><string>Any file</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Alternate</string><key>CFBundleTypeExtensions</key><array><string>*</string></array></dict>
+    <dict><key>CFBundleTypeName</key><string>Folder</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.folder</string></array></dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key><array>
+    <dict><key>UTTypeIdentifier</key><string>com.nivos.niv.source</string><key>UTTypeDescription</key><string>Niv file</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeIconFile</key><string>DocType_niv</string><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>niv</string></array></dict></dict>
+    <dict><key>UTTypeIdentifier</key><string>com.nivos.demo.kind</string><key>UTTypeDescription</key><string>Niv package</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>kind</string></array></dict></dict>
+  </array>
+</dict>
+</plist>
+-- program
+hello from Demo
+-- assets
+data
+-- icns header (AppIcon: png 256 -> ic08)
+69636e730000030969633038
+-- icns size = png + 16
+16
+-- icns doc type (png 128 -> ic07)
+69636e730000014269633037
+== release again: the old .app is kept in old/
+made TMP/work/demo/target/release/App/Mac/Demo.app
+Demo.app
+old
+1
+== --no-archive: nothing new in old/
+made TMP/work/demo/target/release/App/Mac/Demo.app
+1
+== folder as a word, archive = no in release.kind
+made TMP/work/demo_b/target/release/App/Mac/Demo.app
+made TMP/work/demo_b/target/release/App/Mac/Demo.app
+Demo.app
+== no icon, no release.kind, name with _
+warning: no app icon found (put assets/appicon/icon.png in the package, or write  icon = "path.png"  in release.kind)
+made TMP/work/plain/target/release/App/Mac/My_App.app
+0
+niv.my-app
+0
+== icon of a bad size (100 px) and a missing doc icon file
+warning: no app icon: this Mac-less way needs a square .png of 16, 32, 64, 128, 256, 512 or 1024 pixels (TMP/work/badicon/assets/icon.png)
+warning: no icon for .xyz files: the icon file TMP/work/badicon/assets/none.png does not exist
+made TMP/work/badicon/target/release/App/Mac/Bad.app
+assets
+== a ready .icns is copied as it is
+made TMP/work/ready/target/release/App/Mac/Ready.app
+icnsREADY
+== icon = path in release.kind (not a png / icns)
+warning: no app icon: the icon must be a .png or an .icns file (got TMP/work/weird/pic.gif)
+made TMP/work/weird/target/release/App/Mac/Weird.app
+== mistakes
+error: release.kind line 1: I do not know 'colour'
+  = help: known keys: bundle_id, display_name, icon, filetype, opens_any, opens_folders, category, min_macos, copyright, sign, dmg, archive
+
+exit 1
+error: release.kind line 1: write it like   key = "value"
+
+exit 1
+warning: no app icon found (put assets/appicon/icon.png in the package, or write  icon = "path.png"  in release.kind)
+error: release.kind: a filetype line needs  ext | name | icon | role
+  = help: like   filetype = "niv | Niv file | assets/doctypes/niv.png | editor"
+
+exit 1
+error: 'windows' is not made by nivc yet
+  = help: available now: mac, linux
+
+exit 1
+error: a mac release has to be built on a mac computer (nivc cannot build for another system yet)
+  = help: run  nivc release mac  there
+
+exit 1
+error: I do not know '--bogus'
+  = help: use --no-dmg, --no-sign or --no-archive
+
+exit 1
+error: ../nothing is not a package folder (it has no pack.kind)
+
+exit 1
+built TMP/work/tooltype/target/release/Tooltype (type = "tool", so there is no App folder)
+no App folder
+hello from Tooltype
+error: type must be "app" or "tool" (got "weird")
+
+exit 1
+error: expression ends too early
+ --> TMP/work/broken/src/main.niv:1
+exit 1
+no App folder
+== linux release (copy of the program and the assets)
+made TMP/work/demo/target/release/App/Linux/Demo
+./Demo
+./assets/appicon/icon.png
+./assets/data.txt
+./assets/doctypes/niv.png
+hello from Demo
+== emit
+; made by niv (LLVM way)
+151
+warning: function `helper` is never used
+ --> good.niv:1
+  |
+1 | fn helper() { print("hi") }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: remove it, or call it somewhere
+
+warning: variable `unused` is never used
+ --> good.niv:4
+  |
+3 | fn used(n: Int) {
+4 |     let unused = 5
+  |     ^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _unused
+
+warning: this line can never run
+ --> good.niv:8
+  |
+7 |         break
+8 |         print("dead")
+  |         ^^^^^^^^^^^^^
+  |
+  = help: the line before it ends the block (break / return / continue) - move this line before it, or after the loop
+
+niv: 3 warnings (the program still runs)
+
+wrote out.ll
+; made by niv (LLVM way)
+0
+; made by niv (LLVM way)
+wrote pkg.ll
+1
+error: there is no file or folder called 'nothing.niv'
+  = help: check the name, or write the full path
+
+exit 1
+error: I do not know '--bogus'
+  = help: use  -o out.ll  to save the text in a file
+
+exit 1
+error: expression ends too early
+exit 1
+== release.kind / emit are in the help of nivc? (usage)
+1

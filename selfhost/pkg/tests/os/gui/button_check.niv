@@ -1,0 +1,29 @@
+# B3 button_check: by hand on the Mac (the drawing, hover and click are real here; the Linux tests only see the NV_WIN_DUMP text).
+#   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run button_check.niv
+# What to see: a left panel with four buttons one under the other (they take room, nothing overlaps); the first grows 1.4 px when the mouse is over it and prints
+# "sidebar clicked N" in the Terminal when you click it; the second has text only; the third has a stroke and round corners and says "sidebar" as a tip when you wait
+# on it; the fourth has no fill (opacity 0 = nothing shows).  Close the window (Cmd+Q) to stop.
+window {
+    title "button_check"
+    size 500 400
+}
+nivui {
+    let clicks = 0
+    Panel(left, fixed size 140, color default, stroke 1).show {
+        let sidebar button = Button(color invert, opacity 20, size (120, 36),
+            hover(pop 1.4 px, color invert, opacity 40),
+            text(Text("Sidebar"), color default, size 13, bold high),
+            hover_text("sidebar"))
+        let text only = Button(size (120, 36), text(Text("Text only"), bold low))
+        let round = Button(size (120, 36), stroke 1.2, stroke color invert, radius 10, text(Text("Round"), bold extra))
+        let ghost = Button(color invert, opacity 0, size (120, 36), text(Text("opacity 0"), size 12))
+        if sidebar button.clicked {
+            clicks += 1
+            print("sidebar clicked {clicks}")
+        }
+        if text only.clicked { print("text only clicked") }
+        if round.clicked { print("round clicked") }
+        if ghost.clicked { print("ghost clicked") }
+    }
+    Panel(center)
+}

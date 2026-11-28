@@ -1,0 +1,11 @@
+let pi = 3.14159
+let n = 25
+let name = "Karan"
+let w = 10
+let d = 3
+print("{pi:.2}|{pi:8.2}|{pi:<8.1}|{pi:^9.2}|{pi:>9.2}")
+print("{n:5}|{n:<5}|{n:^5}|{n:05}|{n:+}|{n:*^9}")
+print("{n:x}|{n:X}|{n:b}|{n:o}|{n:#x}|{n:#b}|{n:#010x}")
+print("{name:?}|{name:>10}|{name:.3}|{name:*^11}")
+print("{pi:e}|{pi:+08.2}|{n:w$}|{pi:w$.d$}")
+print("{float(n):.2}")

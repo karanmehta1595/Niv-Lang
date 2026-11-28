@@ -1,0 +1,21 @@
+# B3 tint_check (BOARD cm, cs): by hand on the Mac (macOS 26 has the glass; an older macOS ignores the colour).   niv run tint_check.niv
+# Everything stands in ONE line (every block starts after the one before, BOARD cp), from the left:
+#   three SButtons: blue tint, red tint at opacity 40, no tint.   Hover over the first: the tint turns pink (hover color).
+#   an SGroup with a blue tint (opacity 60): ONE capsule, NO black / grey scalloped marks between the buttons (cs), only icon + hover.
+#   a GroupButtons holding SButtons: the same, one capsule.
+window {
+    title "tint_check"
+    size 600 200
+}
+nivui {
+    Panel(top, fixed size 70, padding 10).show {
+        Layout(left to right, gap 10).show {
+            SButton(size 40, color "#2060FF", hover(color "#FF2060"))
+            SButton(size 40, color "#FF0000", opacity 40)
+            SButton(size 40)
+        }
+        SGroup(color "#2060FF", opacity 60, gap 4).show { SButton(size 36, image(Image("dot.svg", size 16))) SButton(size 36, image(Image("dot.svg", size 16))) SButton(size 36, image(Image("dot.svg", size 16))) }
+        GroupButtons(gap 4).show { SButton(size 36, image(Image("dot.svg", size 16))) SButton(size 36, image(Image("dot.svg", size 16))) }
+    }
+    Panel(center)
+}

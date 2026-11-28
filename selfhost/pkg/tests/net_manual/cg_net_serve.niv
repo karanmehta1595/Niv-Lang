@@ -1,0 +1,6 @@
+import { net }
+fn answer(req: String) -> String {
+    "you said: " + req
+}
+let r = net.serve(9412, answer)
+print(r)

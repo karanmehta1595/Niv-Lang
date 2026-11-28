@@ -1,0 +1,7 @@
+fn Fmt(v  Float) -> String
+    let w = v
+    if w < 0.0:
+        w = 0.0
+    return "{w}"
+
+print(Fmt(2.5))

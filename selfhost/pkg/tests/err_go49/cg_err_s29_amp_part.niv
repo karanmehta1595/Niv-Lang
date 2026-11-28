@@ -1,0 +1,6 @@
+struct P {
+    score: Int is 0
+}
+fn g(&a: P, &b: Int) { b = b + a.score }
+let p = P(1)
+g(&p, &p.score)

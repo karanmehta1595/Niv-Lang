@@ -1,0 +1,188 @@
+# ui package (Niv): the panels of  nivui { Panel(left, ...) }  in main.niv  (B2a).
+# nivc turns each  Panel(..)  line of a nivui block (src/uiwords.niv) into ONE call chain of these functions; each one hands the panel's number on:
+#   Panel(left, fixed size 120, frame(false))        ==>   pnl_end(pnl_frame(pnl_fixed(pnl_new("panel", "left"), 120.0), false))
+# They call the OS layer (runtime_os/nvpanel.c, linked only into programs that have a window { }).  Numbers go to C times 100.
+# The window itself is win_*  in window.niv (a panel is drawn inside the window: its rounded corners cut the panels too).
+
+fn pnl_x100(v: Float) -> Int {
+    round(v * 100.0)
+}
+
+# 0..100: a number over 100 counts as 100 (no error), under 0 as 0
+fn pnl_pct(v: Float) -> Float {
+    if v > 100.0 { return 100.0 }
+    if v < 0.0 { return 0.0 }
+    v
+}
+
+# sizes, widths, radius and padding are 0 and up
+fn pnl_pos(v: Float) -> Float {
+    if v < 0.0 { return 0.0 }
+    v
+}
+
+# kind: "panel" or "outpanel";  side: "left" "right" "top" "bottom" "center"
+fn pnl_new(kind: String, side: String) -> Int {
+    let k = 0
+    if kind == "outpanel" { k = 1 }
+    let s = 4
+    if side == "left" { s = 0 }
+    if side == "right" { s = 1 }
+    if side == "top" { s = 2 }
+    if side == "bottom" { s = 3 }
+    __c_pnl_new(k, s)
+}
+
+fn pnl_fixed(p: Int, v: Float) -> Int {
+    __c_pnl_fixed(p, pnl_x100(pnl_pos(v)))
+}
+
+fn pnl_range(p: Int, lo: Float, hi: Float) -> Int {
+    if hi < lo {
+        eprint("nivui: range (" + text(lo) + ", " + text(hi) + ") has the biggest number first - write range (smallest, biggest)")
+        return p
+    }
+    __c_pnl_range(p, pnl_x100(pnl_pos(lo)), pnl_x100(pnl_pos(hi)))
+}
+
+# OutPanel(.., open menu): written at the start of the show { } body, so it is read again on every frame
+fn pnl_open(p: Int, on: Bool) -> Int {
+    if on { return __c_pnl_open(p, 1) }
+    __c_pnl_open(p, 0)
+}
+
+# Panel(.., visible open sidebar).show { }: written at the start of the show { } body, so it is read again on every frame.
+# false = the panel is gone (takes no room, draws nothing, its widgets are not made); its dragged size is kept for when it shows again
+fn pnl_visible(p: Int, on: Bool) -> Int {
+    if on { return __c_pnl_visible(p, 1) }
+    __c_pnl_visible(p, 0)
+}
+
+# Panel(..) written inside the show { } of another panel (BOARD cq): p sits in the room that panel `parent` has left.  nivc calls it once, when the panels are made
+fn pnl_parent(p: Int, parent: Int) -> Int {
+    __c_pnl_parent(p, parent)
+}
+
+fn pnl_frame(p: Int, on: Bool) -> Int {
+    if on { return __c_pnl_frame(p, 1) }
+    __c_pnl_frame(p, 0)
+}
+
+fn pnl_opacity(p: Int, v: Float) -> Int {
+    __c_pnl_opacity(p, pnl_x100(pnl_pct(v)))
+}
+
+fn pnl_free(p: Int, on: Bool) -> Int {
+    if on { return __c_pnl_free(p, 1) }
+    __c_pnl_free(p, 0)
+}
+
+# ---- colours: the same ways as  theme  of the window (window.niv): a text "1C1C1E", rgb(..) / rgba(..) (alpha 0..100), light(..) dark(..) ----
+fn pnl_color_text(p: Int, s: String) -> Int {
+    let c = win_color(s)
+    if c.a == -999 { return p }
+    __c_pnl_color(p, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn pnl_color_one(p: Int, c0: UiColor) -> Int {
+    let c = win_col_check(c0)
+    if c.a == -999 { return p }
+    __c_pnl_color(p, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn pnl_color_pair(p: Int, s: WinSide) -> Int {
+    if not s.has_light or not s.has_dark {
+        eprint("nivui: color needs both  light(..)  and  dark(..); no colour is used")
+        return p
+    }
+    if s.light.a == -999 or s.dark.a == -999 { return p }
+    __c_pnl_color(p, 4, s.light.r, s.light.g, s.light.b, s.light.a, s.dark.r, s.dark.g, s.dark.b, s.dark.a)
+}
+
+# default: light FFFFFF, dark 121213;  invert: light 121213, dark FFFFFF (Karan, Nov 26)
+fn pnl_color_default(p: Int) -> Int {
+    __c_pnl_color(p, 4, 255, 255, 255, 100, 18, 18, 19, 100)
+}
+
+fn pnl_color_invert(p: Int) -> Int {
+    __c_pnl_color(p, 4, 18, 18, 19, 100, 255, 255, 255, 100)
+}
+
+fn pnl_stroke_color_default(p: Int) -> Int {
+    __c_pnl_stroke_color(p, 4, 255, 255, 255, 100, 18, 18, 19, 100)
+}
+
+fn pnl_stroke_color_invert(p: Int) -> Int {
+    __c_pnl_stroke_color(p, 4, 18, 18, 19, 100, 255, 255, 255, 100)
+}
+
+fn pnl_stroke_color_text(p: Int, s: String) -> Int {
+    let c = win_color(s)
+    if c.a == -999 { return p }
+    __c_pnl_stroke_color(p, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn pnl_stroke_color_one(p: Int, c0: UiColor) -> Int {
+    let c = win_col_check(c0)
+    if c.a == -999 { return p }
+    __c_pnl_stroke_color(p, 1, c.r, c.g, c.b, c.a, c.r, c.g, c.b, c.a)
+}
+
+fn pnl_stroke_color_pair(p: Int, s: WinSide) -> Int {
+    if not s.has_light or not s.has_dark {
+        eprint("nivui: stroke color needs both  light(..)  and  dark(..); no stroke colour is used")
+        return p
+    }
+    if s.light.a == -999 or s.dark.a == -999 { return p }
+    __c_pnl_stroke_color(p, 4, s.light.r, s.light.g, s.light.b, s.light.a, s.dark.r, s.dark.g, s.dark.b, s.dark.a)
+}
+
+# ---- stroke: one width for all sides, or per side (side: 0 top, 1 left, 2 bottom, 3 right) ----
+fn pnl_stroke_all(p: Int, v: Float) -> Int {
+    __c_pnl_stroke(p, 4, pnl_x100(pnl_pos(v)))
+}
+
+fn pnl_stroke_side(p: Int, side: Int, v: Float) -> Int {
+    __c_pnl_stroke(p, side, pnl_x100(pnl_pos(v)))
+}
+
+# stroke (top, left, bottom, right)
+fn pnl_stroke_four(p: Int, t: Float, l: Float, b: Float, r: Float) -> Int {
+    __c_pnl_stroke(p, 0, pnl_x100(pnl_pos(t)))
+    __c_pnl_stroke(p, 1, pnl_x100(pnl_pos(l)))
+    __c_pnl_stroke(p, 2, pnl_x100(pnl_pos(b)))
+    __c_pnl_stroke(p, 3, pnl_x100(pnl_pos(r)))
+}
+
+# ---- radius: one number for all corners, or per corner (corner: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right) ----
+fn pnl_radius_all(p: Int, v: Float) -> Int {
+    __c_pnl_radius(p, 4, pnl_x100(pnl_pos(v)))
+}
+
+fn pnl_radius_corner(p: Int, corner: Int, v: Float) -> Int {
+    __c_pnl_radius(p, corner, pnl_x100(pnl_pos(v)))
+}
+
+# a corner that was not written is 0 (square): the first  radius tl ..  makes all four 0 first
+fn pnl_radius_start(p: Int) -> Int {
+    __c_pnl_radius(p, 4, 0)
+}
+
+# ---- padding (side: 0 left, 1 right, 2 top, 3 bottom, 4 all four) ----
+fn pnl_padding(p: Int, side: Int, v: Float) -> Int {
+    __c_pnl_padding(p, side, pnl_x100(pnl_pos(v)))
+}
+
+# the end of one panel line: nothing more to do here (the panels are drawn when the window opens)
+fn pnl_end(p: Int) -> Int {
+    p
+}
+
+# ---- the system mode, for  if is_dark { .. }  /  if is_light { .. }  inside nivui { }: it is asked once, when the program starts ----
+fn is_dark() -> Bool {
+    __c_pnl_is_dark() == 1
+}
+
+fn is_light() -> Bool {
+    __c_pnl_is_dark() != 1
+}

@@ -1,0 +1,2 @@
+let v = vec2("a", 2)
+print(v)

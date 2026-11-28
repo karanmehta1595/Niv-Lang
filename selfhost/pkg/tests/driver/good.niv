@@ -1,0 +1,11 @@
+fn helper() { print("hi") }
+
+fn used(n: Int) {
+    let unused = 5
+    for i in 1..3 {
+        print(i)
+        break
+        print("dead")
+    }
+}
+used(2)

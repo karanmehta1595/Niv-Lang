@@ -1,0 +1,11 @@
+let nums = [5, 3, 8, 1]
+print(nums.find(x => x > 4), nums.find(x => x > 9), nums.position(x => x == 8), nums.position(x => x == 0))
+nums.each(x => print("v", x))
+print(nums.fold(0, (acc, x) => acc + x))
+nums.sort_by(x => 0 - x)
+print(nums)
+nums.sort_by(x => x)
+print(nums)
+let w = ["bbb", "a", "cc"]
+w.sort_by(s => len(s))
+print(w)

@@ -1,0 +1,6 @@
+test "crash index" {
+    let l = [1, 2]
+    let i = 5
+    print(l[i])
+}
+test "ok one" { assert 1 + 1 == 2 }

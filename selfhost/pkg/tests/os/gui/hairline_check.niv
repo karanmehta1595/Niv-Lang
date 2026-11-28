@@ -1,0 +1,80 @@
+# S40 hairline_check: by hand on the Mac.  Thin lines (0.1 0.2 0.5 1 2 px) must look like Figma: light, smooth, never pixelated, never cut here and there.
+#   cd /Users/karanmehta/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run hairline_check.niv
+#   Light:  NV_WIN_DARK=0 niv run hairline_check.niv      Dark:  NV_WIN_DARK=1 niv run hairline_check.niv      (or switch the Mac look; close the window with Cmd+Q)
+#   Then take a ZOOM screenshot (Cmd+Shift+4, then Space is not needed: drag a box over the left column; or zoom in with the macOS zoom) and send it.
+# LEFT column, top to bottom (all `stroke color default` = the text colour: dark ring in Light, white ring in Dark; the ring must be seen in BOTH):
+#   1  size (120, 28), stroke 0.1     a very faint, perfectly even line all round (about 10 percent of a pixel, like Figma's 0.1)
+#   2  stroke 0.2                     a little stronger than 1, still even
+#   3  stroke 0.5                     on a Retina screen exactly one device pixel: sharp, even
+#   4  stroke 1                       2 device pixels, sharp
+#   5  stroke 2                       4 device pixels, sharp
+#   6  radius 14, stroke 0.5          a pill; the line must not break on the round ends or where the round part joins the straight part
+#   7  radius 14, stroke 0.1          the same, fainter
+#   8  radius 6, stroke 0.2           a small round corner, even
+#   9  per side: top 0.5, left 1, bottom 2, right 0.2, one colour     four different widths, no gap at the corners
+#  10  per side colours: top red, bottom blue, stroke 0.5 (a slanted join at each corner, as in Figma)
+# RIGHT column:
+#  11  Circle size 40, stroke 0.5     a thin round line, no flat bits
+#  12  Circle size 40, stroke 0.1
+#  13  Star size 44, stroke 0.5       the star line, sharp tips
+#  14  Triangle size 40, stroke 0.5
+#  15  Ellipse size (80, 30), stroke 0.2
+#  16  Line length 60, thickness 0.5  a thin straight line, then  17  a slanting Line (from (0,0) to (50,20)) thickness 0.2
+#  18  stroke inside  (size (100, 28), stroke 4)   the 4 px line lies INSIDE the 100 x 28 frame
+#  19  stroke center  (same)                       half inside, half outside (the box looks 4 px bigger)
+#  20  stroke outside (same)                       all outside (the box looks 8 px bigger than 18)
+#  21  stroke outside, radius 10, stroke 4        the round outside is a bigger round (radius 14), no corner cut
+# Also: the line must look the same after the mouse goes over a box (hover pop 1.2 on the box 22) and after the window is moved to another screen.
+window {
+    title "hairline_check"
+    size 500 900
+}
+nivui {
+    Panel(left, fixed size 240).show {
+        Rect(size (120, 28), stroke 0.1, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), stroke 0.2, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), stroke 0.5, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), stroke 1, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), stroke 2, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), radius 14, stroke 0.5, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), radius 14, stroke 0.1, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), radius 6, stroke 0.2, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), stroke top 0.5 left 1 bottom 2 right 0.2, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (120, 28), stroke 0.5, stroke color top "FF3B30" bottom "0A84FF")
+        Rect(size (120, 14))                                   # a gap
+    }
+    Panel(left, fixed size 240).show {
+        Circle(size 40, stroke 0.5, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Circle(size 40, stroke 0.1, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Star(size 44, stroke 0.5, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Triangle(size 40, stroke 0.5, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Ellipse(size (80, 30), stroke 0.2, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Line(length 60, thickness 0.5)
+        Rect(size (120, 14))                                   # a gap
+        Line(from (0, 0) to (50, 20), thickness 0.2)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (100, 28), stroke 4, stroke inside, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (100, 28), stroke 4, stroke center, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (100, 28), stroke 4, stroke outside, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (100, 28), radius 10, stroke 4, stroke outside, stroke color default)
+        Rect(size (120, 14))                                   # a gap
+        Rect(size (100, 28), radius 8, stroke 0.5, stroke color default, hover(pop 1.2))
+    }
+}

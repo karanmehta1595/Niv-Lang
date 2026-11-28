@@ -1,0 +1,27 @@
+false false
+ok(nothing)
+true true
+ok(nothing)
+ok(["a", "b.txt", "z.txt"])
+ok(["b", "m.txt"])
+ok(14) ok(0)
+ok(["one", "two", "three"])
+3
+ok([])
+ok(nothing) ok("one\ntwo\r\nthree")
+ok(nothing)
+false true
+4
+fail("cannot open 'no_such_folder': it does not exist")
+fail("cannot open 'no_such_file': it does not exist")
+fail("cannot read 'no_such_file': it does not exist")
+fail("cannot delete 'no_such_file': it does not exist")
+fail("cannot copy 'no_such_file': it does not exist")
+fail("cannot move 'no_such_file': it does not exist")
+[a]
+[b]
+[c]
+0 2 ["x"]
+ok(nothing)
+false
+exit 0

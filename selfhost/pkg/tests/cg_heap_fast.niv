@@ -1,0 +1,24 @@
+let h: Heap of Int = heap()
+for i in 0..20 { h.add((i * 37) % 11) }
+print(h)
+print(h.peek())
+let a = h.take()
+let b = h.take()
+print(a)
+print(b)
+h.add(-4)
+h.add(100)
+print(h.len())
+print(h.peek())
+let s: Heap of String = heap()
+for w in ["pear", "apple", "fig", "apple", "zebra", "kiwi"] { s.add(w) }
+print(s)
+print(s.take())
+let big: Heap of Int = heap()
+for i in 0..100000 { big.add((i * 7919) % 100003) }
+print(big.len())
+print(big.take())
+print(big.take())
+let total = 0
+while big.len() > 0 { total = total + big.take().otherwise(0) }
+print(total)

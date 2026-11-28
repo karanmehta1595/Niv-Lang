@@ -1,0 +1,48 @@
+let ages = {"amit": 30, "ravi": 25}
+print(ages, len(ages))
+ages["neha"] = 28
+ages["amit"] += 1
+print(ages["amit"], ages["neha"])
+if "ravi" in ages {
+    print("ravi is there")
+}
+if "zed" not in ages {
+    print("no zed")
+}
+print(ages.get("ravi"), ages.get("zed"), ages.get("zed").otherwise(0))
+for name, age in ages {
+    print("{name} = {age}")
+}
+for name in ages {
+    print(name)
+}
+print(ages.keys(), ages.values())
+let old = ages.remove("ravi")
+print(old, ages)
+let words = "the cat the dog the end".words()
+let counts: Map of String to Int = {}
+for w in words {
+    if w in counts {
+        counts[w] += 1
+    } else {
+        counts[w] = 1
+    }
+}
+print(counts)
+let scores: Map of Int to List of String = {1: ["a"], 2: []}
+scores[2].add("b")
+scores[1][0] = "z"
+print(scores)
+let s = set([3, 1, 2, 3])
+s.add(9)
+print(s, len(s), s.has(1), 5 in s)
+s.remove(1)
+print(s.to_list())
+let t: Set of String = set()
+t.add("q")
+t.add("a")
+print(t)
+let c2 = counts
+c2["new"] = 7
+print(len(counts), len(c2))
+print(ages["zzz"])

@@ -1,0 +1,65 @@
+# B12 list_check (List, Row, Section, Tree, Fold, Table, Grid): by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run list_check.niv
+# Light and Dark: NV_WIN_DARK=0 niv run list_check.niv   /   NV_WIN_DARK=1 niv run list_check.niv  (or change the Mac appearance)
+# What to see, one panel each:
+#  LEFT   List "files": 3000 rows (a virtual list: scrolling stays fast).  A click selects, Cmd-click adds, Shift-click makes a range, Up / Down / Shift+Down / Cmd+A work,
+#         F2 or right click > Rename edits the name (Enter keeps, Esc cancels), dragging a row moves it (the text under the list tells moved from -> to), the right click menu has Delete / Copy.
+#  MIDDLE Tree: click a folder to open / close it; the rows inside are pushed right.  A section header with a badge sits at the top of the List.
+#  RIGHT  Table: click a header to sort (^ up, v down, third click off), drag the thin handle between two headers to change a column width.  BOTTOM: a Grid of cells and the status text.
+#  A List / Tree / Table / Grid fills its panel like a Scroll does, so anything else goes in a panel of its own (a Text under a List in the same panel would sit on it).
+# Not drawn on the Mac yet if something looks wrong: write it in reports/B12.md (no new Obj-C was written for this: it is the same Buttons / Layouts / Scroll as before).
+window {
+    title "list_check"
+    size 1100 640
+}
+nivui {
+    let names: List of String = []
+    for i in 0..3000 { names.add("File " + text(i)) }
+    let status = "-"
+    Panel(left, fixed size 340, color default).show {
+        List("files", row height 28, selection many, reorder, rename, menu "Delete" "Copy").show {
+            Section("Today", badge 3)
+            for i in 0..len(names) {
+                let r = Row(names[i], icon "dot.svg", extra text(i * 4) + " KB")
+                if r.double_clicked { status = "open " + names[i] }
+            }
+        }
+        if list_moved_from("files") >= 0 { names = list_move_texts(names, list_moved_from("files"), list_moved_to("files")) }
+        if list_renamed_row("files") >= 0 { names[list_renamed_row("files")] = list_new_name("files") }
+        if list_menu_choice("files") != "" { status = list_menu_choice("files") + " row " + text(list_menu_choice_row("files")) }
+    }
+    Panel(center, color default).show {
+        Tree("tree", row height 26).show {
+            Fold("src", icon "dot.svg", open).show {
+                Row("main.niv", icon "dot.svg")
+                Fold("util").show {
+                    Row("a.niv")
+                    Row("b.niv")
+                }
+            }
+            Fold("docs", badge 2).show {
+                Row("readme")
+                Row("notes")
+            }
+            Row("LICENSE")
+        }
+    }
+    Panel(right, fixed size 420, color default).show {
+        Table("inv", column "Name" 160, column "Qty" 70 right, column "Price" 90 center, sort, resize, row height 28).show {
+            Row("Milk", "2", "40")
+            Row("Bread", "1", "35")
+            Row("Eggs", "12", "90")
+        }
+    }
+    Panel(top, fixed size 30, color default).show {
+        Text("selected: " + text(list_selected_count("files")) + "   " + status + "   moved " + text(list_moved_from("files")) + "->" + text(list_moved_to("files")), size 12)
+    }
+    Panel(bottom, fixed size 150, color default).show {
+        Grid("pics", cell size (90, 70), columns 3, gap 6, selection many).show {
+            Cell("a")
+            Cell("b")
+            Cell("c")
+            Cell("d")
+            Cell("e")
+        }
+    }
+}

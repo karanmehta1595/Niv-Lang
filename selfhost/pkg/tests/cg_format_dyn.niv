@@ -1,0 +1,7 @@
+let w = 8
+let d = 3
+let n = 42
+let pi = 3.14159265
+let s = "hello world"
+print("[{n:w$}] [{pi:w$.d$}] [{pi:.d$}] [{s:>w$}] [{s:.d$}] [{s:*^w$.d$}] [{n:<w$}]")
+print("[{n:0w$}] [{pi:+w$.d$}]")

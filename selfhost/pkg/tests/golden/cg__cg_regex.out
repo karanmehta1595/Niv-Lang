@@ -1,0 +1,163 @@
+a|b|c | xxb | some("b") true some([])
+a|b|c | 555-1234 | none false none
+a|b|c | aaab | some("a") true some([])
+a|b|c | abcd | some("a") true some([])
+a|b|c |  | none false none
+a|b|c | a cat sat | some("a") true some([])
+a|b|c | hello world | none false none
+a|b|c | zz a1b2c3 y | some("a") true some([])
+a|b|c | ababc | some("a") true some([])
+a|b|c | a
+c abc | some("a") true some([])
+a|b|c | color colour | some("c") true some([])
+a|b|c | hello big world | some("b") true some([])
+^(\d3)-(\d4)$ | xxb | none false none
+^(\d3)-(\d4)$ | 555-1234 | none false none
+^(\d3)-(\d4)$ | aaab | none false none
+^(\d3)-(\d4)$ | abcd | none false none
+^(\d3)-(\d4)$ |  | none false none
+^(\d3)-(\d4)$ | a cat sat | none false none
+^(\d3)-(\d4)$ | hello world | none false none
+^(\d3)-(\d4)$ | zz a1b2c3 y | none false none
+^(\d3)-(\d4)$ | ababc | none false none
+^(\d3)-(\d4)$ | a
+c abc | none false none
+^(\d3)-(\d4)$ | color colour | none false none
+^(\d3)-(\d4)$ | hello big world | none false none
+(a*)*b | xxb | some("b") true some([""])
+(a*)*b | 555-1234 | none false none
+(a*)*b | aaab | some("aaab") true some(["aaa"])
+(a*)*b | abcd | some("ab") true some(["a"])
+(a*)*b |  | none false none
+(a*)*b | a cat sat | none false none
+(a*)*b | hello world | none false none
+(a*)*b | zz a1b2c3 y | some("b") true some([""])
+(a*)*b | ababc | some("ab") true some(["a"])
+(a*)*b | a
+c abc | some("ab") true some(["a"])
+(a*)*b | color colour | none false none
+(a*)*b | hello big world | some("b") true some([""])
+(a|ab)(c|bcd)(d*) | xxb | none false none
+(a|ab)(c|bcd)(d*) | 555-1234 | none false none
+(a|ab)(c|bcd)(d*) | aaab | none false none
+(a|ab)(c|bcd)(d*) | abcd | some("abcd") true some(["a", "bcd", ""])
+(a|ab)(c|bcd)(d*) |  | none false none
+(a|ab)(c|bcd)(d*) | a cat sat | none false none
+(a|ab)(c|bcd)(d*) | hello world | none false none
+(a|ab)(c|bcd)(d*) | zz a1b2c3 y | none false none
+(a|ab)(c|bcd)(d*) | ababc | some("abc") true some(["ab", "c", ""])
+(a|ab)(c|bcd)(d*) | a
+c abc | some("abc") true some(["ab", "c", ""])
+(a|ab)(c|bcd)(d*) | color colour | none false none
+(a|ab)(c|bcd)(d*) | hello big world | none false none
+x* | xxb | some("xx") true some([])
+x* | 555-1234 | some("") true some([])
+x* | aaab | some("") true some([])
+x* | abcd | some("") true some([])
+x* |  | some("") true some([])
+x* | a cat sat | some("") true some([])
+x* | hello world | some("") true some([])
+x* | zz a1b2c3 y | some("") true some([])
+x* | ababc | some("") true some([])
+x* | a
+c abc | some("") true some([])
+x* | color colour | some("") true some([])
+x* | hello big world | some("") true some([])
+\bcat\b | xxb | none false none
+\bcat\b | 555-1234 | none false none
+\bcat\b | aaab | none false none
+\bcat\b | abcd | none false none
+\bcat\b |  | none false none
+\bcat\b | a cat sat | some("cat") true some([])
+\bcat\b | hello world | none false none
+\bcat\b | zz a1b2c3 y | none false none
+\bcat\b | ababc | none false none
+\bcat\b | a
+c abc | none false none
+\bcat\b | color colour | none false none
+\bcat\b | hello big world | none false none
+[^aeiou ]+ | xxb | some("xxb") true some([])
+[^aeiou ]+ | 555-1234 | some("555-1234") true some([])
+[^aeiou ]+ | aaab | some("b") true some([])
+[^aeiou ]+ | abcd | some("bcd") true some([])
+[^aeiou ]+ |  | none false none
+[^aeiou ]+ | a cat sat | some("c") true some([])
+[^aeiou ]+ | hello world | some("h") true some([])
+[^aeiou ]+ | zz a1b2c3 y | some("zz") true some([])
+[^aeiou ]+ | ababc | some("b") true some([])
+[^aeiou ]+ | a
+c abc | some("\nc") true some([])
+[^aeiou ]+ | color colour | some("c") true some([])
+[^aeiou ]+ | hello big world | some("h") true some([])
+[a-c\d]+ | xxb | some("b") true some([])
+[a-c\d]+ | 555-1234 | some("555") true some([])
+[a-c\d]+ | aaab | some("aaab") true some([])
+[a-c\d]+ | abcd | some("abc") true some([])
+[a-c\d]+ |  | none false none
+[a-c\d]+ | a cat sat | some("a") true some([])
+[a-c\d]+ | hello world | none false none
+[a-c\d]+ | zz a1b2c3 y | some("a1b2c3") true some([])
+[a-c\d]+ | ababc | some("ababc") true some([])
+[a-c\d]+ | a
+c abc | some("a") true some([])
+[a-c\d]+ | color colour | some("c") true some([])
+[a-c\d]+ | hello big world | some("b") true some([])
+(?:ab)+(c)? | xxb | none false none
+(?:ab)+(c)? | 555-1234 | none false none
+(?:ab)+(c)? | aaab | some("ab") true some([""])
+(?:ab)+(c)? | abcd | some("abc") true some(["c"])
+(?:ab)+(c)? |  | none false none
+(?:ab)+(c)? | a cat sat | none false none
+(?:ab)+(c)? | hello world | none false none
+(?:ab)+(c)? | zz a1b2c3 y | none false none
+(?:ab)+(c)? | ababc | some("ababc") true some(["c"])
+(?:ab)+(c)? | a
+c abc | some("abc") true some(["c"])
+(?:ab)+(c)? | color colour | none false none
+(?:ab)+(c)? | hello big world | none false none
+a.c | xxb | none false none
+a.c | 555-1234 | none false none
+a.c | aaab | none false none
+a.c | abcd | some("abc") true some([])
+a.c |  | none false none
+a.c | a cat sat | some("a c") true some([])
+a.c | hello world | none false none
+a.c | zz a1b2c3 y | none false none
+a.c | ababc | some("abc") true some([])
+a.c | a
+c abc | some("abc") true some([])
+a.c | color colour | none false none
+a.c | hello big world | none false none
+colou?r | xxb | none false none
+colou?r | 555-1234 | none false none
+colou?r | aaab | none false none
+colou?r | abcd | none false none
+colou?r |  | none false none
+colou?r | a cat sat | none false none
+colou?r | hello world | none false none
+colou?r | zz a1b2c3 y | none false none
+colou?r | ababc | none false none
+colou?r | a
+c abc | none false none
+colou?r | color colour | some("color") true some([])
+colou?r | hello big world | none false none
+(\w+)\s(\w+) | xxb | none false none
+(\w+)\s(\w+) | 555-1234 | none false none
+(\w+)\s(\w+) | aaab | none false none
+(\w+)\s(\w+) | abcd | none false none
+(\w+)\s(\w+) |  | none false none
+(\w+)\s(\w+) | a cat sat | some("a cat") true some(["a", "cat"])
+(\w+)\s(\w+) | hello world | some("hello world") true some(["hello", "world"])
+(\w+)\s(\w+) | zz a1b2c3 y | some("zz a1b2c3") true some(["zz", "a1b2c3"])
+(\w+)\s(\w+) | ababc | none false none
+(\w+)\s(\w+) | a
+c abc | some("a\nc") true some(["a", "c"])
+(\w+)\s(\w+) | color colour | some("color colour") true some(["color", "colour"])
+(\w+)\s(\w+) | hello big world | some("hello big") true some(["hello", "big"])
+["", "xx", "", ""]
+-a--b-
+["a", "b"]
+[abab] [aa]
+["one", "two", "three"]
+none
+exit 0

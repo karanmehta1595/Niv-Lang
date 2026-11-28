@@ -1,0 +1,4 @@
+# S18 (6): a word of Niv (in) inside a function name: the message says which word
+fn log in () {
+    print("a")
+}

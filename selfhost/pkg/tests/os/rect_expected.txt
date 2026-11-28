@@ -1,0 +1,1616 @@
+######## Rect: the plain box
+== an empty Rect: 40 x 40, no fill
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+exit 0
+== size, color, opacity, radius
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 200 40
+  color: #FF0000
+  opacity: 50
+  radius: tl 10 tr 10 bl 10 br 10
+exit 0
+== size one number is a square
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 60 60
+  color: #00FF00
+exit 0
+== width and height
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 100 20
+  color: light #FFFFFF, dark #121213
+exit 0
+== size as a vec2 variable
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 30 20
+  color: none (transparent)
+exit 0
+== color default / invert (light run)
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 0 0 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 0 20 20 20
+  color: light #121213, dark #FFFFFF
+exit 0
+== color default / invert (dark run) [NV_WIN_DARK=1]
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 0 0 20 20
+  color: light #FFFFFF, dark #121213
+Rect 2 in panel 1: rect 0 20 20 20
+  color: light #121213, dark #FFFFFF
+exit 0
+== color light + dark pair
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 20 20
+  color: light #FF0000, dark #0000FF
+exit 0
+== radius per corner
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  radius: tl 10 tr 0 bl 0 br 20
+exit 0
+== stroke all, stroke color
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: #336699
+exit 0
+== stroke per side + stroke color per side
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  stroke: top 1 left 0 bottom 3 right 0
+  stroke color top: #FF0000
+  stroke color bottom: #0000FF
+exit 0
+== blur 40 (glass)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 100 30
+  color: light #FFFFFF, dark #121213
+  opacity: 30
+  blur: 40
+exit 0
+== blur without a number (the material)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 100 30
+  color: none (transparent)
+  blur: material
+exit 0
+== hover(..) effects
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 40 40
+  color: light #FFFFFF, dark #121213
+  hover: pop 2 px color light #121213, dark #FFFFFF opacity 80
+exit 0
+== a Rect with text(..) is a display box
+error: expected ',' or ')' in call to btn_text
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size (200, 40), color default, radius 8, text(Text("0", size 24), right 8))
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== hover_text
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 20 20
+  color: none (transparent)
+  hover_text: "a box"
+exit 0
+== angle turns it round its middle
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 60 20
+  color: light #FFFFFF, dark #121213
+  angle: 45 (turned round its middle, clockwise)
+exit 0
+== a negative angle
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 20 20
+  color: none (transparent)
+  angle: -30 (turned round its middle, clockwise)
+exit 0
+######## Rect: where it sits (BOARD cp: it takes its room, the next block starts after it)
+== two Rects: one under the other
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 0 0 100 20
+  color: #FF0000
+Rect 2 in panel 1: rect 0 20 100 30
+  color: #00FF00
+exit 0
+== top 10 left 12
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 12 10 100 20
+  color: none (transparent)
+  place: x left 12, y top 10
+exit 0
+== right 5 bottom 5 (far end of the panel)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 295 575 100 20
+  color: none (transparent)
+  place: x right 5, y bottom 5
+exit 0
+== center
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 150 290 100 20
+  color: none (transparent)
+  place: x center, y center
+exit 0
+== center x and top 4
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 150 4 100 20
+  color: none (transparent)
+  place: x center, y top 4
+exit 0
+== center y and left 3
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 3 290 100 20
+  color: none (transparent)
+  place: x left 3, y center
+exit 0
+== after a Rect: top N counts after the block before
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 0 0 100 20
+  color: none (transparent)
+Rect 2 in panel 1: rect 8 26 100 20
+  color: none (transparent)
+  place: x left 8, y top 6
+exit 0
+== a Rect after a Button and a Layout
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 3 buttons, 1 rects
+button 1 in panel 1: rect 0 0 40 30
+  color: none (transparent)
+button 2 in panel 1: rect 40 0 20 20
+  color: none (transparent)
+button 3 in panel 1: rect 64 0 20 20
+  color: none (transparent)
+Rect 4 in panel 1: rect 5 30 60 10
+  color: none (transparent)
+  place: x left 5, y top 0
+exit 0
+== a Rect inside a Layout is placed by the Layout
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 1 buttons, 2 rects
+Rect 1 in panel 1: rect 10 10 20 20
+  color: #FF0000
+button 2 in panel 1: rect 34 10 20 20
+  color: none (transparent)
+Rect 3 in panel 1: rect 58 10 20 20
+  color: #0000FF
+exit 0
+== a Rect in a GroupButtons
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons, 1 rects
+button 1 in panel 1: rect 14 14 30 30
+  color: none (transparent)
+Rect 2 in panel 1: rect 44 14 2 20
+  color: light #FFFFFF, dark #121213
+  opacity: 30
+button 3 in panel 1: rect 46 14 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 70 38
+  buttons: 1 2 3
+  padding: 4
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== place words on a Rect inside a Layout = an error
+nivui: a Rect / shape written inside a Layout / GroupButtons / SGroup is placed by it: take its left / right / top / bottom / center words away (or put it outside the Layout)
+exit 1
+== size from a variable and from the room
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 0 0 360 12
+  color: none (transparent)
+Rect 2 in panel 1: rect 0 12 200 8
+  color: none (transparent)
+exit 0
+== a Rect made in a fn
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 0 buttons, 2 rects
+Rect 1 in panel 1: rect 0 0 80 6
+  color: #FF0000
+  radius: tl 3 tr 3 bl 3 br 3
+Rect 2 in panel 1: rect 0 6 80 6
+  color: #00FF00
+  radius: tl 3 tr 3 bl 3 br 3
+exit 0
+== a Rect in a Panel that is not shown makes nothing
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  fixed size: 400
+  color: none (transparent)
+exit 0
+######## Rect: the mistakes
+== a typo gets a hint
+error: 'sise' is not a Rect word. Did you mean  size ? The Rect words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, blur N, stroke N, stroke color, stroke inside|center|outside, radius N, image(Image(..)), text(Text(..), ..), hover_text(..)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(sise 40)
+  |         ^^^^^^^^^^^^^
+
+exit 1
+== colour is not color
+error: 'colour' is not a Rect word. Did you mean  color ? The Rect words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, blur N, stroke N, stroke color, stroke inside|center|outside, radius N, image(Image(..)), text(Text(..), ..), hover_text(..)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(colour default)
+  |         ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a word twice
+error: 'size' is written twice in this Rect
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(size 20, size 30)
+  |         ^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== size without a number is not read as a widget (it could be the program's own Rect(size))
+error: 'size' is not defined (a variable lives only inside the block where it was created)
+      --> one.niv:100001
+       |
+100001 | 
+       | ^
+
+error: unknown function 'Rect'
+      --> one.niv:100001
+       |
+100001 | 
+       | ^
+
+exit 1
+== a Line word on a Rect
+error: 'thickness' is not a Rect word (that word is for a Line). The Rect words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, blur N, stroke N, stroke color, stroke inside|center|outside, radius N, image(Image(..)), text(Text(..), ..), hover_text(..)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(thickness 3)
+  |         ^^^^^^^^^^^^^^^^^
+
+exit 1
+== a Star word on a Rect
+error: 'points' is not a Rect word (that word is for a Star). The Rect words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, blur N, stroke N, stroke color, stroke inside|center|outside, radius N, image(Image(..)), text(Text(..), ..), hover_text(..)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(points 5)
+  |         ^^^^^^^^^^^^^^
+
+exit 1
+== two places along one way
+error: a Rect takes one place along left / right
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(left 3, right 4)
+  |         ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: 'right' is the second one (or center is written too)
+
+exit 1
+== center and top together
+error: a Rect takes one place along top / bottom
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(center, top 4)
+  |         ^^^^^^^^^^^^^^^^^^^
+  |
+  = help: 'top' is the second one (or center is written too)
+
+exit 1
+== center with a wrong axis
+error: center is written  center  (both ways),  center x  or  center y
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(center z)
+  |         ^^^^^^^^^^^^^^
+
+exit 1
+== opacity as text
+error: opacity wants a number, but this is text
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Rect(opacity "a")
+  |         ^^^^^^^^^^^^^^^^^
+
+exit 1
+== image(..) is a Button word that a Rect has too (no file: one message)
+nivui: image file 'nofile.svg' is not found (a path is from the folder the program is run in) - the button is drawn without it
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 0 buttons, 1 rects
+Rect 1 in panel 1: rect 0 0 20 20
+  color: none (transparent)
+  image: light nofile.svg (svg, vector), dark nofile.svg (svg, vector)
+exit 0
+== Rect( not closed
+error: nivui is not closed
+ --> one.niv:2
+  |
+1 | window { }
+2 | nivui {
+  | ^^^^^^^
+  |
+  = help: write } at its end
+
+exit 1
+== a Rect outside Panel(..).show { }
+warning: variable `r` is never used
+ --> one.niv:6
+  |
+5 | nivui {
+6 |     let r = make()
+  |     ^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _r
+
+niv: 1 warning (the program still runs)
+
+nivui: Button(..) / SButton(..) / Text(..) is used outside panel(..).show { }  - a button sits in a panel: call the fn that makes it from inside a show { } (BOARD cf)
+exit 1
+######## Circle
+== Circle size N
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 24 24
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 12
+  look now: light, the shape is drawn in #121213
+exit 0
+== Circle radius N
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 24 24
+  color: #FF0000
+  circle: radius 12
+exit 0
+== Circle without color is drawn in the text colour (dark) [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 24 24
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 12
+  look now: dark, the shape is drawn in #FFFFFF
+exit 0
+== Circle with stroke and blur
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  opacity: 40
+  blur: 40
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: #336699
+exit 0
+== Circle stroke per side (it is a round Rect)
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 20
+  look now: light, the shape is drawn in #121213
+  stroke: top 1 left 0 bottom 4 right 0
+exit 0
+== Circle hover and angle and place
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 376 4 20 20
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 10
+  look now: light, the shape is drawn in #121213
+  angle: 30 (turned round its middle, clockwise)
+  place: x right 4, y top 4
+  hover: pop 2 px color light #121213, dark #FFFFFF
+exit 0
+== Circle size (w, w) is fine
+widgets: 0 buttons, 1 shapes
+Circle 1 in panel 1: rect 0 0 30 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 15
+  look now: light, the shape is drawn in #121213
+exit 0
+== Circle size with two different numbers = an error (use Ellipse)
+nivui: Circle is round: size (w, h) needs the same two numbers - for a width and a height that differ write Ellipse(size (w, h))
+exit 1
+== Circle width is not a word
+error: 'width' is not a Circle word (a Circle is round, so it has size N or radius N; for a width and a height that differ write Ellipse(..)). The Circle words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, radius N, blur N, stroke N, stroke color, stroke inside|center|outside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Circle(width 30)
+  |         ^^^^^^^^^^^^^^^^
+
+exit 1
+== Circle image is not a word
+error: 'text' is not a Circle word (image / text / hover_text are for Rect (a Rect with text(..) is a display box)). The Circle words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, radius N, blur N, stroke N, stroke color, stroke inside|center|outside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Circle(text("a"))
+  |         ^^^^^^^^^^^^^^^^^
+
+exit 1
+######## Ellipse
+== Ellipse size (w, h)
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 60 30
+  color: #00FF00
+  ellipse: radius 30 15
+exit 0
+== Ellipse width and height
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 50 20
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 25 10
+  look now: light, the shape is drawn in #121213
+exit 0
+== Ellipse stroke one width
+widgets: 0 buttons, 1 shapes
+Ellipse 1 in panel 1: rect 0 0 60 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 30 15
+  look now: light, the shape is drawn in #121213
+  stroke: top 2 left 2 bottom 2 right 2
+  stroke color: #FF0000
+exit 0
+== Ellipse stroke per side = an error
+error: Ellipse has ONE stroke width: stroke 2  (a stroke per side is for Rect and Circle)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Ellipse(size 30, stroke top 2)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Ellipse blur is not a word
+error: 'blur' is not an Ellipse word (blur is for Rect and Circle). The Ellipse words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, stroke N, stroke color, stroke inside|center|outside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Ellipse(size 30, blur 40)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Ellipse radius is not a word
+error: 'radius' is not an Ellipse word (radius is for Rect (the corners) and Circle (its size)). The Ellipse words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, stroke N, stroke color, stroke inside|center|outside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Ellipse(radius 10)
+  |         ^^^^^^^^^^^^^^^^^^
+
+exit 1
+######## Line
+== a Line with nothing: 40 long to the right
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 42 2
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 41 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+exit 0
+== from (x, y) to (x, y)
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 43 23
+  color: #FF0000
+  line: from 1.50 1.50 to 41.50 21.50, thickness 3, round ends
+exit 0
+== from / to going up and left
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 42 22
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 41 21 to 1 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+exit 0
+== from / to with variables
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 42 12
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 41 11, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+exit 0
+== length and angle 45
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 30.28 30.28
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 29.28 29.28, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+  angle: 45 (direction: 0 = right, 90 = down)
+exit 0
+== length and angle 180 (to the left)
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 32 2
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 31 1 to 1 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+  angle: 180 (direction: 0 = right, 90 = down)
+exit 0
+== length and angle 90 (down)
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 4 34
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 2 2 to 2 32, thickness 4, flat ends
+  look now: light, the shape is drawn in #121213
+  angle: 90 (direction: 0 = right, 90 = down)
+exit 0
+== an angle alone turns the default 40 long line
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 2 42
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 41 to 1 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+  angle: 270 (direction: 0 = right, 90 = down)
+exit 0
+== a Line place words
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 5 5 32 2
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 31 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+  place: x left 5, y top 5
+exit 0
+== Line with hover / opacity
+widgets: 0 buttons, 1 shapes
+Line 1 in panel 1: rect 0 0 32 2
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 31 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+  opacity: 50
+  hover: color light #121213, dark #FFFFFF
+exit 0
+== from without to
+error: write  from (x, y) to (x, y)  with each pair of numbers in ( )
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(from (0, 0))
+  |         ^^^^^^^^^^^^^^^^^
+
+exit 1
+== from needs two numbers in each ( )
+error: a point is two numbers (x, y)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(from (0) to (4, 4))
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write  from (x, y) to (x, y)  with each pair of numbers in ( )
+
+exit 1
+== from + length is too much
+error: a Line is  from (x, y) to (x, y)  OR  length N with angle N
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(from (0, 0) to (4, 4), length 5)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not both
+
+exit 1
+== from + angle is too much
+error: a Line is  from (x, y) to (x, y)  OR  length N with angle N
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(from (0, 0) to (4, 4), angle 5)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not both
+
+exit 1
+== to alone
+error: 'to' is not a Line word (a Line is  from (x, y) to (x, y)  or  length N with angle N, plus thickness, round ends, color, opacity, hover). The Line words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, from (x, y) to (x, y), length N, thickness N, round ends
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(to (4, 4))
+  |         ^^^^^^^^^^^^^^^
+
+exit 1
+== a Line has no size
+error: 'size' is not a Line word (a Line is  from (x, y) to (x, y)  or  length N with angle N, plus thickness, round ends, color, opacity, hover). The Line words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, from (x, y) to (x, y), length N, thickness N, round ends
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(size 20)
+  |         ^^^^^^^^^^^^^
+
+exit 1
+== a Line has no stroke
+error: 'stroke' is not a Line word (a Line is  from (x, y) to (x, y)  or  length N with angle N, plus thickness, round ends, color, opacity, hover). The Line words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, from (x, y) to (x, y), length N, thickness N, round ends
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(stroke 2)
+  |         ^^^^^^^^^^^^^^
+
+exit 1
+== round ends with something after it
+error: round ends takes nothing after it (a Line has flat ends unless you write it)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(round ends 3)
+  |         ^^^^^^^^^^^^^^^^^^
+
+exit 1
+== thickness as text
+error: thickness wants a number, but this is text
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Line(thickness "x")
+  |         ^^^^^^^^^^^^^^^^^^^
+
+exit 1
+######## Triangle
+== Triangle size N
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 30 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+exit 0
+== Triangle width and height, angle 90
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 20 30
+  color: #FF0000
+  triangle: corner up in the middle of the top, base at the bottom
+  angle: 90 (turned round its middle, clockwise)
+exit 0
+== Triangle stroke and hover
+widgets: 0 buttons, 1 shapes
+Triangle 1 in panel 1: rect 0 0 30 30
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+  stroke: top 1 left 1 bottom 1 right 1
+  hover: pop 1.20 (scale)
+exit 0
+== Triangle radius is not a word
+error: 'radius' is not a Triangle word (radius is for Rect (the corners) and Circle (its size)). The Triangle words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, stroke N, stroke color, stroke inside|center|outside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Triangle(radius 3)
+  |         ^^^^^^^^^^^^^^^^^^
+
+exit 1
+######## Star
+== Star defaults: 5 points, inner 40
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+exit 0
+== Star points 6 inner 50
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 32 32
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 6, inner 50 percent
+exit 0
+== Star points under 3 count as 3
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 3, inner 40 percent
+exit 0
+== Star inner over 100 counts as 100
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 100 percent
+exit 0
+== Star inner 0 (a pointed spike star)
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 0 percent
+exit 0
+== Star with a calculation
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 7, inner 40 percent
+exit 0
+== Star in the dark [NV_WIN_DARK=1]
+widgets: 0 buttons, 1 shapes
+Star 1 in panel 1: rect 0 0 40 40
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: dark, the shape is drawn in #FFFFFF
+  star: points 5, inner 40 percent
+  angle: 18 (turned round its middle, clockwise)
+exit 0
+== Star points without a number is not read as a widget either
+error: 'points' is not defined (a variable lives only inside the block where it was created)
+      --> one.niv:100001
+       |
+100001 | 
+       | ^
+
+error: unknown function 'Star'
+      --> one.niv:100001
+       |
+100001 | 
+       | ^
+
+exit 1
+== Star from is a Line word
+error: 'from' is not a Star word (that word is for a Line). The Star words are: color, opacity N, hover(..), clicked(..), angle N, left N, right N, top N, bottom N, center / center x / center y, size N, width N, height N, points N, inner N, stroke N, stroke color, stroke inside|center|outside
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Star(from (0, 0) to (1, 1))
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+######## shapes together, in the flow
+== all of them in one panel (each after the one before)
+widgets: 0 buttons, 1 rects, 5 shapes
+Rect 1 in panel 1: rect 0 0 50 10
+  color: none (transparent)
+Circle 2 in panel 1: rect 0 10 10 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 5
+  look now: light, the shape is drawn in #121213
+Ellipse 3 in panel 1: rect 0 20 30 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  ellipse: radius 15 5
+  look now: light, the shape is drawn in #121213
+Line 4 in panel 1: rect 0 30 22 2
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 21 1, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+Triangle 5 in panel 1: rect 0 32 10 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+Star 6 in panel 1: rect 0 42 12 12
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+exit 0
+== shapes in a Layout row
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 0 buttons, 4 shapes
+Circle 1 in panel 1: rect 10 10 10 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 5
+  look now: light, the shape is drawn in #121213
+Triangle 2 in panel 1: rect 24 10 10 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  triangle: corner up in the middle of the top, base at the bottom
+Star 3 in panel 1: rect 38 10 10 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+Line 4 in panel 1: rect 52 10 9.07 9.07
+  color: default (like text: light #121213, dark #FFFFFF)
+  line: from 1 1 to 8.07 8.07, thickness 2, flat ends
+  look now: light, the shape is drawn in #121213
+  angle: 45 (direction: 0 = right, 90 = down)
+exit 0
+== shapes in a window with two panels
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 100 600
+  fixed size: 100
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 100 0 700 600
+  color: none (transparent)
+widgets: 0 buttons, 2 shapes
+Circle 1 in panel 1: rect 0 0 10 10
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 5
+  look now: light, the shape is drawn in #121213
+Star 2 in panel 2: rect 440 290 20 20
+  color: default (like text: light #121213, dark #FFFFFF)
+  look now: light, the shape is drawn in #121213
+  star: points 5, inner 40 percent
+  place: x center, y center
+exit 0
+== a shape in a fn, used in a loop
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 0 buttons, 3 shapes
+Circle 1 in panel 1: rect 0 0 8 8
+  color: #FF0000
+  circle: radius 4
+Circle 2 in panel 1: rect 0 8 8 8
+  color: #FF0000
+  circle: radius 4
+Circle 3 in panel 1: rect 0 16 8 8
+  color: #FF0000
+  circle: radius 4
+exit 0
+== a Rect / shape has .clicked / .hovered like a Button (the mouse words are B16, BOARD dn): frame 2 sees what the user did [NV_WIN_CLICK=1,2 NV_WIN_HOVER=1]
+rect hovered
+rect clicked
+circle clicked
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 0 buttons, 1 rects, 1 shapes
+Rect 1 in panel 1: rect 0 0 20 20
+  color: none (transparent)
+  hover: pop 2 px
+  clicked: yes
+  hovered: yes
+Circle 2 in panel 1: rect 0 20 20 20
+  color: default (like text: light #121213, dark #FFFFFF)
+  circle: radius 10
+  look now: light, the shape is drawn in #121213
+  clicked: yes
+exit 0
+######## GroupButtons / SGroup size
+== GroupButtons without a size: as before
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 14 14 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 44 14 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 68 38
+  buttons: 1 2
+  padding: 4
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons size (w, h): the buttons sit in the middle
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 80 17 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 110 17 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 200 44
+  buttons: 1 2
+  padding: 4
+  size: width 200 height 44 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons size N (a square)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 1: rect 55 55 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 120 120
+  buttons: 1
+  padding: 4
+  size: width 120 height 120 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons width N only (height stays what is inside)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 60 14 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 90 14 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 160 38
+  buttons: 1 2
+  padding: 4
+  size: width 160 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons height N only
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 14 25 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 44 25 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 68 60
+  buttons: 1 2
+  padding: 4
+  size: height 60 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons width and height
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 1: rect 75 20 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 160 50
+  buttons: 1
+  padding: 4
+  size: width 160 height 50 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== a vertical GroupButtons with a size
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 20 55 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 20 85 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 50 150
+  buttons: 1 2
+  padding: 4
+  size: width 50 height 150 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons size right to left: the buttons stay in the middle
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 110 17 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 80 17 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 200 44
+  buttons: 1 2
+  padding: 4
+  size: width 200 height 44 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons size from variables and the room
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 1: rect 175 13 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 360 36
+  buttons: 1
+  padding: 4
+  size: width 360 height 36 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== GroupButtons size smaller than what is inside (the buttons come out of it)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 0 5 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 30 5 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 40 20
+  buttons: 1 2
+  padding: 4
+  size: width 40 height 20 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== the next block starts after a sized group
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons, 1 rects
+button 1 in panel 1: rect 95 17 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 54 40 40
+  color: none (transparent)
+Rect 3 in panel 1: rect 0 94 50 5
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 200 44
+  buttons: 1
+  padding: 4
+  size: width 200 height 44 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== available_width after a sized row
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons, 1 rects
+button 1 in panel 1: rect 55 14 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 85 14 30 30
+  color: none (transparent)
+Rect 3 in panel 1: rect 0 48 250 4
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 150 38
+  buttons: 1 2
+  padding: 4
+  size: width 150 (what is inside sits in the middle)
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== SGroup size
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+SButton 1 in panel 1: rect 60 15 30 30
+  system glass (Liquid Glass on a Mac with macOS 26 or newer, a normal button on an older one)
+  in a group: no glass of its own (the capsule of the group is the only one, the button has its icon and hover)
+SButton 2 in panel 1: rect 90 15 30 30
+  system glass (Liquid Glass on a Mac with macOS 26 or newer, a normal button on an older one)
+  in a group: no glass of its own (the capsule of the group is the only one, the button has its icon and hover)
+SGroup 1 in panel 1: rect 10 10 160 40
+  buttons: 1 2
+  padding: 4
+  size: width 160 height 40 (what is inside sits in the middle)
+  radius: capsule
+  system glass group (Liquid Glass: NSGlassEffectView on a Mac with macOS 26 or newer, a plain capsule on an older one)
+exit 0
+== GroupButtons size with the other words
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 400 600
+  fixed size: 400
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 1: rect 80 17 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 110 17 30 30
+  color: none (transparent)
+GroupButtons 1 in panel 1: rect 10 10 200 44
+  buttons: 1 2
+  padding: 6
+  size: width 200 height 44 (what is inside sits in the middle)
+  radius: 14
+  color: default
+  opacity: 40
+  blur: 60
+  selected: button 2 (a light fill behind it)
+exit 0
+== GroupButtons size twice
+error: 'size' is written twice in this GroupButtons
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         GroupButtons(size 10, size 20).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== GroupButtons size and width together
+error: write the size of a GroupButtons as  size (w, h)  OR as  width N  and  height N
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         GroupButtons(size 100, width 20).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not both
+
+exit 1
+== GroupButtons width then size together
+error: write the size of a GroupButtons as  size (w, h)  OR as  width N  and  height N
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         GroupButtons(width 20, size 100).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not both
+
+exit 1
+== GroupButtons size without a number
+error: size is  size (40)  (a square),  size (40, 20)  (width, height)  or  size vec2(40, 20)
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         GroupButtons(size).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== GroupButtons size as text
+error: size wants a number, but this is text
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         GroupButtons(size "big").show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a Layout has no size (only the groups have)
+error: 'size' is not a Layout word. The Layout words are: left to right, right to left, top to bottom, bottom to top, horizontal, vertical, left N, right N, top N, bottom N, center, center x, center y, gap N
+ --> one.niv:4
+  |
+3 |     Panel(left, fixed size 400).show {
+4 |         Layout(size 100).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+######## a program's own Rect / Circle is left alone
+== struct Rect with Rect(w, h)
+3 4
+exit 0
+== enum Shape with Circle(..) and Rect(..)
+12.0 6.0
+exit 0
+== fn Star and a local named radius
+8 6
+exit 0
+== a program with a window and its own struct Rect
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 100 600
+  fixed size: 100
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 10 10
+  color: none (transparent)
+exit 0

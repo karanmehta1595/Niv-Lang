@@ -1,0 +1,17 @@
+true
+false
+some("bob@site")
+["1", "22", "333"]
+some(["bob", "site"])
+20:10 and 4:3
+["a", "b", "c", "d"]
+some("aaa")
+some("abcdabx")
+some("aaab")
+hello%20world%20%26%20more%2F%C3%A9
+ok("hello world x")
+fail("'%' at place 3 must be followed by two hex letters")
+{"a": "1", "b": "hello there"}
+ok({"fragment": "top", "host": "site.com", "path": "/a/b", "port": "8080", "query": "x=1", "scheme": "https"})
+fail("'nope' is not a web address - it needs a start like https://")
+exit 0

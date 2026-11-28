@@ -1,0 +1,31 @@
+import { compress }
+
+fn check(name: String, ok: Bool) {
+    if ok { print("ok   " + name) } else { print("FAIL " + name) }
+}
+
+let a = "hello hello hello hello hello"
+let p = compress.pack(a)
+check("round trip", compress.unpack(p).otherwise("BAD") == a)
+check("smaller", len(p) < 60)
+check("empty text", compress.unpack(compress.pack("")).otherwise("BAD") == "")
+let hindi = "नमस्ते दुनिया, नमस्ते दुनिया, नमस्ते दुनिया"
+check("hindi round trip", compress.unpack(compress.pack(hindi)).otherwise("BAD") == hindi)
+let big = "lorem ipsum dolor sit amet, ".repeat(3000)
+let bp = compress.pack(big)
+check("big round trip", compress.unpack(bp).otherwise("BAD") == big)
+check("big is much smaller", len(bp) * 20 < len(big))
+
+# data made by python's zlib.compress (stored / fixed / dynamic blocks all read)
+check("zlib Hello World", compress.unpack("eJzzSM3JyVcIzy/KSQEAGAsEHQ==").otherwise("BAD") == "Hello World")
+print(p)
+
+let bad1 = compress.unpack("!!! not base64")
+check("not base64 fails", bad1.is_fail())
+print(bad1.message())
+let bad2 = compress.unpack("aGVsbG8gd29ybGQgMTIz")
+check("not zlib fails", bad2.is_fail())
+print(bad2.message())
+let bad3 = compress.unpack("eJzzSM3JyVcIzy/KSQEAGAsEHg==")
+check("changed data fails", bad3.is_fail())
+print(bad3.message())

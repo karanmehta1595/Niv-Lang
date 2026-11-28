@@ -1,0 +1,22 @@
+# B1c by hand on a Mac (opens a REAL window):   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && nivc run drag_check.niv
+# Look at:
+#   - no title bar, rounded corners (radius tl 24 tr 24 bl 8 br 8: the top corners are rounder), a thin red border
+#   - press and drag in the top 40 px or in the 14 px left strip: the window moves; the middle does NOT move it
+#   - double click in a drag zone: zoom (maximise) and back
+#   - resize it, move it, close it (Cmd+W / the red button), run it again: it comes back with the same size and place (remember size, remember position)
+#   - move it half off the screen, quit, run again: it stays half off (the title bar can still be grabbed); move it far off a screen (more than the
+#     title bar can be grabbed), quit, run again: it is pulled back into the screen.  With two screens: leaving it on the second screen keeps it there.
+#   - keep running: close the last window, the app stays in the Dock (Cmd+N or the Dock icon opens a window); Cmd+Q quits
+window {
+    title "B1c drag check"
+    !titlebar
+    drag top 40 left 14
+    size 600 380
+    min size 300 200
+    radius tl 24 tr 24 bl 8 br 8
+    border 1.5
+    border color "#FF3B30"
+    remember size
+    remember position
+    keep running
+}

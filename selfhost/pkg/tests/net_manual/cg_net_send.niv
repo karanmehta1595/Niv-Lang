@@ -1,0 +1,4 @@
+import { net }
+print(net.send("127.0.0.1:9411", "ping"))
+print(net.send("127.0.0.1:1", "x"))
+print(net.send("nohostname", "x"))

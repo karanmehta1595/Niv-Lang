@@ -1,0 +1,11 @@
+struct Node {
+    a: Int
+}
+
+fn ast_make(x: Int) -> Int {
+    x
+}
+
+fn ast_two(x: Int) -> Int {
+    x + x
+}

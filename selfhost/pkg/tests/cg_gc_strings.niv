@@ -1,0 +1,26 @@
+let total = 0
+let keep: List of String = []
+for i in 0..300000 {
+    let s = "item " + text(i) + " and more text to make it longer " + text(i * 7)
+    let t = s + s + s
+    total += len(t)
+    if i % 50000 == 0 { keep.add(t) }
+}
+let big = ""
+for i in 0..20000 {
+    big = big + "line " + text(i) + "\n"
+}
+print(total)
+print(len(big))
+print(keep.len())
+print(keep[2])
+let m: Map of String to Int = {}
+for i in 0..50000 { m["k" + text(i % 1000)] = i }
+print(len(m))
+let xs: List of List of Int = []
+for i in 0..2000 {
+    let row: List of Int = []
+    for j in 0..100 { row.add(i * j) }
+    xs.add(row)
+}
+print(sum(xs[1999]))

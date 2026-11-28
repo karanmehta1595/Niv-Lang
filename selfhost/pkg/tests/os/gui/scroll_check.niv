@@ -1,0 +1,38 @@
+# B6 scroll_check (BOARD cx, the nivui hold / release design): by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run scroll_check.niv
+# What to see: a bar at the top and a bar at the bottom stay; the 30 buttons in between scroll with the wheel / two fingers.  They start under the top bar (release up) and the
+# last one stops above the bottom bar (release down).  The mouse does not reach a button under a bar.  The buttons are NOT shown through the bars yet (on a Mac they are cut
+# away under a bar: Karan will say if the glass see-through is next).  Not clipped yet: blur buttons, GroupButtons / SGroup inside a Scroll.
+window {
+    title "scroll_check"
+    size 500 600
+}
+nivui {
+    let clicks = 0
+    Panel(center, color default).show {
+        Hold("top", top 48, color invert, opacity 85).show {
+            Button(size (120, 30), color default, radius 8, text(Text("Header"), color invert, center))
+        }
+        Hold("status", bottom 28, color invert, opacity 85).show {
+            Text("scroll_check", color default, size 12)
+        }
+        Scroll(hold "top", "status", release up, release down, coverage "main").show {
+            Layout(top to bottom, center x, gap 6).show {
+                Button(size (300, 40), color invert, radius 10, text(Text("1"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("2"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("3"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("4"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("5"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("6"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("7"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("8"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("9"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("10"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("11"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("12"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("13"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("14"), color default, center))
+                Button(size (300, 40), color invert, radius 10, text(Text("15"), color default, center))
+            }
+        }
+    }
+}

@@ -1,0 +1,34 @@
+primes up to 50:
+2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 
+gcd(48, 18) = 6
+gcd(17, 5) = 1
+collatz(27) steps = 111
+digit_sum(98765) = 35
+fizzbuzz 1..15:
+1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+table:
+   1   2   3   4
+   2   4   6   8
+   3   6   9  12
+   4   8  12  16
+break/continue:
+sum of odd numbers up to 15 = 64
+nested break only leaves the inner loop:
+a=1 b=1
+a=2 b=1
+a=3 b=1
+exit 0

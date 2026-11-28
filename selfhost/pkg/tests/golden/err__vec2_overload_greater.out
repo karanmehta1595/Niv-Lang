@@ -1,0 +1,1 @@
+cannot build: `>` between Money and Int is not made: fn less reads  Money < Int  and  Money >= Int  only (write the comparison with those, or write fn less for Int too)   [in main, near line 7]

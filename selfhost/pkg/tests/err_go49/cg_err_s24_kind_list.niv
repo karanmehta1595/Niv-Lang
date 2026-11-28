@@ -1,0 +1,2 @@
+let x: List of Int = "a"
+print(x)

@@ -1,0 +1,51 @@
+# Lesson 29: Set, Deque and Heap  (no import needed)
+#
+# A List keeps everything in the order you add it.
+# Sometimes you want something else:
+#   Set    - no doubles, always in order (small to big)
+#   Deque  - a line of things: add and take at BOTH ends
+#   Heap   - the smallest one always comes out first
+#
+# Make one from a list:  set([..])  deque([..])  heap([..])
+# Make an empty one by writing its kind:  items: Set of Int = set()
+
+# ---- Set ----
+let colors = set(["red", "blue", "red", "green"])
+print(colors, colors.len())       # Set {"blue", "green", "red"} 3
+colors.add("pink")
+print("pink" in colors, colors.has("black"))
+print(colors.remove("red"), colors.remove("gold"))   # true false
+
+let a = set([1, 2, 3, 4])
+let b = set([3, 4, 5])
+print(a.union(b))                 # everything:  Set {1, 2, 3, 4, 5}
+print(a.both(b))                  # in both:     Set {3, 4}
+print(a.minus(b))                 # only in a:   Set {1, 2}
+print(a.first(), a.last())        # some(1) some(4)
+for n in a {
+    print("number", n)
+}
+
+# ---- Deque ----
+let line: Deque of String = deque()
+line.add_back("Amit")
+line.add_back("Neha")
+line.add_front("Boss")
+print(line)                       # Deque ["Boss", "Amit", "Neha"]
+print(line.take_front(), line.take_back(), line)
+line.clear()
+print(line.take_front())          # none  (nothing there)
+
+# ---- Heap ----
+let jobs = heap([30, 10, 20])
+jobs.add(5)
+print(jobs.peek())                # some(5)  - only looks
+while not jobs.is_empty() {
+    match jobs.take() {
+        some job { print("doing job", job) }
+        none { print("no jobs") }
+    }
+}
+
+# print shows Option and Result in Niv words
+print(some(5), "7".parse_int(), "x".parse_int())

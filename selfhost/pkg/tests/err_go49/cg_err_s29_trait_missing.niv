@@ -1,0 +1,10 @@
+trait Shape {
+    fn area() -> Float
+    fn name() -> String
+}
+struct Triangle {
+    b: Float is 1.0
+    fn area() -> Float { b * 2.0 }
+}
+fn describe(x: Shape) { print("{x.name()} has area {x.area()}") }
+describe(Triangle(2.0))

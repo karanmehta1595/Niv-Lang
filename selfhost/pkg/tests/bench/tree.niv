@@ -1,0 +1,5 @@
+fn leaf(n: Int) -> Int { n + 1 }
+fn mid(n: Int) -> Int { leaf(n) + leaf(n + 1) }
+fn top() { print(mid(1)) }
+top()
+top()

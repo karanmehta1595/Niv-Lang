@@ -1,0 +1,33 @@
+# Lesson 9 - Mistakes
+# Everybody makes them. Niv tells you the line and how to fix it.
+# Remove the # at the start of ONE line below, run the file, and read the message.
+# Put the # back before trying the next one.
+
+print("This file runs fine until you remove a #")
+
+# x = 5
+#    -> 'x' is not made yet - a new variable is made with let:  let x = ...
+# (without let, x = 6 only changes an x that exists; let x = 6 again makes a NEW x that hides the old one)
+
+# print(y)
+#    -> 'y' is not defined
+
+# let a = 1
+# a = "hi"
+#    -> 'a' holds Int but this value is String - to make a new a write:  let a = ...
+
+# print("Total: " + 5)
+#    -> cannot use '+' between Text and Int (use text(x) to turn a value into Text)
+
+# if 3:
+#     print("yes")
+#    -> if / elif needs a Bool condition (like x > 3), got Int
+
+# print(double(2))
+#    -> function 'double' does not exist
+
+# Numbers that get too big stop the program with a clear message
+# instead of silently giving a wrong answer:
+# let big = 9223372036854775807
+# big += 1
+#    -> The program stopped: attempt to add with overflow

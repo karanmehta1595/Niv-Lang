@@ -1,0 +1,60 @@
+struct Vec2 {
+    x: Float
+    y: Float
+    fn len2() { x * x + y * y }
+    fn scale(k: Float) {
+        self.x = self.x * k
+        self.y = self.y * k
+    }
+}
+struct Body {
+    name: String
+    pos: Vec2
+    mass: Int
+    fn describe() -> String { name + " at " + text(pos.x) + "," + text(pos.y) }
+}
+enum Op {
+    Add(a: Int, b: Int)
+    Neg(a: Int)
+    Zero
+}
+fn run(o: Op) -> Int {
+    match o {
+        Add(a, b) { a + b }
+        Neg(a) { -a }
+        Zero { 0 }
+    }
+}
+fn kind(n: Int) -> String {
+    match n {
+        0 { "zero" }
+        1..9 { "digit" }
+        10 or 20 or 30 { "round" }
+        v if v < 0 { "negative" }
+        err { "big" }
+    }
+}
+fn bump(&b: Body, by: Int) {
+    b.mass += by
+    b.pos.x = b.pos.x + 1.0
+}
+let b = Body("rock", Vec2(1.0, 2.0), 5)
+bump(&b, 10)
+b.pos.scale(2.0)
+print(b.describe(), b.mass, b.pos.len2())
+print(run(Add(2, 3)), run(Neg(4)), run(Zero), run(Op.Add(10, 20)))
+print(kind(0), kind(5), kind(20), kind(-3), kind(99))
+let m = "go"
+match m {
+    "go" { print("going") }
+    err { print("stop") }
+}
+for i in 0..4 {
+    match i % 3 {
+        0 { print("zero {i}") }
+        1 { print("one") }
+        err { print("two") }
+    }
+}
+let z = Vec2()
+print(z.x, z.len2())

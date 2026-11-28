@@ -1,0 +1,17 @@
+written
+29 true false
+["line one", "line two", "line three"] 3
+fail("cannot read 'nope.txt': it does not exist")
+cannot read 'nope.txt': it does not exist
+ok(["x.txt"]) ok(1)
+docs/a.txt a.txt txt a docs
+ok(["a", "moved.txt"])
+false
+true
+true
+true
+true 4 true false
+true
+ok(nothing) ok("hi!")
+fail("cannot write 'no/such/dir/s.txt': it does not exist")
+exit 0

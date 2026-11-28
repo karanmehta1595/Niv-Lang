@@ -1,0 +1,5 @@
+# By hand on a Mac: keep running = the app stays after the last window is closed (Cmd+N or the Dock icon opens a window again; Cmd+Q ends it)
+window {
+    title "keep running"
+    keep running
+}

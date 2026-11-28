@@ -1,0 +1,3 @@
+# Only functions go in files other than main.niv.
+
+fn greet(who: String) -> "Namaste, " + who + "!"

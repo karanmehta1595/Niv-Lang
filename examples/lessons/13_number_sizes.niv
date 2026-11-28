@@ -1,0 +1,27 @@
+# Lesson 13 - number sizes.
+# Most of the time you write nothing: x = 5 is a whole number, y = 2.5 has decimals.
+# Write a size only when you want a smaller one or a specific one.
+
+let big = 5            # a plain whole number
+let price = 2.5        # a plain decimal number
+
+# Say the size after a colon:
+let age: u8 = 30       # u8 = whole number from 0 to 255 (never negative)
+let level: i32 = -7    # i32 = whole number that can be negative
+let ratio: f32 = 0.5   # f32 = smaller decimal number
+
+# Short names: i = whole number, u = whole number that is never negative, f = decimal number.
+# Sizes you can use: i8 i16 i32 i128 and u8 u16 u32 u64 u128 and f32.
+
+# A plain number you type (like 5) fits the size that is needed:
+age += 5
+print(age)
+
+# To turn one size into another, write the size like a function:
+let total = u8(200) + 50
+print(total)
+print(i128(5) * 100000000000)
+
+# A number that does not fit stops the program with a clear message:
+# small: u8 = 250
+# small += 10      <- this would stop the program: it goes past 255

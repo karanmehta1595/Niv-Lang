@@ -1,0 +1,7 @@
+# theme default: dark 1C1C1E in a dark system, FFFFFF in a light one. Change System Settings > Appearance while it is open:
+# the window colour (and the three buttons / title) must change at once, no restart.
+window {
+    title "theme default"
+    size 360 220
+    theme default
+}

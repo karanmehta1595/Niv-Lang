@@ -1,0 +1,3 @@
+fn cg_one(x: Int) -> Int {
+    ty_all(x) + lex_run(x)
+}

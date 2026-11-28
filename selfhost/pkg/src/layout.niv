@@ -1,0 +1,942 @@
+# Niv compiler written in Niv - part 2: the layout step (what src/syntax.rs does in Rust).
+# Steps for one file, in the same order as the Rust compiler:
+#   take_imports -> check -> lift_braces -> add_case_colons -> normalize_layout -> lift_braces
+# Positions are counted in letters (not bytes). Test: niv layout main.niv > r.txt ; niv run layout.niv > n.txt ; diff r.txt n.txt
+
+Const LB = 123
+Const RB = 125
+Const LP = 40
+Const RP = 41
+Const LSQ = 91
+Const RSQ = 93
+Const COMMA = 44
+Const COLON = 58
+Const SQUOTE = 39
+Const DQUOTE = 34
+Const BSLASH = 92
+Const HASH = 35
+Const SLASH = 47
+Const STAR = 42
+Const EQUAL = 61
+
+# kind: 0 = word, 1 = text or char, 2 = one symbol letter.   c: code of a symbol, number of new lines inside a text.
+struct Tk {
+    kind: Int
+    start: Int
+    end: Int
+    line: Int
+    text: String
+    c: Int
+}
+
+struct Edit {
+    start: Int
+    end: Int
+    text: String
+}
+
+struct Fail {
+    line: Int
+    msg: String
+}
+
+fn lb() -> String { text(from_code(123)) }
+fn rb() -> String { text(from_code(125)) }
+# messages are written with <L> and <R> for the curly brackets
+fn bx(s: String) -> String { s.replace("<L>", lb()).replace("<R>", rb()) }
+
+fn lay_space(c: Char) -> Bool {
+    let k = char_code(c)
+    k == 32 or (k >= 9 and k <= 13) or k == 133 or k == 160 or k == 5760 or (k >= 8192 and k <= 8202) or k == 8232 or k == 8233 or k == 8239 or k == 8287 or k == 12288
+}
+
+fn lay_digit(c: Char) -> Bool { char_code(c) >= 48 and char_code(c) <= 57 }
+
+fn is_wordc(c: Char) -> Bool {
+    let k = char_code(c)
+    (k >= 48 and k <= 57) or (k >= 65 and k <= 90) or (k >= 97 and k <= 122) or (k >= 128 and not lay_space(c) and not lay_symbol(k))
+}
+
+# GAPS 18: a sign above 127 (arrows, math signs, punctuation, currency, box/shape signs, emoji) is a symbol, not a letter
+fn lay_symbol(k: Int) -> Bool {
+    if k < 192 { return (k >= 161 and k <= 169) or (k >= 171 and k <= 177) or k == 180 or (k >= 182 and k <= 184) or k == 187 or k == 191 }
+    if k == 215 or k == 247 { return true }
+    if k >= 8208 and k <= 8303 { return true }
+    if k >= 8352 and k <= 8399 { return true }
+    if k >= 8592 and k <= 11263 { return true }
+    if k >= 11776 and k <= 11903 { return true }
+    if k >= 12289 and k <= 12291 { return true }
+    if k >= 127744 and k <= 129791 { return true }
+    false
+}
+
+fn is_name(w: String) -> Bool {
+    if w == "" { return false }
+    let cs = chars(w)
+    for c in cs {
+        if not (is_wordc(c) or char_code(c) == 95) { return false }
+    }
+    not lay_digit(cs[0])
+}
+
+fn spaces(n: Int) -> String { " ".repeat(max(n, 0)) }
+
+# all letters from a to b (not counting b) are white space
+fn blank(cs: List of Char, a: Int, b: Int) -> Bool {
+    let k = a
+    while k < b {
+        if not lay_space(cs[k]) { return false }
+        k += 1
+    }
+    true
+}
+
+fn scan(src: String) -> List of Tk {
+    let cs = chars(src)
+    let n = len(cs)
+    let out: List of Tk = []
+    let i = 0
+    let line = 0
+    while i < n {
+        let ch = cs[i]
+        let code = char_code(ch)
+        let b = i
+        if code == 10 {
+            line += 1
+            i += 1
+        }
+        else if lay_space(ch) { i += 1 }
+        else if code == HASH or (code == SLASH and i + 1 < n and char_code(cs[i + 1]) == SLASH) {
+            while i < n and char_code(cs[i]) != 10 { i += 1 }
+        }
+        else if code == SLASH and i + 1 < n and char_code(cs[i + 1]) == STAR {
+            i += 2
+            while i + 1 < n and not (char_code(cs[i]) == STAR and char_code(cs[i + 1]) == SLASH) {
+                if char_code(cs[i]) == 10 { line += 1 }
+                i += 1
+            }
+            i = min(i + 2, n)
+        }
+        else if code == DQUOTE {
+            let l0 = line
+            let newlines = 0
+            i += 1
+            while i < n and char_code(cs[i]) != DQUOTE {
+                if char_code(cs[i]) == BSLASH { i += 1 }
+                if i < n and char_code(cs[i]) == 10 {
+                    line += 1
+                    newlines += 1
+                }
+                i += 1
+            }
+            i = min(i + 1, n)
+            out.add(Tk(1, b, i, l0, "", newlines))
+        }
+        else if code == SQUOTE {
+            let close = i + 2
+            if i + 2 < n and char_code(cs[i + 1]) == BSLASH { close = i + 3 }
+            if close < n and char_code(cs[close]) == SQUOTE {
+                out.add(Tk(1, b, close + 1, line, "", 0))
+                i = close + 1
+            } else {
+                out.add(Tk(2, b, i + 1, line, text(ch), SQUOTE))
+                i += 1
+            }
+        }
+        else if is_wordc(ch) or code == 95 {
+            while i < n and (is_wordc(cs[i]) or char_code(cs[i]) == 95) { i += 1 }
+            out.add(Tk(0, b, i, line, chars_part(cs, b, i), 0))
+        }
+        else {
+            out.add(Tk(2, b, i + 1, line, text(ch), code))
+            i += 1
+        }
+    }
+    out
+}
+
+fn is_sym(t: Tk, code: Int) -> Bool { t.kind == 2 and t.c == code }
+
+fn is_word(t: Tk, w: String) -> Bool { t.kind == 0 and t.text == w }
+
+fn is_upper_first(w: String) -> Bool {
+    if w == "" { return false }
+    let k = char_code(chars(w)[0])
+    k >= 65 and k <= 90
+}
+
+# stable sort by start (edits at the same place keep their order)
+fn sort_edits(es: List of Edit) -> List of Edit {
+    let n = len(es)
+    if n <= 1 { return es }
+    let mid = n / 2
+    let a = sort_edits(slice(es, 0, mid))
+    let b = sort_edits(slice(es, mid, n))
+    let out: List of Edit = []
+    let i = 0
+    let j = 0
+    while i < len(a) and j < len(b) {
+        if b[j].start < a[i].start {
+            out.add(b[j])
+            j += 1
+        } else {
+            out.add(a[i])
+            i += 1
+        }
+    }
+    while i < len(a) {
+        out.add(a[i])
+        i += 1
+    }
+    while j < len(b) {
+        out.add(b[j])
+        j += 1
+    }
+    out
+}
+
+# put the edits in, in the order given (they must not go backwards)
+fn splice(src: String, es: List of Edit) -> String {
+    let cs = chars(src)
+    let pieces: List of String = []
+    let prev = 0
+    for e in es {
+        pieces.add(chars_part(cs, prev, e.start))
+        pieces.add(e.text)
+        prev = e.end
+    }
+    pieces.add(chars_part(cs, prev, len(cs)))
+    pieces.join("")
+}
+
+# ------------------------------------------------------------------------------------------- imports
+
+struct ImportsOut {
+    text: String
+    names: List of String
+    lines: List of Int
+    err_line: Int
+    err: String
+}
+
+fn imp_fail(line: Int, msg: String) -> ImportsOut {
+    let no_names: List of String = []
+    let no_lines: List of Int = []
+    ImportsOut("", no_names, no_lines, line, msg)
+}
+
+fn before_hash(s: String) -> String {
+    let cs = chars(s)
+    let k = 0
+    while k < len(cs) {
+        if char_code(cs[k]) == HASH { return slice(s, 0, k) }
+        k += 1
+    }
+    s
+}
+
+fn first_index(s: String, code: Int) -> Int {
+    let cs = chars(s)
+    let k = 0
+    while k < len(cs) {
+        if char_code(cs[k]) == code { return k }
+        k += 1
+    }
+    -1
+}
+
+fn lay_last_index(s: String, code: Int) -> Int {
+    let cs = chars(s)
+    let k = len(cs) - 1
+    while k >= 0 {
+        if char_code(cs[k]) == code { return k }
+        k -= 1
+    }
+    -1
+}
+
+# Rust's trim_start_matches("import"): takes the word away again and again
+fn strip_import(s: String) -> String {
+    let r = s
+    while r.starts_with("import") { r = slice(r, 6, len(r)) }
+    r.trim()
+}
+
+fn take_imports(src: String) -> ImportsOut {
+    let lines = src.split("\n")
+    let out: List of String = []
+    let names: List of String = []
+    let nlines: List of Int = []
+    let k = 0
+    while k < len(lines) {
+        let ln = lines[k]
+        let t = ln.trim()
+        let is_import = t == "import" or t.starts_with("import ") or t.starts_with("import" + lb())
+        if not is_import or ln.starts_with(" ") or ln.starts_with("\t") {
+            out.add(ln)
+            k += 1
+            continue
+        }
+        let start = k
+        let txt = t
+        while not txt.contains(rb()) and k + 1 < len(lines) and txt.contains(lb()) {
+            k += 1
+            let part = before_hash(lines[k]).trim()
+            txt = txt + " " + part
+        }
+        txt = before_hash(txt).trim()
+        let o = first_index(txt, LB)
+        let c = lay_last_index(txt, RB)
+        if o < 0 or c < 0 {
+            let word = strip_import(txt)
+            let hint = bx("write  import <L> name <R>  (more names with commas:  import <L> time, json <R>)")
+            if is_name(word) { hint = bx("write it with curly brackets:  import <L> ") + word + bx(" <R>") }
+            return imp_fail(start + 1, "'import' needs curly brackets - " + hint)
+        }
+        if o > c or slice(txt, 0, o).trim() != "import" or slice(txt, c + 1, len(txt)).trim() != "" {
+            return imp_fail(start + 1, bx("write the import like this:  import <L> time, json <R>"))
+        }
+        let inner = slice(txt, o + 1, c).trim()
+        if inner == "" {
+            return imp_fail(start + 1, bx("this import is empty - write a name inside the brackets, like  import <L> time <R>"))
+        }
+        for part in inner.split(",") {
+            let name = part.trim()
+            if name == "" { continue }
+            if not is_name(name) {
+                return imp_fail(start + 1, "'" + name + bx("' is not a name - write names with commas, like  import <L> time, json <R>"))
+            }
+            if name in names {
+                return imp_fail(start + 1, "'" + name + "' is imported twice")
+            }
+            names.add(name)
+            nlines.add(start + 1)
+        }
+        for q in start..=k { out.add("") }
+        k += 1
+    }
+    ImportsOut(out.join("\n"), names, nlines, 0, "")
+}
+
+# ------------------------------------------------------------------------------------------- check
+
+fn is_type_colon(lt: List of Tk, k: Int) -> Bool {
+    if k == 0 or lt[k - 1].kind != 0 or k + 1 >= len(lt) { return false }
+    if is_sym(lt[k + 1], LP) {
+        let j = k + 2
+        let parts = 0
+        while j < len(lt) and not is_sym(lt[j], RP) {
+            if lt[j].kind == 0 and is_upper_first(lt[j].text) { parts += 1 }
+            else if is_sym(lt[j], COMMA) { parts += 0 }
+            else { return false }
+            j += 1
+        }
+        if j < len(lt) and parts >= 2 { return true }
+    }
+    j = k + 1
+    let any = false
+    while j < len(lt) {
+        if is_sym(lt[j], EQUAL) or is_word(lt[j], "is") { break }
+        if lt[j].kind != 0 { return false }
+        any = true
+        j += 1
+    }
+    any
+}
+
+fn check(src: String) -> Fail {
+    let toks = scan(src)
+    let br = 0
+    let i = 0
+    while i < len(toks) {
+        let line = toks[i].line
+        let j = i
+        while j < len(toks) and toks[j].line == line { j += 1 }
+        let lt = slice(toks, i, j)
+        let local_brace = 0
+        for k in 0..len(lt) {
+            let t = lt[k]
+            if t.kind != 2 { continue }
+            if t.c == LP or t.c == LSQ { br += 1 }
+            else if t.c == RP or t.c == RSQ { br = max(br - 1, 0) }
+            else if t.c == LB { local_brace += 1 }
+            else if t.c == RB { local_brace = max(local_brace - 1, 0) }
+            else if t.c == COLON and br == 0 and local_brace == 0 {
+                if is_type_colon(lt, k) { continue }
+                let msg = bx("':' is not used in a case - write the case with <L> <R> instead, like  Circle(r) <L> print(r) <R>")
+                if k + 1 == len(lt) {
+                    msg = bx("':' is not used to start a block - write <L> <R> instead - write  <L>  where the ':' is, and  <R>  on its own line after the block, like  if x > 1 <L>  ...  <R>")
+                } else if is_sym(lt[k + 1], LB) {
+                    msg = bx("':' is not used before <L> <R> - write the case like  Circle(r) <L> ... <R>  with no ':'")
+                }
+                return Fail(line + 1, msg)
+            }
+        }
+        i = j
+    }
+    Fail(0, "")
+}
+
+# ------------------------------------------------------------------------------------------- lift_braces
+
+# A `{` that stands first on its own line belongs to the line above.
+fn lift_braces(src: String) -> String {
+    let toks = scan(src)
+    let es: List of Edit = []
+    for i in 0..len(toks) {
+        let t = toks[i]
+        if not is_sym(t, LB) or i == 0 { continue }
+        let p = toks[i - 1]
+        if p.line == t.line { continue }
+        let ok = p.kind == 0 or p.kind == 1 or (p.kind == 2 and (p.c == RP or p.c == RSQ))
+        if not ok or p.text in ["and", "or", "not", "is", "in", "then"] { continue }
+        es.add(Edit(p.end, p.end, " " + lb()))
+        es.add(Edit(t.start, t.end, ""))
+    }
+    if len(es) == 0 { return src }
+    splice(src, sort_edits(es))
+}
+
+# ------------------------------------------------------------------------------------------- add_case_colons
+
+# Cases of a match written as  `Circle(r) {`  become  `Circle(r) : {`;  `Empty { print("e") }`  becomes  `Empty : print("e")`.
+fn add_case_colons(src: String) -> String {
+    let toks = scan(src)
+    let es: List of Edit = []
+    let stack: List of Bool = []
+    let br = 0
+    let seg_first = ""
+    let has_seg = false
+    let last_line = 0
+    for idx in 0..len(toks) {
+        let t = toks[idx]
+        if t.line != last_line and br == 0 {
+            has_seg = false
+        }
+        last_line = t.line
+        if is_sym(t, LP) or is_sym(t, LSQ) { br += 1 }
+        else if is_sym(t, RP) or is_sym(t, RSQ) { br = max(br - 1, 0) }
+        else if is_sym(t, LB) and br == 0 {
+            if has_seg and seg_first == "match" { stack.add(true) }
+            else if len(stack) > 0 and stack[-1] {
+                let d = 0
+                let close = -1
+                let j = idx
+                while j < len(toks) and close < 0 {
+                    if is_sym(toks[j], LB) { d += 1 }
+                    else if is_sym(toks[j], RB) {
+                        d -= 1
+                        if d == 0 { close = j }
+                    }
+                    j += 1
+                }
+                let one_line = false
+                if close >= 0 {
+                    one_line = toks[close].line == t.line and (close + 1 >= len(toks) or toks[close + 1].line != t.line) and close > idx + 1
+                    if one_line {
+                        for q in idx + 1..close {
+                            if is_sym(toks[q], LB) or is_sym(toks[q], RB) { one_line = false }
+                        }
+                    }
+                }
+                if one_line {
+                    es.add(Edit(t.start, t.end, ":"))
+                    es.add(Edit(toks[close].start, toks[close].end, ""))
+                    has_seg = false
+                    stack.add(false)
+                    continue
+                }
+                es.add(Edit(t.start, t.start, ": "))
+                stack.add(false)
+            }
+            else { stack.add(false) }
+            has_seg = false
+        }
+        else if is_sym(t, RB) and br == 0 {
+            if len(stack) > 0 { stack.remove(len(stack) - 1) }
+            has_seg = false
+        }
+        else {
+            if br == 0 and not has_seg {
+                has_seg = true
+                seg_first = t.text
+            }
+        }
+    }
+    if len(es) == 0 { return src }
+    splice(src, es)
+}
+
+# ------------------------------------------------------------------------------------------- normalize_layout
+
+struct Norm {
+    text: String
+    map: List of Int
+}
+
+fn continues_line(a: Tk, t: Tk) -> Bool {
+    let ends = (a.kind == 2 and "+-*/%=<>&|,.".contains(a.text)) or (a.kind == 0 and a.text in ["and", "or", "not", "in", "is", "fn", "Fn", "struct", "Struct", "enum", "trait", "if", "elif", "while", "for", "match"])
+    let starts = (t.kind == 2 and "+*/%=<>&|.".contains(t.text)) or (t.kind == 0 and t.text in ["and", "or"])
+    ends or starts
+}
+
+fn callee_before_paren(toks: List of Tk, i: Int, fns: List of String) -> Bool {
+    let w = toks[i].text
+    let after_fn = i > 0 and toks[i - 1].kind == 0 and toks[i - 1].text in ["fn", "Fn"]
+    if w in ["print", "print!", "eprint", "eprint!", "len", "text", "ask", "said"] or w in fns { return not after_fn }
+    i > 0 and toks[i - 1].kind == 0 and toks[i - 1].text in ["ask", "said"] and w.lower() in ["int", "float", "char", "bool", "u"]
+}
+
+# count the lines: every '\n' between a and b
+fn track(cs: List of Char, a: Int, b: Int, &map: List of Int, &orig: Int) {
+    if len(map) == 0 { map.add(orig) }
+    for k in a..b {
+        if char_code(cs[k]) == 10 {
+            orig += 1
+            map.add(orig)
+        }
+    }
+}
+
+fn normalize_layout(src: String) -> Norm { normalize_layout_opt(src, false) }
+
+# only_indent: change nothing but the spaces at the start of lines (what  niv fmt  does)
+fn normalize_layout_opt(src: String, only_indent: Bool) -> Norm {
+    let toks = scan(src)
+    let cs = chars(src)
+    let lines = src.split("\n")
+    let nl = len(lines)
+    let n = len(toks)
+    let block: List of Bool = []
+    let br_before: List of Int = []
+    for i in 0..n {
+        block.add(false)
+        br_before.add(0)
+    }
+    let br = 0
+    let stack: List of Bool = []
+    for i in 0..n {
+        let t = toks[i]
+        br_before[i] = br
+        if t.kind != 2 { continue }
+        if t.c == LP or t.c == LSQ { br += 1 }
+        else if t.c == RP or t.c == RSQ { br = max(br - 1, 0) }
+        else if t.c == LB {
+            let lit = false
+            if br > 0 { lit = true }
+            else if i > 0 {
+                let p = toks[i - 1]
+                if p.line == t.line {
+                    if p.kind == 2 { lit = not (p.c == RP or p.c == RSQ or p.c == COLON or p.c == RB or p.c == LB) }
+                    else if p.kind == 0 { lit = p.text in ["and", "or", "not", "is", "in", "return"] }
+                }
+            }
+            if lit { br += 1 }
+            stack.add(not lit)
+            block[i] = not lit
+        }
+        else if t.c == RB {
+            let was_block = true
+            if len(stack) > 0 {
+                was_block = stack[-1]
+                stack.remove(len(stack) - 1)
+            }
+            block[i] = was_block
+            if not was_block { br = max(br - 1, 0) }
+        }
+    }
+    let brace_line: List of Bool = []
+    for k in 0..nl + 1 { brace_line.add(false) }
+    for i in 0..n {
+        if block[i] and br_before[i] == 0 and toks[i].line < len(brace_line) { brace_line[toks[i].line] = true }
+    }
+    let line_start: List of Int = []
+    let at = 0
+    for l in lines {
+        line_start.add(at)
+        at += len(l) + 1
+    }
+    let cont: List of Bool = []
+    for k in 0..nl + 2 { cont.add(false) }
+    for t in toks {
+        if t.kind == 1 {
+            for k in 1..=t.c {
+                if t.line + k < len(cont) { cont[t.line + k] = true }
+            }
+        }
+    }
+    let fns: List of String = []
+    for i in 0..n - 1 {
+        if toks[i].kind == 0 and toks[i].text in ["fn", "Fn"] and toks[i + 1].kind == 0 { fns.add(toks[i + 1].text) }
+    }
+    let stmt = ["return", "break", "continue", "if", "while", "for", "forever", "unsafe", "repeat"]
+    let not_done = ["else", "return", "in", "and", "or", "not", "if", "elif", "while", "for", "is", "as", "to", "of", "match", "repeat", "forever", "unsafe", "fn", "struct", "enum", "trait", "test", "break", "continue"]
+    let es: List of Edit = []
+    let depth = 0
+    let cur_line = -1
+    let line_first = ""
+    let kind_stack: List of Int = []
+    for i in 0..n {
+        let t = toks[i]
+        if t.line != cur_line {
+            cur_line = t.line
+            line_first = t.text
+            if br_before[i] == 0 and not cont[t.line] and t.line < len(line_start) and blank(cs, line_start[t.line], t.start) {
+                let lvl = depth
+                if is_sym(t, RB) and block[i] { lvl = depth - 1 }
+                let want = spaces(4 * lvl)
+                if chars_part(cs, line_start[t.line], t.start) != want { es.add(Edit(line_start[t.line], t.start, want)) }
+            }
+        }
+        let top = br_before[i] == 0
+        let top_kind = -1
+        if len(kind_stack) > 0 { top_kind = kind_stack[-1] }
+        let in_type_body = top and (top_kind == 1 or top_kind == 2)
+        if in_type_body and i > 0 and not (is_sym(t, RB) and block[i]) {
+            let a = toks[i - 1]
+            let a_is_comma = is_sym(a, COMMA) and a.line == t.line
+            if a_is_comma {
+                es.add(Edit(a.start, t.start, "\n" + spaces(4 * depth)))
+            }
+            else if is_sym(t, COMMA) and t.line != a.line {
+                es.add(Edit(t.start, t.end, ""))
+            }
+            else if top_kind == 2 and a.line == t.line and not (line_first in ["fn", "Fn", "trait"]) and t.kind == 0 {
+                let word_ok = a.kind == 0 and not (a.text in not_done) and a.text != "of"
+                if word_ok or (a.kind == 2 and a.c == RP) {
+                    let after_of = false
+                    if a.kind == 0 and i >= 2 and toks[i - 2].kind == 0 and toks[i - 2].text in ["of", "to"] { after_of = true }
+                    if not after_of and blank(cs, a.end, t.start) {
+                        es.add(Edit(a.end, t.start, "\n" + spaces(4 * depth)))
+                    }
+                }
+            }
+        }
+        if i > 0 {
+            a = toks[i - 1]
+            let same_line = a.line == t.line
+            let a_closes_block = is_sym(a, RB) and block[i - 1]
+            let b_is_else = t.kind == 0 and (t.text == "else" or t.text == "elif")
+            let gap_blank = blank(cs, a.end, t.start)
+            let newline_here = false
+            if top and same_line {
+                let a_opens = is_sym(a, LB) and block[i - 1]
+                let b_closes = is_sym(t, RB) and block[i]
+                if a_opens or b_closes or (a_closes_block and not b_is_else) { newline_here = true }
+                else if brace_line[t.line] and t.kind == 0 and t.text in stmt {
+                    let done = false
+                    if a.kind == 2 { done = a.c == RP or a.c == RSQ }
+                    else if a.kind == 1 { done = true }
+                    else { done = not (a.text in not_done) }
+                    if done { newline_here = true }
+                }
+            }
+            else if top and not same_line and is_sym(t, LP) and gap_blank and a.kind == 0 and callee_before_paren(toks, i - 1, fns) {
+                es.add(Edit(a.end, t.start, ""))
+            }
+            else if top and not same_line and gap_blank and continues_line(a, t) {
+                es.add(Edit(a.end, t.start, " "))
+            }
+            else if top and not same_line and a_closes_block and b_is_else and gap_blank {
+                es.add(Edit(a.end, t.start, " "))
+            }
+            if newline_here and gap_blank {
+                lvl = depth
+                if is_sym(t, RB) { lvl = depth - 1 }
+                es.add(Edit(a.end, t.start, "\n" + spaces(4 * lvl)))
+            }
+        }
+        if block[i] {
+            if is_sym(t, LB) {
+                depth += 1
+                let head = 0
+                if line_first == "struct" or line_first == "Struct" { head = 1 }
+                else if line_first == "enum" or line_first == "Enum" { head = 2 }
+                kind_stack.add(head)
+            }
+            else if is_sym(t, RB) {
+                depth -= 1
+                if len(kind_stack) > 0 { kind_stack.remove(len(kind_stack) - 1) }
+            }
+        }
+    }
+    if only_indent {
+        let keep: List of Edit = []
+        for e in es {
+            if e.start == 0 or char_code(cs[e.start - 1]) == 10 { keep.add(e) }
+        }
+        es = keep
+    }
+    let map: List of Int = []
+    if len(es) == 0 {
+        for k in 0..nl { map.add(k) }
+        return Norm(src, map)
+    }
+    let sorted = sort_edits(es)
+    let pieces: List of String = []
+    let prev = 0
+    let orig = 0
+    for e in sorted {
+        if e.start < prev { continue }
+        track(cs, prev, e.start, &map, &orig)
+        pieces.add(chars_part(cs, prev, e.start))
+        let gap_newlines = 0
+        for k in e.start..e.end {
+            if char_code(cs[k]) == 10 { gap_newlines += 1 }
+        }
+        pieces.add(e.text)
+        if e.text.contains("\n") { map.add(orig) }
+        orig += gap_newlines
+        prev = e.end
+    }
+    track(cs, prev, len(cs), &map, &orig)
+    pieces.add(chars_part(cs, prev, len(cs)))
+    Norm(pieces.join(""), map)
+}
+
+# ------------------------------------------------------------------------------------------- the whole step
+
+struct Prep {
+    err_line: Int
+    err: String
+    text: String
+    map: List of Int
+    names: List of String
+    lines: List of Int
+}
+
+# everything the Rust compiler does to a file before it reads it: imports out, check, layout
+fn prepare(src: String) -> Prep {
+    let no_map: List of Int = []
+    let imps = take_imports(src)
+    if imps.err_line > 0 { return Prep(imps.err_line, imps.err, "", no_map, imps.names, imps.lines) }
+    let bad = check(imps.text)
+    if bad.line > 0 { return Prep(bad.line, bad.msg, "", no_map, imps.names, imps.lines) }
+    let cased = add_case_colons(lift_braces(imps.text))
+    let norm = normalize_layout(cased)
+    Prep(0, "", lift_braces(norm.text), norm.map, imps.names, imps.lines)
+}
+
+# the same, but the blocks stay in braces (what the parser reads)
+fn prepare_braces(src: String) -> Prep {
+    let no_map: List of Int = []
+    let imps = take_imports(src)
+    if imps.err_line > 0 { return Prep(imps.err_line, imps.err, "", no_map, imps.names, imps.lines) }
+    let bad = check(imps.text)
+    if bad.line > 0 { return Prep(bad.line, bad.msg, "", no_map, imps.names, imps.lines) }
+    let cased = add_case_colons(lift_braces(imps.text))
+    let norm = normalize_layout(cased)
+    Prep(0, "", norm.text, norm.map, imps.names, imps.lines)
+}
+
+fn show_map(map: List of Int, nlines: Int) -> String {
+    let parts: List of String = []
+    for k in 1..=nlines {
+        let v = k
+        if k <= len(map) { v = map[k - 1] + 1 }
+        parts.add(text(v))
+    }
+    parts.join(" ")
+}
+
+# the same text the Rust `niv layout` prints
+fn dump(src: String) -> String {
+    let p = prepare(src)
+    let out = ""
+    for k in 0..len(p.names) { out = out + "import " + p.names[k] + " " + text(p.lines[k]) + "\n" }
+    if p.err_line > 0 { return out + "error " + text(p.err_line) + " " + p.err + "\n" }
+    let t = p.text
+    out = out + "---\n" + t
+    if not t.ends_with("\n") { out = out + "\n" }
+    out + "---\nmap " + show_map(p.map, len(t.split("\n"))) + "\n"
+}
+
+# how many " letters a line has
+fn lay_quotes(s: String) -> Int { len(s.split(text(from_code(34)))) - 1 }
+
+# niv fmt: the same program with every line as deep as the braces around it; no spaces at the end of a line,
+# one empty line at most in a row, one new line at the end
+fn fmt_source(src: String) -> String {
+    let out = normalize_layout_opt(src, true).text
+    let res: List of String = []
+    let blank_run = 0
+    let in_text = false
+    for line in out.split("\n") {
+        if in_text {
+            res.add(line)
+            if lay_quotes(line) % 2 == 1 { in_text = false }
+            continue
+        }
+        let t = line.trim_end()
+        if t == "" {
+            blank_run += 1
+            if blank_run > 1 { continue }
+        } else {
+            blank_run = 0
+        }
+        res.add(t)
+        if not t.trim_start().starts_with("#") and lay_quotes(t) % 2 == 1 { in_text = true }
+    }
+    let body = res.join("\n")
+    while body.ends_with("\n") { body = slice(body, 0, len(body) - 1) }
+    body + "\n"
+}
+
+# ------------------------------------------------------------------------------------------- fix (old files -> { } form)
+
+struct FixOut {
+    text: String
+    left: Int
+}
+
+fn fix_indent(line: String) -> Int {
+    let n = 0
+    for c in chars(line) {
+        if c == ' ' { n += 1 }
+        else if c == '\t' { n += 4 }
+        else { break }
+    }
+    n
+}
+
+fn fix_insert(items: List of String, at: Int, s: String) -> List of String {
+    let out: List of String = []
+    for k in 0..len(items) {
+        if k == at { out.add(s) }
+        out.add(items[k])
+    }
+    if at >= len(items) { out.add(s) }
+    out
+}
+
+# Old files (blocks started with ':' or a `fn` head with nothing after it, ended by the indent) become the { } form.
+# `left` counts the lines that still have a ':' the rules could not change.
+fn fix_source(src: String) -> FixOut {
+    let toks = scan(src)
+    let lines = src.split("\n")
+    let by_line: List of List of Tk = []
+    let starts: List of Int = []
+    let off = 0
+    for l in lines {
+        let e: List of Tk = []
+        by_line.add(e)
+        starts.add(off)
+        off += len(chars(l)) + 1
+    }
+    for t in toks {
+        if t.line < len(by_line) {
+            let cur = by_line[t.line]
+            cur.add(t)
+            by_line[t.line] = cur
+        }
+    }
+    let out: List of String = []
+    let last_code = -1
+    let stack: List of Int = []
+    let br = 0
+    let left = 0
+    for ln in 0..len(lines) {
+        let raw = lines[ln]
+        let lt = by_line[ln]
+        if len(lt) == 0 {
+            out.add(raw)
+            continue
+        }
+        let was_inside = br > 0
+        for t in lt {
+            if t.kind == 2 and (t.c == LP or t.c == LSQ) { br += 1 }
+            else if t.kind == 2 and (t.c == RP or t.c == RSQ) { br = max(br - 1, 0) }
+        }
+        if was_inside {
+            out.add(raw)
+            last_code = len(out) - 1
+            continue
+        }
+        let ind = fix_indent(raw)
+        let first_is_else = lt[0].kind == 0 and lt[0].text in ["else", "elif"]
+        let merged_close = false
+        while len(stack) > 0 {
+            let top = stack[len(stack) - 1]
+            if top < ind { break }
+            stack.remove(len(stack) - 1)
+            if first_is_else and (len(stack) == 0 or stack[len(stack) - 1] < ind) and not merged_close and top == ind {
+                merged_close = true
+            } else {
+                let at = len(out)
+                if last_code >= 0 { at = last_code + 1 }
+                out = fix_insert(out, at, spaces(top) + rb())
+                last_code = at
+            }
+        }
+        let depth = 0
+        let colon = -1
+        for k in 0..len(lt) {
+            let t = lt[k]
+            if t.kind != 2 { continue }
+            if t.c == LP or t.c == LSQ or t.c == LB { depth += 1 }
+            else if t.c == RP or t.c == RSQ or t.c == RB { depth -= 1 }
+            else if t.c == COLON and depth == 0 {
+                if not is_type_colon(lt, k) {
+                    colon = k
+                    break
+                }
+            }
+        }
+        let base = starts[ln]
+        let text = raw
+        if colon >= 0 {
+            let c = lt[colon]
+            let rel = c.start - base
+            let next_is_brace = colon + 1 < len(lt) and lt[colon + 1].kind == 2 and lt[colon + 1].c == LB
+            if colon + 1 == len(lt) {
+                let head = slice(text, 0, rel).trim_end()
+                let tail = slice(text, rel + 1, len(chars(text)))
+                text = head + " " + lb() + tail
+                stack.add(ind)
+            } else if next_is_brace {
+                head = slice(text, 0, rel).trim_end()
+                text = head + " " + slice(text, rel + 1, len(chars(text))).trim_start()
+            } else {
+                head = slice(text, 0, rel).trim_end()
+                let rs = lt[colon + 1].start - base
+                let re = lt[len(lt) - 1].end - base
+                let body = slice(text, rs, re)
+                tail = slice(text, re, len(chars(text)))
+                text = head + " " + lb() + " " + body + " " + rb() + tail
+            }
+        } else if lt[0].kind == 0 and lt[0].text in ["fn", "Fn"] and br == 0 {
+            # a `fn` head with no { : the next line with code, indented deeper, is its body
+            let lastt = lt[len(lt) - 1]
+            let has_brace = lastt.kind == 2 and (lastt.c == LB or lastt.c == COMMA)
+            let deeper = false
+            let j = ln + 1
+            while j < len(lines) {
+                if len(by_line[j]) > 0 {
+                    deeper = fix_indent(lines[j]) > ind
+                    break
+                }
+                j += 1
+            }
+            if not has_brace and deeper {
+                text = raw.trim_end() + " " + lb()
+                stack.add(ind)
+            }
+        }
+        if first_is_else and merged_close {
+            let pad = slice(text, 0, ind)
+            text = pad + rb() + " " + text.trim_start()
+        }
+        out.add(text)
+        last_code = len(out) - 1
+        if text.contains(": ") and check(text).line > 0 { left += 1 }
+    }
+    while len(stack) > 0 {
+        let top = stack[len(stack) - 1]
+        stack.remove(len(stack) - 1)
+        let at = len(out)
+        if last_code >= 0 { at = last_code + 1 }
+        out = fix_insert(out, at, spaces(top) + rb())
+        last_code = at
+    }
+    FixOut(out.join("\n"), left)
+}

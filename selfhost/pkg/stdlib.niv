@@ -1,0 +1,2922 @@
+# Niv standard helpers written in Niv. The compiler adds this file when a program uses  path.*  or  math.*
+
+fn path_join(a: String, b: String) -> String {
+    if a == "" { return b }
+    if a.ends_with("/") { return a + b }
+    a + "/" + b
+}
+
+fn last_index(s: String, c: Char) -> Int {
+    let cs = s.chars()
+    let at = -1
+    for i in 0..len(cs) {
+        if cs[i] == c { at = i }
+    }
+    at
+}
+
+fn no_end_slash(p: String) -> String {
+    let q = p
+    while len(q) > 1 and q.ends_with("/") { q = slice(q, 0, len(q) - 1) }
+    q
+}
+
+fn path_name(p: String) -> String {
+    let q = no_end_slash(p)
+    if q == "/" { return "" }
+    let at = last_index(q, '/')
+    slice(q, at + 1, len(q))
+}
+
+fn path_folder(p: String) -> String {
+    let q = no_end_slash(p)
+    let at = last_index(q, '/')
+    if at < 0 { return "" }
+    if at == 0 { return "/" }
+    slice(q, 0, at)
+}
+
+fn path_stem(p: String) -> String {
+    let n = path_name(p)
+    let dot = last_index(n, '.')
+    if dot <= 0 { return n }
+    slice(n, 0, dot)
+}
+
+fn path_extension(p: String) -> String {
+    let n = path_name(p)
+    let dot = last_index(n, '.')
+    if dot <= 0 { return "" }
+    slice(n, dot + 1, len(n))
+}
+
+fn math_gcd(a: Int, b: Int) -> Int {
+    let x = abs(a)
+    let y = abs(b)
+    while y != 0 {
+        let t = x % y
+        x = y
+        y = t
+    }
+    x
+}
+
+fn math_lcm(a: Int, b: Int) -> Int {
+    if a == 0 or b == 0 { return 0 }
+    abs(a / math_gcd(a, b) * b)
+}
+
+fn math_factorial(n: Int) -> Int {
+    let total = 1
+    for i in 2..=n { total = total * i }
+    total
+}
+
+fn math_is_prime(n: Int) -> Bool {
+    if n < 2 { return false }
+    let i = 2
+    while i * i <= n {
+        if n % i == 0 { return false }
+        i = i + 1
+    }
+    true
+}
+
+# ---------------------------------------------------------------------------------------------- time
+# every moment is the seconds since 1970 (a Float); the hours from UTC are the second Float
+
+fn t_div(a: Int, b: Int) -> Int {
+    let q = a / b
+    if a % b < 0 { q = q - 1 }
+    q
+}
+
+fn t_mod(a: Int, b: Int) -> Int {
+    let r = a % b
+    if r < 0 { r = r + b }
+    r
+}
+
+fn t_civil(z0: Int) -> List of Int {
+    let z = z0 + 719468
+    let era = t_div(z, 146097)
+    let doe = t_mod(z, 146097)
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let y = yoe + era * 400
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp = (5 * doy + 2) / 153
+    let d = doy - (153 * mp + 2) / 5 + 1
+    let m = mp - 9
+    if mp < 10 { m = mp + 3 }
+    let yy = y
+    if m <= 2 { yy = y + 1 }
+    [yy, m, d]
+}
+
+fn t_days(y0: Int, m: Int, d: Int) -> Int {
+    let y = y0
+    if m <= 2 { y = y0 - 1 }
+    let era = t_div(y, 400)
+    let yoe = t_mod(y, 400)
+    let mp = (m + 9) % 12
+    let doy = (153 * mp + 2) / 5 + d - 1
+    era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468
+}
+
+fn time_parts(secs: Float, off: Float) -> List of Int {
+    let total = int(floor(secs + off * 3600.0))
+    let days = t_div(total, 86400)
+    let rem = t_mod(total, 86400)
+    let c = t_civil(days)
+    [c[0], c[1], c[2], rem / 3600, rem % 3600 / 60, rem % 60, t_mod(days + 3, 7)]
+}
+
+fn time_part(secs: Float, off: Float, idx: Int) -> Int {
+    let p = time_parts(secs, off)
+    p[idx]
+}
+
+fn time_weekday(secs: Float, off: Float) -> Int {
+    let p = time_parts(secs, off)
+    p[6] + 1
+}
+
+fn t_pad(n: Int, w: Int) -> String {
+    let s = text(n)
+    while len(s) < w { s = "0" + s }
+    s
+}
+
+fn t_at(cs: List of Char, i: Int, pat: String) -> Bool {
+    let pc = pat.chars()
+    if i + len(pc) > len(cs) { return false }
+    for k in 0..len(pc) {
+        if cs[i + k] != pc[k] { return false }
+    }
+    true
+}
+
+fn time_format(secs: Float, fmt: String, off: Float) -> String {
+    let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    let pats = ["YYYY", "MMMM", "dddd", "MMM", "ddd", "YY", "MM", "DD", "HH", "hh", "mm", "ss", "A"]
+    let p = time_parts(secs, off)
+    let h12 = p[3] % 12
+    if h12 == 0 { h12 = 12 }
+    let c = fmt.chars()
+    let out = ""
+    let i = 0
+    while i < len(c) {
+        if c[i] == '[' {
+            i = i + 1
+            while i < len(c) and c[i] != ']' {
+                out = out + text(c[i])
+                i = i + 1
+            }
+            i = i + 1
+        } else {
+            let hit = ""
+            for pat in pats {
+                if hit == "" and t_at(c, i, pat) { hit = pat }
+            }
+            if hit == "" {
+                out = out + text(c[i])
+                i = i + 1
+            } else {
+                i = i + len(hit)
+                if hit == "YYYY" { out = out + t_pad(p[0], 4) }
+                if hit == "YY" { out = out + t_pad(t_mod(p[0], 100), 2) }
+                if hit == "MMMM" { out = out + months[p[1] - 1] }
+                if hit == "MMM" { out = out + slice(months[p[1] - 1], 0, 3) }
+                if hit == "MM" { out = out + t_pad(p[1], 2) }
+                if hit == "DD" { out = out + t_pad(p[2], 2) }
+                if hit == "dddd" { out = out + days[p[6]] }
+                if hit == "ddd" { out = out + slice(days[p[6]], 0, 3) }
+                if hit == "HH" { out = out + t_pad(p[3], 2) }
+                if hit == "hh" { out = out + t_pad(h12, 2) }
+                if hit == "mm" { out = out + t_pad(p[4], 2) }
+                if hit == "ss" { out = out + t_pad(p[5], 2) }
+                if hit == "A" {
+                    if p[3] < 12 { out = out + "AM" } else { out = out + "PM" }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn time_try_make(y: Int, m: Int, d: Int, h: Int, mi: Int, s: Int) -> Result of Float {
+    if m < 1 or m > 12 { return fail("the month must be 1 to 12, but it is " + text(m)) }
+    let leap = (y % 4 == 0 and y % 100 != 0) or y % 400 == 0
+    let dims = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    let dim = dims[m - 1]
+    if leap and m == 2 { dim = 29 }
+    if d < 1 or d > dim { return fail("month " + text(m) + " of " + text(y) + " has " + text(dim) + " days, but the day is " + text(d)) }
+    if h < 0 or h > 23 { return fail("the hour must be 0 to 23, but it is " + text(h)) }
+    if mi < 0 or mi > 59 { return fail("the minute must be 0 to 59, but it is " + text(mi)) }
+    if s < 0 or s > 59 { return fail("the second must be 0 to 59, but it is " + text(s)) }
+    ok(float(t_days(y, m, d) * 86400 + h * 3600 + mi * 60 + s))
+}
+
+fn time_make(y: Int, m: Int, d: Int, h: Int, mi: Int, s: Int) -> Float {
+    let r = time_try_make(y, m, d, h, mi, s)
+    if r.is_fail() { __panic_plain("time.make(): " + r.message()) }
+    r.unwrap()
+}
+
+fn t_ints(s: String, sep: String) -> Result of List of Int {
+    let out: List of Int = []
+    for part in s.split(sep) {
+        let r = part.trim().parse_int()
+        if r.is_fail() { return fail("bad") }
+        out.add(r.unwrap())
+    }
+    ok(out)
+}
+
+fn time_parse(t: String) -> Result of Float {
+    let bad = "'" + t + "' is not a date - write it like 2026-11-19 or 2026-11-19 10:30:00"
+    let t2 = t.trim().replace("T", " ")
+    let at = t2.find(" ")
+    let dpart = t2
+    let tpart = ""
+    let has_time = false
+    if at >= 0 {
+        dpart = slice(t2, 0, at)
+        tpart = slice(t2, at + 1, len(t2))
+        has_time = true
+    }
+    let dr = t_ints(dpart, "-")
+    if dr.is_fail() { return fail(bad) }
+    let date = dr.unwrap()
+    if len(date) != 3 { return fail(bad) }
+    let tm = [0, 0, 0]
+    if has_time {
+        let tr = t_ints(tpart.trim(), ":")
+        if tr.is_fail() { return fail(bad) }
+        tm = tr.unwrap()
+        if len(tm) < 2 or len(tm) > 3 { return fail(bad) }
+        if len(tm) == 2 { tm.add(0) }
+    }
+    time_try_make(date[0], date[1], date[2], tm[0], tm[1], tm[2])
+}
+
+fn time_zone(name: String) -> Option of Float {
+    let n = name.trim().lower()
+    if n in ["utc", "gmt"] { return some(0.0) }
+    if n in ["india", "ist", "kolkata", "delhi", "mumbai", "indore"] { return some(5.5) }
+    if n in ["pakistan", "karachi"] { return some(5.0) }
+    if n in ["nepal", "kathmandu"] { return some(5.75) }
+    if n in ["bangladesh", "dhaka"] { return some(6.0) }
+    if n in ["thailand", "bangkok"] { return some(7.0) }
+    if n in ["china", "beijing", "singapore", "hongkong"] { return some(8.0) }
+    if n in ["japan", "tokyo", "korea", "seoul"] { return some(9.0) }
+    if n in ["dubai", "uae"] { return some(4.0) }
+    if n in ["moscow", "turkey", "istanbul", "saudi", "riyadh"] { return some(3.0) }
+    none
+}
+
+fn t_sun_nth(y: Int, m: Int, n: Int) -> Int {
+    let f = t_days(y, m, 1)
+    let wd = t_mod(f + 4, 7)
+    f + (7 - wd) % 7 + 7 * (n - 1)
+}
+
+fn t_sun_last(y: Int, m: Int) -> Int {
+    let last = t_days(y, m + 1, 1) - 1
+    if m == 12 { last = t_days(y + 1, 1, 1) - 1 }
+    last - t_mod(last + 4, 7)
+}
+
+fn time_zone_at(name: String, secs: Float) -> Option of Float {
+    let n = name.trim().lower()
+    let std = 0.0
+    let rule = 0
+    if n in ["newyork", "eastern", "est", "toronto", "washington", "miami"] {
+        std = -5.0
+        rule = 1
+    }
+    if n in ["chicago", "central", "dallas", "houston"] {
+        std = -6.0
+        rule = 1
+    }
+    if n in ["denver", "mountain"] {
+        std = -7.0
+        rule = 1
+    }
+    if n in ["losangeles", "pacific", "pst", "vancouver", "sanfrancisco", "seattle"] {
+        std = -8.0
+        rule = 1
+    }
+    if n in ["london", "uk", "dublin", "lisbon"] { rule = 2 }
+    if n in ["paris", "berlin", "rome", "madrid", "amsterdam", "europe", "cet", "vienna", "zurich", "stockholm", "oslo"] {
+        std = 1.0
+        rule = 2
+    }
+    if n in ["athens", "helsinki", "kyiv", "bucharest"] {
+        std = 2.0
+        rule = 2
+    }
+    if n in ["sydney", "melbourne", "canberra"] {
+        std = 10.0
+        rule = 3
+    }
+    if n in ["auckland", "newzealand"] {
+        std = 12.0
+        rule = 4
+    }
+    if rule == 0 { return time_zone(n) }
+    let y = time_part(secs, 0.0, 0)
+    let day = 86400.0
+    let dst = false
+    if rule == 1 {
+        let a = float(t_sun_nth(y, 3, 2)) * day + 2.0 * 3600.0 - std * 3600.0
+        let b = float(t_sun_nth(y, 11, 1)) * day + 2.0 * 3600.0 - (std + 1.0) * 3600.0
+        dst = secs >= a and secs < b
+    }
+    if rule == 2 {
+        a = float(t_sun_last(y, 3)) * day + 3600.0
+        b = float(t_sun_last(y, 10)) * day + 3600.0
+        dst = secs >= a and secs < b
+    }
+    if rule == 3 {
+        a = float(t_sun_nth(y, 10, 1)) * day + 2.0 * 3600.0 - std * 3600.0
+        b = float(t_sun_nth(y, 4, 1)) * day + 2.0 * 3600.0 - std * 3600.0
+        dst = secs >= a or secs < b
+    }
+    if rule == 4 {
+        a = float(t_sun_last(y, 9)) * day + 2.0 * 3600.0 - std * 3600.0
+        b = float(t_sun_nth(y, 4, 1)) * day + 2.0 * 3600.0 - std * 3600.0
+        dst = secs >= a or secs < b
+    }
+    if dst { return some(std + 1.0) }
+    some(std)
+}
+
+# ---------------------------------------------------------------------------------------------- ask and said
+# __readline() and __flush() are made by the compiler (one line from the keyboard / show what is waiting)
+
+fn ask(p: String) -> String {
+    print!(p)
+    __flush()
+    let r = __readline()
+    if r.is_none() { __panic_plain("ask(): the input ended (nobody typed anything)") }
+    let s = r.unwrap()
+    while s.ends_with("\r") { s = slice(s, 0, len(s) - 1) }
+    s
+}
+
+fn ask_int(p: String) -> Int {
+    forever {
+        let r = ask(p).trim().parse_int()
+        if r.is_ok() { return r.unwrap() }
+        print("That is not a whole number, try again.")
+    }
+    0
+}
+
+fn ask_u(p: String) -> Int {
+    forever {
+        let r = ask(p).trim().parse_int()
+        if r.is_ok() and r.unwrap() >= 0 { return r.unwrap() }
+        print("That is not a whole number that is 0 or more, try again.")
+    }
+    0
+}
+
+fn ask_float(p: String) -> Float {
+    forever {
+        let r = ask(p).trim().parse_float()
+        if r.is_ok() { return r.unwrap() }
+        print("That is not a number, try again.")
+    }
+    0.0
+}
+
+fn t_one_char(s: String) -> Option of Char {
+    let cs = s.chars()
+    if len(cs) == 1 { return some(cs[0]) }
+    none
+}
+
+fn t_yes_no(s: String) -> Option of Bool {
+    let w = s.trim().lower()
+    if w in ["yes", "y", "true", "on", "1"] { return some(true) }
+    if w in ["no", "n", "false", "off", "0"] { return some(false) }
+    none
+}
+
+fn ask_char(p: String) -> Char {
+    forever {
+        let r = t_one_char(ask(p))
+        if r.is_some() { return r.unwrap() }
+        print("Type exactly one character, try again.")
+    }
+    ' '
+}
+
+fn ask_bool(p: String) -> Bool {
+    forever {
+        let r = t_yes_no(ask(p))
+        if r.is_some() { return r.unwrap() }
+        print("Type yes or no, try again.")
+    }
+    false
+}
+
+fn said_raw(p: String, stop: String) -> Option of String {
+    let s = ask(p)
+    if s.trim().lower() == stop.trim().lower() { return none }
+    some(s)
+}
+
+fn said_opt_text(p: String, stop: String) -> Option of String {
+    said_raw(p, stop)
+}
+
+fn said_opt_int(p: String, stop: String) -> Option of Int {
+    forever {
+        let s = said_raw(p, stop)
+        if s.is_none() { return none }
+        let r = s.unwrap().trim().parse_int()
+        if r.is_ok() { return some(r.unwrap()) }
+        print("That is not a whole number, try again.")
+    }
+    none
+}
+
+fn said_opt_u(p: String, stop: String) -> Option of Int {
+    forever {
+        let s = said_raw(p, stop)
+        if s.is_none() { return none }
+        let r = s.unwrap().trim().parse_int()
+        if r.is_ok() and r.unwrap() >= 0 { return some(r.unwrap()) }
+        print("That is not a whole number that is 0 or more, try again.")
+    }
+    none
+}
+
+fn said_opt_float(p: String, stop: String) -> Option of Float {
+    forever {
+        let s = said_raw(p, stop)
+        if s.is_none() { return none }
+        let r = s.unwrap().trim().parse_float()
+        if r.is_ok() { return some(r.unwrap()) }
+        print("That is not a number, try again.")
+    }
+    none
+}
+
+fn said_opt_char(p: String, stop: String) -> Option of Char {
+    forever {
+        let s = said_raw(p, stop)
+        if s.is_none() { return none }
+        let r = t_one_char(s.unwrap())
+        if r.is_some() { return r }
+        print("Type exactly one character, try again.")
+    }
+    none
+}
+
+fn said_opt_bool(p: String, stop: String) -> Option of Bool {
+    forever {
+        let s = said_raw(p, stop)
+        if s.is_none() { return none }
+        let r = t_yes_no(s.unwrap())
+        if r.is_some() { return r }
+        print("Type yes or no, try again.")
+    }
+    none
+}
+
+# ---------------------------------------------------------------------------------------------- Set tools
+fn set_union(a, b) {
+    let r = a
+    for x in b { r.add(x) }
+    r
+}
+
+fn set_both(a, b) {
+    let r = a
+    for x in a {
+        if not b.has(x) { r.remove(x) }
+    }
+    r
+}
+
+fn set_minus(a, b) {
+    let r = a
+    for x in b { r.remove(x) }
+    r
+}
+
+fn set_is_subset(a, b) {
+    for x in a {
+        if not b.has(x) { return false }
+    }
+    true
+}
+
+# ---------------------------------------------------------------------------------------------- stdin
+fn stdin_read_line() -> Option of String {
+    let r = __readline()
+    if r.is_none() { return none }
+    let s = r.unwrap()
+    while s.ends_with("\r") { s = slice(s, 0, len(s) - 1) }
+    some(s)
+}
+
+fn stdin_read_all() -> String {
+    __readall()
+}
+
+fn stdin_lines() -> List of String {
+    __readall().lines()
+}
+
+# ---------------------------------------------------------------------------------------------- product / average
+fn product_int(xs: List of Int) -> Int {
+    let p = 1
+    for x in xs { p = p * x }
+    p
+}
+
+fn product_float(xs: List of Float) -> Float {
+    let p = 1.0
+    for x in xs { p = p * x }
+    p
+}
+
+fn average_int(xs: List of Int) -> Float {
+    if len(xs) == 0 { __panic_plain("average(): the list is empty") }
+    let s = 0.0
+    for x in xs { s = s + float(x) }
+    s / float(len(xs))
+}
+
+fn average_float(xs: List of Float) -> Float {
+    if len(xs) == 0 { __panic_plain("average(): the list is empty") }
+    let s = 0.0
+    for x in xs { s = s + x }
+    s / float(len(xs))
+}
+
+# ---------------------------------------------------------------------------------------------- {x:~.N}
+# {x:~.N}: the text of the number with N digits after the point; zeros at the end (and a lone point) are dropped, "-0" is "0"
+fn fmt_trim(s: String) -> String {
+    let out = s
+    if out.contains(".") {
+        while out.ends_with("0") { out = slice(out, 0, len(out) - 1) }
+        if out.ends_with(".") { out = slice(out, 0, len(out) - 1) }
+    }
+    if out == "-0" { out = "0" }
+    out
+}
+
+# ---------------------------------------------------------------------------------------------- {x:e}
+# s is the plain text of a number (like 1500 or 0.00012); the answer is 1.5e3 / 1.2e-4
+fn fmt_exp(s0: String, upper: Bool) -> String {
+    let s = s0
+    let sign = ""
+    if s.starts_with("-") {
+        sign = "-"
+        s = slice(s, 1, len(s))
+    }
+    let parts = s.split(".")
+    let ip = parts[0]
+    let fp = ""
+    if len(parts) > 1 { fp = parts[1] }
+    let digits = ip + fp
+    let ex = len(ip) - 1
+    while len(digits) > 1 and digits.starts_with("0") {
+        digits = slice(digits, 1, len(digits))
+        ex = ex - 1
+    }
+    while len(digits) > 1 and digits.ends_with("0") { digits = slice(digits, 0, len(digits) - 1) }
+    if digits == "0" { ex = 0 }
+    let mant = slice(digits, 0, 1)
+    if len(digits) > 1 { mant = mant + "." + slice(digits, 1, len(digits)) }
+    let e = "e"
+    if upper { e = "E" }
+    sign + mant + e + text(ex)
+}
+
+# ---- ask float("..") || s : what the user typed, tried as a number (None when it does not fit)
+fn p_int(t: String) -> Option of Int {
+    let r = t.trim().parse_int()
+    if r.is_ok() { return some(r.unwrap()) }
+    none
+}
+
+fn p_u(t: String) -> Option of Int {
+    let r = t.trim().parse_int()
+    if r.is_ok() and r.unwrap() >= 0 { return some(r.unwrap()) }
+    none
+}
+
+fn p_float(t: String) -> Option of Float {
+    let r = t.trim().parse_float()
+    if r.is_ok() { return some(r.unwrap()) }
+    none
+}
+
+fn p_char(t: String) -> Option of Char {
+    t_one_char(t)
+}
+
+fn p_bool(t: String) -> Option of Bool {
+    t_yes_no(t)
+}
+
+# ---- letters: how a reader counts the letters of a text (a letter with its marks is one letter)
+fn t_mark(u: Int) -> Bool {
+    let o = bit_and(u, 127)
+    if u >= 2304 and u <= 3583 {
+        if o <= 3 { return u != 2362 and u != 2363 }
+        if o >= 58 and o <= 79 and o != 61 { return u != 2362 and u != 2363 }
+        if o >= 81 and o <= 87 { return true }
+        if o == 98 or o == 99 { return true }
+    }
+    if u >= 1425 and u <= 1469 { return true }
+    if u >= 1471 and u <= 1479 { return true }
+    if u >= 1611 and u <= 1631 { return true }
+    if u == 1648 or u == 3633 { return true }
+    if u >= 3636 and u <= 3642 { return true }
+    if u >= 3655 and u <= 3662 { return true }
+    if u == 3761 { return true }
+    if u >= 3764 and u <= 3772 { return true }
+    if u >= 3784 and u <= 3789 { return true }
+    if u >= 6832 and u <= 6911 { return true }
+    if u >= 8400 and u <= 8447 { return true }
+    if u >= 768 and u <= 879 { return true }
+    if u == 8205 or u == 8204 { return true }
+    if u >= 65024 and u <= 65039 { return true }
+    u >= 127995 and u <= 127999
+}
+
+fn letter_list(s: String) -> List of String {
+    let out: List of String = []
+    let join_next = false
+    for c in s.chars() {
+        let u = char_code(c)
+        if (t_mark(u) or join_next) and len(out) > 0 {
+            let last = len(out) - 1
+            out[last] = out[last] + text(c)
+        }
+        if not ((t_mark(u) or join_next) and len(out) > 0) { out.add(text(c)) }
+        join_next = (u >= 2304 and u <= 3583 and bit_and(u, 127) == 77) or u == 3530 or u == 8205
+    }
+    out
+}
+
+fn letters(s: String) -> Int {
+    len(letter_list(s))
+}
+
+# ---- list.count(x): how many items equal x
+fn list_count(xs, x) {
+    let n = 0
+    for y in xs {
+        if y == x { n += 1 }
+    }
+    n
+}
+
+# ---- list.index_of(x): the place of the first item equal to x, or -1
+fn list_index_of(xs, x) {
+    let at = 0
+    for y in xs {
+        if y == x { return at }
+        at += 1
+    }
+    -1
+}
+
+# ---- tests on one Char (letters of other scripts are matched by their common ranges)
+fn char_is_digit(c: Char) -> Bool {
+    let u = char_code(c)
+    u >= 48 and u <= 57
+}
+
+fn char_is_space(c: Char) -> Bool {
+    let u = char_code(c)
+    if u >= 9 and u <= 13 { return true }
+    if u == 32 or u == 133 or u == 160 or u == 5760 or u == 8232 or u == 8233 or u == 8239 or u == 8287 or u == 12288 { return true }
+    u >= 8192 and u <= 8202
+}
+
+fn char_is_upper(c: Char) -> Bool {
+    let u = char_code(c)
+    if u < 128 { return u >= 65 and u <= 90 }
+    from_code(u) != c.lower() and from_code(u) == c
+}
+
+fn char_is_lower(c: Char) -> Bool {
+    let u = char_code(c)
+    if u < 128 { return u >= 97 and u <= 122 }
+    c.upper() != c
+}
+
+fn char_is_letter(c: Char) -> Bool {
+    let u = char_code(c)
+    if u < 128 { return (u >= 65 and u <= 90) or (u >= 97 and u <= 122) }
+    if u == 170 or u == 181 or u == 186 { return true }
+    if u >= 192 and u <= 591 { return u != 215 and u != 247 }
+    if u >= 880 and u <= 1327 { return not (u == 894 or u == 903 or u == 900 or u == 901 or u == 902 and false) }
+    if u >= 1488 and u <= 1514 { return true }
+    if u >= 1568 and u <= 1610 { return true }
+    if u >= 2304 and u <= 3583 {
+        let o = bit_and(u, 127)
+        if t_mark(u) { return false }
+        if o >= 100 and o <= 111 { return false }
+        return o >= 4
+    }
+    if u >= 3585 and u <= 3630 { return true }
+    if u >= 12353 and u <= 12438 { return true }
+    if u >= 12449 and u <= 12538 { return true }
+    if u >= 19968 and u <= 40959 { return true }
+    u >= 44032 and u <= 55203
+}
+
+# ---- min / max of a List of String, Char or Bool
+fn list_min(xs) {
+    if len(xs) == 0 { __panic_plain("min(): the list is empty") }
+    let best = xs[0]
+    for y in xs {
+        if y < best { best = y }
+    }
+    best
+}
+
+fn list_max(xs) {
+    if len(xs) == 0 { __panic_plain("max(): the list is empty") }
+    let best = xs[0]
+    for y in xs {
+        if y > best { best = y }
+    }
+    best
+}
+
+# ---------------------------------------------------------------------------------------- json, hash, base64 (Go 47)
+# A Json value is one of these seven choices.  The names start with J so they never clash with your own names.
+enum Json {
+    JNull
+    JBool(jb: Bool)
+    JInt(jn: Int)
+    JFloat(jf: Float)
+    JText(js: String)
+    JList(jitems: List of Json)
+    JObj(jkeys: List of String, jvals: List of Json)
+}
+
+
+fn h_hex(x: Int) -> String {
+    if x == 0 { return "0" }
+    let digs = "0123456789abcdef".chars()
+    let parts: List of String = []
+    let n = x
+    while n > 0 {
+        parts.add(text(digs[n % 16]))
+        n = n / 16
+    }
+    parts.reversed().join("")
+}
+
+fn j_dq() -> String { text(from_code(34)) }
+fn j_bs() -> String { text(from_code(92)) }
+fn j_lb() -> String { text(from_code(123)) }
+fn j_rb() -> String { text(from_code(125)) }
+
+# a text as a json text with quotes
+fn json_quote(s: String) -> String {
+    let parts: List of String = []
+    parts.add(j_dq())
+    for c in s.chars() {
+        let k = char_code(c)
+        if k == 34 {
+            parts.add(j_bs() + j_dq())
+            continue
+        }
+        if k == 92 {
+            parts.add(j_bs() + j_bs())
+            continue
+        }
+        if k == 10 {
+            parts.add(j_bs() + "n")
+            continue
+        }
+        if k == 13 {
+            parts.add(j_bs() + "r")
+            continue
+        }
+        if k == 9 {
+            parts.add(j_bs() + "t")
+            continue
+        }
+        if k < 32 {
+            let h = "0000" + h_hex(k)
+            parts.add(j_bs() + "u" + slice(h, len(h) - 4, len(h)))
+            continue
+        }
+        parts.add(text(c))
+    }
+    parts.add(j_dq())
+    parts.join("")
+}
+
+fn json_newline(pretty: Bool, depth: Int) -> String {
+    if not pretty { return "" }
+    "\n" + "  ".repeat(depth)
+}
+
+fn json_put(j: Json, pretty: Bool, depth: Int, &out: List of String) {
+    if j is JNull {
+        out.add("null")
+        return
+    }
+    if j is JBool(b1) {
+        if b1 { out.add("true") } else { out.add("false") }
+        return
+    }
+    if j is JInt(n1) {
+        out.add(text(n1))
+        return
+    }
+    if j is JFloat(f1) {
+        if f1 - f1 != 0.0 { out.add("null") } else { out.add(text(f1)) }
+        return
+    }
+    if j is JText(t1) {
+        out.add(json_quote(t1))
+        return
+    }
+    if j is JList(xs) {
+        if len(xs) == 0 {
+            out.add("[]")
+            return
+        }
+        out.add("[")
+        for i in 0..len(xs) {
+            if i > 0 { out.add(",") }
+            out.add(json_newline(pretty, depth + 1))
+            json_put(xs[i], pretty, depth + 1, &out)
+        }
+        out.add(json_newline(pretty, depth))
+        out.add("]")
+        return
+    }
+    if j is JObj(ks, vs) {
+        if len(ks) == 0 {
+            out.add(j_lb() + j_rb())
+            return
+        }
+        out.add(j_lb())
+        for i in 0..len(ks) {
+            if i > 0 { out.add(",") }
+            out.add(json_newline(pretty, depth + 1))
+            out.add(json_quote(ks[i]))
+            out.add(":")
+            if pretty { out.add(" ") }
+            json_put(vs[i], pretty, depth + 1, &out)
+        }
+        out.add(json_newline(pretty, depth))
+        out.add(j_rb())
+    }
+}
+
+fn json_text(j: Json, pretty: Bool) -> String {
+    let out: List of String = []
+    json_put(j, pretty, 0, &out)
+    out.join("")
+}
+
+# ---- reading json text
+struct JP {
+    chars: List of Char
+    i: Int
+    err: String
+}
+
+fn jp_at(&p: JP, k: Int) -> Int {
+    if k < 0 or k >= len(p.chars) { return -1 }
+    char_code(p.chars[k])
+}
+
+fn jp_fail(&p: JP, what: String) {
+    if p.err != "" { return }
+    let line = 1
+    let col = 1
+    let k = 0
+    while k < p.i and k < len(p.chars) {
+        if char_code(p.chars[k]) == 10 {
+            line = line + 1
+            col = 1
+        } else {
+            col = col + 1
+        }
+        k = k + 1
+    }
+    p.err = "not valid json at line " + text(line) + ", column " + text(col) + ": " + what
+}
+
+fn jp_space(c: Int) -> Bool {
+    if c == 32 or (c >= 9 and c <= 13) or c == 133 or c == 160 or c == 5760 { return true }
+    if c >= 8192 and c <= 8202 { return true }
+    c == 8232 or c == 8233 or c == 8239 or c == 8287 or c == 12288
+}
+
+fn jp_ws(&p: JP) {
+    while p.i < len(p.chars) and jp_space(char_code(p.chars[p.i])) { p.i = p.i + 1 }
+}
+
+fn jp_word(&p: JP, w: String) -> Bool {
+    let wc = w.chars()
+    let k = 0
+    while k < len(wc) {
+        if p.i + k >= len(p.chars) { return false }
+        if p.chars[p.i + k] != wc[k] { return false }
+        k = k + 1
+    }
+    p.i = p.i + len(wc)
+    true
+}
+
+fn jp_hex(c: Int) -> Int {
+    if c >= 48 and c <= 57 { return c - 48 }
+    if c >= 97 and c <= 102 { return c - 87 }
+    if c >= 65 and c <= 70 { return c - 55 }
+    -1
+}
+
+fn jp_string(&p: JP) -> String {
+    p.i = p.i + 1
+    let parts: List of String = []
+    while p.i < len(p.chars) {
+        let ch = p.chars[p.i]
+        let c = char_code(ch)
+        p.i = p.i + 1
+        if c == 34 { return parts.join("") }
+        if c != 92 {
+            parts.add(text(ch))
+            continue
+        }
+        let e = 32
+        if p.i < len(p.chars) { e = char_code(p.chars[p.i]) }
+        p.i = p.i + 1
+        if e == 110 {
+            parts.add("\n")
+            continue
+        }
+        if e == 116 {
+            parts.add("\t")
+            continue
+        }
+        if e == 114 {
+            parts.add("\r")
+            continue
+        }
+        if e == 98 {
+            parts.add(text(from_code(8)))
+            continue
+        }
+        if e == 102 {
+            parts.add(text(from_code(12)))
+            continue
+        }
+        if e == 34 or e == 92 or e == 47 {
+            parts.add(text(from_code(e)))
+            continue
+        }
+        if e == 117 {
+            let v = 0
+            let digits = 0
+            let good = true
+            let k = p.i
+            while k < p.i + 4 and k < len(p.chars) {
+                let d = jp_hex(char_code(p.chars[k]))
+                if d < 0 { good = false }
+                v = v * 16 + d
+                digits = digits + 1
+                k = k + 1
+            }
+            p.i = p.i + 4
+            if digits == 0 or not good or (v >= 55296 and v <= 57343) {
+                p.i = p.i - 1
+                jp_fail(&p, "a wrong " + j_bs() + "u code")
+                return ""
+            }
+            parts.add(text(from_code(v)))
+            continue
+        }
+        p.i = p.i - 1
+        jp_fail(&p, "a wrong " + j_bs() + " in the text")
+        return ""
+    }
+    jp_fail(&p, "a text has no closing " + j_dq())
+    ""
+}
+
+fn jp_value(&p: JP, depth: Int) -> Json {
+    if depth > 200 {
+        jp_fail(&p, "it is nested too deep")
+        return JNull
+    }
+    jp_ws(&p)
+    if p.i >= len(p.chars) {
+        jp_fail(&p, "the text ended too early")
+        return JNull
+    }
+    let c = jp_at(&p, p.i)
+    if c == 123 {
+        p.i = p.i + 1
+        let ks: List of String = []
+        let vs: List of Json = []
+        jp_ws(&p)
+        if jp_at(&p, p.i) == 125 {
+            p.i = p.i + 1
+            return JObj(ks, vs)
+        }
+        while true {
+            jp_ws(&p)
+            if jp_at(&p, p.i) != 34 {
+                jp_fail(&p, "a name in " + j_dq() + "quotes" + j_dq() + " was expected")
+                return JNull
+            }
+            let key = jp_string(&p)
+            if p.err != "" { return JNull }
+            jp_ws(&p)
+            if jp_at(&p, p.i) != 58 {
+                jp_fail(&p, "a ':' was expected after the name")
+                return JNull
+            }
+            p.i = p.i + 1
+            let x = jp_value(&p, depth + 1)
+            if p.err != "" { return JNull }
+            ks.add(key)
+            vs.add(x)
+            jp_ws(&p)
+            if jp_at(&p, p.i) == 44 {
+                p.i = p.i + 1
+                continue
+            }
+            if jp_at(&p, p.i) == 125 {
+                p.i = p.i + 1
+                return JObj(ks, vs)
+            }
+            jp_fail(&p, "a ',' or '" + j_rb() + "' was expected")
+            return JNull
+        }
+    }
+    if c == 91 {
+        p.i = p.i + 1
+        let xs: List of Json = []
+        jp_ws(&p)
+        if jp_at(&p, p.i) == 93 {
+            p.i = p.i + 1
+            return JList(xs)
+        }
+        while true {
+            x = jp_value(&p, depth + 1)
+            if p.err != "" { return JNull }
+            xs.add(x)
+            jp_ws(&p)
+            if jp_at(&p, p.i) == 44 {
+                p.i = p.i + 1
+                continue
+            }
+            if jp_at(&p, p.i) == 93 {
+                p.i = p.i + 1
+                return JList(xs)
+            }
+            jp_fail(&p, "a ',' or ']' was expected")
+            return JNull
+        }
+    }
+    if c == 34 {
+        let s = jp_string(&p)
+        if p.err != "" { return JNull }
+        return JText(s)
+    }
+    if c == 116 {
+        if jp_word(&p, "true") { return JBool(true) }
+        jp_fail(&p, "unknown word")
+        return JNull
+    }
+    if c == 102 {
+        if jp_word(&p, "false") { return JBool(false) }
+        jp_fail(&p, "unknown word")
+        return JNull
+    }
+    if c == 110 {
+        if jp_word(&p, "null") { return JNull }
+        jp_fail(&p, "unknown word")
+        return JNull
+    }
+    if c == 45 or (c >= 48 and c <= 57) {
+        let st = p.i
+        p.i = p.i + 1
+        while p.i < len(p.chars) {
+            let d = jp_at(&p, p.i)
+            if (d >= 48 and d <= 57) or d == 46 or d == 101 or d == 69 or d == 43 or d == 45 {
+                p.i = p.i + 1
+            } else {
+                break
+            }
+        }
+        let pieces: List of String = []
+        for k in st..p.i { pieces.add(text(p.chars[k])) }
+        let t = pieces.join("")
+        let r = t.parse_int()
+        if r.is_ok() { return JInt(r.unwrap()) }
+        let r2 = t.parse_float()
+        if r2.is_ok() { return JFloat(r2.unwrap()) }
+        p.i = st
+        jp_fail(&p, "this is not a number")
+        return JNull
+    }
+    jp_fail(&p, "a value was expected (a number, " + j_dq() + "text" + j_dq() + ", true, false, null, [ ] or { })")
+    JNull
+}
+
+fn json_parse(s: String) -> Result of Json {
+    let p = JP(s.chars(), 0, "")
+    let v = jp_value(&p, 0)
+    if p.err != "" { return fail(p.err) }
+    jp_ws(&p)
+    if p.i < len(p.chars) {
+        jp_fail(&p, "something extra came after the value")
+        return fail(p.err)
+    }
+    ok(v)
+}
+
+# ---- looking inside a Json value
+fn json_get(j: Json, key: String) -> Option of Json {
+    if j is JObj(ks, vs) {
+        for k in 0..len(ks) {
+            if ks[k] == key { return some(vs[k]) }
+        }
+    }
+    none
+}
+
+fn json_at(j: Json, i: Int) -> Option of Json {
+    if j is JList(xs) {
+        let n = len(xs)
+        let k = i
+        if i < 0 { k = i + n }
+        if k >= 0 and k < n { return some(xs[k]) }
+    }
+    none
+}
+
+fn json_is_list(j: Json) -> Bool {
+    if j is JList(xs) { return true }
+    false
+}
+
+fn json_dig(j: Json, path: String) -> Option of Json {
+    let cur = j
+    for part in path.split(".") {
+        if part == "" { continue }
+        let r = part.parse_int()
+        let found: Option of Json = none
+        if r.is_ok() and json_is_list(cur) {
+            found = json_at(cur, r.unwrap())
+        } else {
+            found = json_get(cur, part)
+        }
+        if found.is_none() { return none }
+        cur = found.unwrap()
+    }
+    some(cur)
+}
+
+fn json_as_text(j: Json) -> Option of String {
+    if j is JText(t1) { return some(t1) }
+    none
+}
+
+fn json_as_int(j: Json) -> Option of Int {
+    if j is JInt(n1) { return some(n1) }
+    if j is JFloat(f1) {
+        if abs(f1) < 9000000000000000000.0 and float(floor(f1)) == f1 { return some(floor(f1)) }
+    }
+    none
+}
+
+fn json_as_float(j: Json) -> Option of Float {
+    if j is JInt(n1) { return some(float(n1)) }
+    if j is JFloat(f1) { return some(f1) }
+    none
+}
+
+fn json_as_bool(j: Json) -> Option of Bool {
+    if j is JBool(b1) { return some(b1) }
+    none
+}
+
+fn json_get_text(j: Json, path: String) -> Option of String {
+    let d = json_dig(j, path)
+    if d.is_none() { return none }
+    json_as_text(d.unwrap())
+}
+
+fn json_get_int(j: Json, path: String) -> Option of Int {
+    let d = json_dig(j, path)
+    if d.is_none() { return none }
+    json_as_int(d.unwrap())
+}
+
+fn json_get_float(j: Json, path: String) -> Option of Float {
+    let d = json_dig(j, path)
+    if d.is_none() { return none }
+    json_as_float(d.unwrap())
+}
+
+fn json_get_bool(j: Json, path: String) -> Option of Bool {
+    let d = json_dig(j, path)
+    if d.is_none() { return none }
+    json_as_bool(d.unwrap())
+}
+
+fn json_items(j: Json) -> List of Json {
+    if j is JList(xs) { return xs }
+    let e: List of Json = []
+    e
+}
+
+fn json_keys(j: Json) -> List of String {
+    if j is JObj(ks, vs) { return ks }
+    let e: List of String = []
+    e
+}
+
+fn json_is_null(j: Json) -> Bool {
+    if j is JNull { return true }
+    false
+}
+
+fn json_pretty(j: Json) -> String { json_text(j, true) }
+fn json_compact(j: Json) -> String { json_text(j, false) }
+
+# ---- hash and base64 (bytes of a text, 32-bit numbers kept inside an Int)
+fn h_bytes(s: String) -> List of Int {
+    let out: List of Int = []
+    for c in s.chars() {
+        let k = char_code(c)
+        if k < 128 {
+            out.add(k)
+        } else if k < 2048 {
+            out.add(192 + k / 64)
+            out.add(128 + k % 64)
+        } else if k < 65536 {
+            out.add(224 + k / 4096)
+            out.add(128 + (k / 64) % 64)
+            out.add(128 + k % 64)
+        } else {
+            out.add(240 + k / 262144)
+            out.add(128 + (k / 4096) % 64)
+            out.add(128 + (k / 64) % 64)
+            out.add(128 + k % 64)
+        }
+    }
+    out
+}
+
+fn h_m32() -> Int { 4294967295 }
+
+fn h_add(a: Int, b: Int) -> Int { bit_and(a + b, 4294967295) }
+
+fn h_rotr(x: Int, n: Int) -> Int { bit_and(bit_or(shift_right(x, n), shift_left(x, 32 - n)), 4294967295) }
+
+fn h_rotl(x: Int, n: Int) -> Int { bit_and(bit_or(shift_left(x, n), shift_right(x, 32 - n)), 4294967295) }
+
+fn h_not(x: Int) -> Int { bit_xor(x, 4294967295) }
+
+fn h_hex8(x: Int) -> String {
+    let t = "00000000" + h_hex(x)
+    slice(t, len(t) - 8, len(t))
+}
+
+fn h_hex2(x: Int) -> String {
+    let t = "00" + h_hex(x)
+    slice(t, len(t) - 2, len(t))
+}
+
+fn h_pad(data: List of Int, big: Bool) -> List of Int {
+    let m = data
+    let n = len(data)
+    m.add(128)
+    while len(m) % 64 != 56 { m.add(0) }
+    let bits = n * 8
+    for k in 0..8 {
+        let sh = 8 * k
+        if big { sh = 56 - 8 * k }
+        m.add(bit_and(shift_right(bits, sh), 255))
+    }
+    m
+}
+
+fn hash_sha256(s: String) -> String {
+    let kk = [1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298]
+    let h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]
+    let m = h_pad(h_bytes(s), true)
+    let blk = 0
+    while blk < len(m) {
+        let w: List of Int = []
+        for i in 0..16 {
+            let b = blk + 4 * i
+            w.add(m[b] * 16777216 + m[b + 1] * 65536 + m[b + 2] * 256 + m[b + 3])
+        }
+        for i in 16..64 {
+            let s0 = bit_xor(bit_xor(h_rotr(w[i - 15], 7), h_rotr(w[i - 15], 18)), shift_right(w[i - 15], 3))
+            let s1 = bit_xor(bit_xor(h_rotr(w[i - 2], 17), h_rotr(w[i - 2], 19)), shift_right(w[i - 2], 10))
+            w.add(h_add(h_add(w[i - 16], s0), h_add(w[i - 7], s1)))
+        }
+        let v = h
+        for i in 0..64 {
+            let e1 = bit_xor(bit_xor(h_rotr(v[4], 6), h_rotr(v[4], 11)), h_rotr(v[4], 25))
+            let ch = bit_xor(bit_and(v[4], v[5]), bit_and(h_not(v[4]), v[6]))
+            let t1 = h_add(h_add(h_add(v[7], e1), h_add(ch, kk[i])), w[i])
+            let e0 = bit_xor(bit_xor(h_rotr(v[0], 2), h_rotr(v[0], 13)), h_rotr(v[0], 22))
+            let mj = bit_xor(bit_xor(bit_and(v[0], v[1]), bit_and(v[0], v[2])), bit_and(v[1], v[2]))
+            let t2 = h_add(e0, mj)
+            v = [h_add(t1, t2), v[0], v[1], v[2], h_add(v[3], t1), v[4], v[5], v[6]]
+        }
+        for i in 0..8 { h[i] = h_add(h[i], v[i]) }
+        blk = blk + 64
+    }
+    let parts: List of String = []
+    for i in 0..8 { parts.add(h_hex8(h[i])) }
+    parts.join("")
+}
+
+fn hash_md5(s: String) -> String {
+    let sh = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21]
+    let kk = [3614090360, 3905402710, 606105819, 3250441966, 4118548399, 1200080426, 2821735955, 4249261313, 1770035416, 2336552879, 4294925233, 2304563134, 1804603682, 4254626195, 2792965006, 1236535329, 4129170786, 3225465664, 643717713, 3921069994, 3593408605, 38016083, 3634488961, 3889429448, 568446438, 3275163606, 4107603335, 1163531501, 2850285829, 4243563512, 1735328473, 2368359562, 4294588738, 2272392833, 1839030562, 4259657740, 2763975236, 1272893353, 4139469664, 3200236656, 681279174, 3936430074, 3572445317, 76029189, 3654602809, 3873151461, 530742520, 3299628645, 4096336452, 1126891415, 2878612391, 4237533241, 1700485571, 2399980690, 4293915773, 2240044497, 1873313359, 4264355552, 2734768916, 1309151649, 4149444226, 3174756917, 718787259, 3951481745]
+    let a0 = 1732584193
+    let b0 = 4023233417
+    let c0 = 2562383102
+    let d0 = 271733878
+    let m = h_pad(h_bytes(s), false)
+    let blk = 0
+    while blk < len(m) {
+        let w: List of Int = []
+        for i in 0..16 {
+            let b = blk + 4 * i
+            w.add(m[b] + m[b + 1] * 256 + m[b + 2] * 65536 + m[b + 3] * 16777216)
+        }
+        let a = a0
+        let b = b0
+        let c = c0
+        let d = d0
+        for i in 0..64 {
+            let f = 0
+            let g = 0
+            if i < 16 {
+                f = bit_or(bit_and(b, c), bit_and(h_not(b), d))
+                g = i
+            } else if i < 32 {
+                f = bit_or(bit_and(d, b), bit_and(h_not(d), c))
+                g = (5 * i + 1) % 16
+            } else if i < 48 {
+                f = bit_xor(bit_xor(b, c), d)
+                g = (3 * i + 5) % 16
+            } else {
+                f = bit_xor(c, bit_or(b, h_not(d)))
+                g = (7 * i) % 16
+            }
+            let f2 = h_add(h_add(f, a), h_add(kk[i], w[g]))
+            a = d
+            d = c
+            c = b
+            b = h_add(b, h_rotl(f2, sh[i]))
+        }
+        a0 = h_add(a0, a)
+        b0 = h_add(b0, b)
+        c0 = h_add(c0, c)
+        d0 = h_add(d0, d)
+        blk = blk + 64
+    }
+    let parts: List of String = []
+    for x in [a0, b0, c0, d0] {
+        for k in 0..4 { parts.add(h_hex2(bit_and(shift_right(x, 8 * k), 255))) }
+    }
+    parts.join("")
+}
+
+fn b64_table() -> String { "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" }
+
+fn base64_encode(s: String) -> String {
+    let data = h_bytes(s)
+    let tb = b64_table().chars()
+    let parts: List of String = []
+    let k = 0
+    while k < len(data) {
+        let left = len(data) - k
+        let b1 = data[k]
+        let b2 = 0
+        let b3 = 0
+        if left > 1 { b2 = data[k + 1] }
+        if left > 2 { b3 = data[k + 2] }
+        let n = b1 * 65536 + b2 * 256 + b3
+        parts.add(text(tb[bit_and(shift_right(n, 18), 63)]))
+        parts.add(text(tb[bit_and(shift_right(n, 12), 63)]))
+        if left > 1 { parts.add(text(tb[bit_and(shift_right(n, 6), 63)])) } else { parts.add("=") }
+        if left > 2 { parts.add(text(tb[bit_and(n, 63)])) } else { parts.add("=") }
+        k = k + 3
+    }
+    parts.join("")
+}
+
+# bytes -> text when they are good utf-8 (same rules as Rust), else an empty list and ok=false
+fn h_utf8(data: List of Int) -> Option of String {
+    let parts: List of String = []
+    let k = 0
+    let n = len(data)
+    while k < n {
+        let b = data[k]
+        if b < 128 {
+            parts.add(text(from_code(b)))
+            k = k + 1
+            continue
+        }
+        let need = 0
+        let cp = 0
+        let lo = 128
+        let hi = 191
+        if b >= 194 and b <= 223 {
+            need = 1
+            cp = b - 192
+        } else if b >= 224 and b <= 239 {
+            need = 2
+            cp = b - 224
+            if b == 224 { lo = 160 }
+            if b == 237 { hi = 159 }
+        } else if b >= 240 and b <= 244 {
+            need = 3
+            cp = b - 240
+            if b == 240 { lo = 144 }
+            if b == 244 { hi = 143 }
+        } else {
+            return none
+        }
+        if k + need > n - 1 { return none }
+        for j in 1..need + 1 {
+            let x = data[k + j]
+            let low = 128
+            let high = 191
+            if j == 1 {
+                low = lo
+                high = hi
+            }
+            if x < low or x > high { return none }
+            cp = cp * 64 + (x - 128)
+        }
+        parts.add(text(from_code(cp)))
+        k = k + need + 1
+    }
+    some(parts.join(""))
+}
+
+fn base64_decode(s: String) -> Result of String {
+    let bits = 0
+    let nb = 0
+    let out: List of Int = []
+    for c in s.chars() {
+        let k = char_code(c)
+        if c == ' ' or k == 61 or (k >= 9 and k <= 13) or jp_space(k) { continue }
+        let v = -1
+        if k >= 65 and k <= 90 { v = k - 65 }
+        if k >= 97 and k <= 122 { v = k - 71 }
+        if k >= 48 and k <= 57 { v = k + 4 }
+        if k == 43 or k == 45 { v = 62 }
+        if k == 47 or k == 95 { v = 63 }
+        if v < 0 { return fail("'" + text(c) + "' is not a base64 letter") }
+        bits = bits * 64 + v
+        nb = nb + 6
+        if nb >= 8 {
+            nb = nb - 8
+            out.add(bit_and(shift_right(bits, nb), 255))
+            bits = bit_and(bits, shift_left(1, nb) - 1)
+        }
+    }
+    let r = h_utf8(out)
+    if r.is_none() { return fail("the decoded bytes are not text") }
+    ok(r.unwrap())
+}
+
+fn json_key_text(j: Json) -> String {
+    if j is JText(t1) { return t1 }
+    json_text(j, false)
+}
+
+# ---------------------------------------------------------------------------------------- regex, url, http, net (Go 48)
+# regex: the pattern is read into a tree (RN), made into small steps (a Prog), and run with a list of places to go back to.
+enum RN {
+    RLit(rc: Int)
+    RAny
+    RSet(rr: List of Int, rneg: Bool)
+    RBol
+    REol
+    RWordB
+    RCat(rcs: List of RN)
+    RAlt(ras: List of RN)
+    RRep(rx: RN, rmin: Int, rmax: Int, rgreedy: Bool)
+    RCap(rcx: RN, ridx: Int)
+}
+
+struct RP {
+    rp_c: List of Int
+    rp_i: Int
+    rp_ncap: Int
+    rp_err: String
+}
+
+fn rp_fail(&p: RP, msg: String) {
+    if p.rp_err == "" { p.rp_err = msg }
+}
+
+fn rp_code(&p: RP, k: Int) -> Int {
+    if k < 0 or k >= len(p.rp_c) { return -1 }
+    p.rp_c[k]
+}
+
+fn rp_chr(c: Int) -> String { text(from_code(c)) }
+
+fn rp_esc(c: Int) -> Int {
+    if c == 110 { return 10 }
+    if c == 116 { return 9 }
+    if c == 114 { return 13 }
+    c
+}
+
+# \d \w \s : the ranges (flat list of pairs), or an empty list when c is not a shorthand letter
+fn rp_short(c: Int) -> List of Int {
+    let out: List of Int = []
+    if c == 100 or c == 68 { out = [48, 57] }
+    if c == 119 or c == 87 { out = [97, 122, 65, 90, 48, 57, 95, 95] }
+    if c == 115 or c == 83 { out = [32, 32, 9, 9, 10, 10, 13, 13] }
+    out
+}
+
+fn rp_alt(&p: RP) -> RN {
+    let items: List of RN = []
+    let x = rp_cat(&p)
+    items.add(x)
+    while p.rp_err == "" and rp_code(&p, p.rp_i) == 124 {
+        p.rp_i = p.rp_i + 1
+        let y = rp_cat(&p)
+        items.add(y)
+    }
+    if len(items) == 1 { return items[0] }
+    RAlt(items)
+}
+
+fn rp_cat(&p: RP) -> RN {
+    let items: List of RN = []
+    while p.rp_err == "" and p.rp_i < len(p.rp_c) and rp_code(&p, p.rp_i) != 124 and rp_code(&p, p.rp_i) != 41 {
+        let x = rp_rep(&p)
+        items.add(x)
+    }
+    RCat(items)
+}
+
+# a number inside { }: -1 when there is none
+fn rp_num(&p: RP) -> Int {
+    let st = p.rp_i
+    let v = 0
+    while p.rp_i < len(p.rp_c) and rp_code(&p, p.rp_i) >= 48 and rp_code(&p, p.rp_i) <= 57 {
+        v = v * 10 + (rp_code(&p, p.rp_i) - 48)
+        p.rp_i = p.rp_i + 1
+        if v > 1000000000 { v = 1000000000 }
+    }
+    if p.rp_i == st { return -1 }
+    v
+}
+
+fn rp_rep(&p: RP) -> RN {
+    let a = rp_atom(&p)
+    if p.rp_err != "" { return a }
+    if p.rp_i >= len(p.rp_c) { return a }
+    let c = rp_code(&p, p.rp_i)
+    let mn = 0
+    let mx = -1
+    if c == 42 {
+        p.rp_i = p.rp_i + 1
+    } else if c == 43 {
+        p.rp_i = p.rp_i + 1
+        mn = 1
+    } else if c == 63 {
+        p.rp_i = p.rp_i + 1
+        mx = 1
+    } else if c == 123 {
+        let save = p.rp_i
+        p.rp_i = p.rp_i + 1
+        let lo = rp_num(&p)
+        let good = false
+        let hi = -1
+        if lo >= 0 and rp_code(&p, p.rp_i) == 125 {
+            p.rp_i = p.rp_i + 1
+            good = true
+            hi = lo
+        }
+        if not good and lo >= 0 and rp_code(&p, p.rp_i) == 44 {
+            p.rp_i = p.rp_i + 1
+            let h2 = rp_num(&p)
+            if rp_code(&p, p.rp_i) == 125 {
+                p.rp_i = p.rp_i + 1
+                good = true
+                hi = h2
+            }
+        }
+        if not good {
+            p.rp_i = save
+            return a
+        }
+        mn = lo
+        mx = hi
+    } else {
+        return a
+    }
+    let greedy = true
+    if p.rp_i < len(p.rp_c) and rp_code(&p, p.rp_i) == 63 {
+        p.rp_i = p.rp_i + 1
+        greedy = false
+    }
+    RRep(a, mn, mx, greedy)
+}
+
+fn rp_atom(&p: RP) -> RN {
+    let c = rp_code(&p, p.rp_i)
+    p.rp_i = p.rp_i + 1
+    if c == 40 {
+        let cap = true
+        if rp_code(&p, p.rp_i) == 63 and rp_code(&p, p.rp_i + 1) == 58 {
+            p.rp_i = p.rp_i + 2
+            cap = false
+        }
+        let idx = 0
+        if cap {
+            p.rp_ncap = p.rp_ncap + 1
+            idx = p.rp_ncap
+        }
+        let inner = rp_alt(&p)
+        if p.rp_err != "" { return inner }
+        if rp_code(&p, p.rp_i) != 41 {
+            rp_fail(&p, "a '(' is never closed")
+            return inner
+        }
+        p.rp_i = p.rp_i + 1
+        if cap { return RCap(inner, idx) }
+        return inner
+    }
+    if c == 91 {
+        let neg = false
+        if rp_code(&p, p.rp_i) == 94 {
+            neg = true
+            p.rp_i = p.rp_i + 1
+        }
+        let r: List of Int = []
+        let first = true
+        while true {
+            if p.rp_i >= len(p.rp_c) {
+                rp_fail(&p, "a '[' is never closed")
+                return RAny
+            }
+            let ch = rp_code(&p, p.rp_i)
+            p.rp_i = p.rp_i + 1
+            if ch == 93 and not first { break }
+            first = false
+            let lo = ch
+            if ch == 92 {
+                if p.rp_i >= len(p.rp_c) {
+                    rp_fail(&p, "a '" + j_bs() + "' at the end")
+                    return RAny
+                }
+                let e = rp_code(&p, p.rp_i)
+                p.rp_i = p.rp_i + 1
+                let sh = rp_short(e)
+                if len(sh) > 0 and e != 68 and e != 87 and e != 83 {
+                    r.extend(sh)
+                    continue
+                }
+                lo = rp_esc(e)
+            }
+            if rp_code(&p, p.rp_i) == 45 and rp_code(&p, p.rp_i + 1) >= 0 and rp_code(&p, p.rp_i + 1) != 93 {
+                let hi = rp_code(&p, p.rp_i + 1)
+                p.rp_i = p.rp_i + 2
+                if hi == 92 {
+                    if p.rp_i >= len(p.rp_c) {
+                        rp_fail(&p, "a '" + j_bs() + "' at the end")
+                        return RAny
+                    }
+                    hi = rp_esc(rp_code(&p, p.rp_i))
+                    p.rp_i = p.rp_i + 1
+                }
+                if hi < lo {
+                    rp_fail(&p, "the range " + rp_chr(lo) + "-" + rp_chr(hi) + " is backwards")
+                    return RAny
+                }
+                r.add(lo)
+                r.add(hi)
+            } else {
+                r.add(lo)
+                r.add(lo)
+            }
+        }
+        return RSet(r, neg)
+    }
+    if c == 46 { return RAny }
+    if c == 94 { return RBol }
+    if c == 36 { return REol }
+    if c == 42 or c == 43 or c == 63 {
+        rp_fail(&p, "'" + rp_chr(c) + "' has nothing before it to repeat")
+        return RAny
+    }
+    if c == 92 {
+        if p.rp_i >= len(p.rp_c) {
+            rp_fail(&p, "a '" + j_bs() + "' at the end")
+            return RAny
+        }
+        e = rp_code(&p, p.rp_i)
+        p.rp_i = p.rp_i + 1
+        if e == 98 { return RWordB }
+        sh = rp_short(e)
+        if len(sh) > 0 { return RSet(sh, e == 68 or e == 87 or e == 83) }
+        return RLit(rp_esc(e))
+    }
+    RLit(c)
+}
+
+# the steps: op a b c   (0 char, 1 any, 2 set(a=start in sets, b=pairs, c=1 when not), 3 start, 4 end, 5 word edge,
+#                        6 split(a first, b second), 7 jump, 8 save slot, 9 mark, 10 no-progress check, 11 done)
+struct Prog {
+    pg_op: List of Int
+    pg_a: List of Int
+    pg_b: List of Int
+    pg_c: List of Int
+    pg_sets: List of Int
+    pg_nreg: Int
+    pg_ncap: Int
+}
+
+fn pg_emit(&g: Prog, op: Int, a: Int, b: Int, c: Int) -> Int {
+    let at = len(g.pg_op)
+    g.pg_op.add(op)
+    g.pg_a.add(a)
+    g.pg_b.add(b)
+    g.pg_c.add(c)
+    at
+}
+
+fn pg_comp(&g: Prog, n: RN) {
+    if n is RLit(c1) {
+        pg_emit(&g, 0, c1, 0, 0)
+        return
+    }
+    if n is RAny {
+        pg_emit(&g, 1, 0, 0, 0)
+        return
+    }
+    if n is RSet(rr1, neg1) {
+        let off = len(g.pg_sets)
+        g.pg_sets.extend(rr1)
+        let flag = 0
+        if neg1 { flag = 1 }
+        pg_emit(&g, 2, off, len(rr1) / 2, flag)
+        return
+    }
+    if n is RBol {
+        pg_emit(&g, 3, 0, 0, 0)
+        return
+    }
+    if n is REol {
+        pg_emit(&g, 4, 0, 0, 0)
+        return
+    }
+    if n is RWordB {
+        pg_emit(&g, 5, 0, 0, 0)
+        return
+    }
+    if n is RCat(xs) {
+        for x in xs { pg_comp(&g, x) }
+        return
+    }
+    if n is RAlt(xs) {
+        let jumps: List of Int = []
+        for k in 0..len(xs) {
+            if k < len(xs) - 1 {
+                let s = pg_emit(&g, 6, 0, 0, 0)
+                g.pg_a[s] = s + 1
+                pg_comp(&g, xs[k])
+                let j = pg_emit(&g, 7, 0, 0, 0)
+                jumps.add(j)
+                g.pg_b[s] = len(g.pg_op)
+            } else {
+                pg_comp(&g, xs[k])
+            }
+        }
+        for j in jumps { g.pg_a[j] = len(g.pg_op) }
+        return
+    }
+    if n is RCap(x1, idx1) {
+        pg_emit(&g, 8, 2 * idx1, 0, 0)
+        pg_comp(&g, x1)
+        pg_emit(&g, 8, 2 * idx1 + 1, 0, 0)
+        return
+    }
+    if n is RRep(x2, mn, mx, greedy) {
+        for k in 0..mn { pg_comp(&g, x2) }
+        if mx < 0 {
+            let reg = g.pg_nreg
+            g.pg_nreg = g.pg_nreg + 1
+            let s = pg_emit(&g, 6, 0, 0, 0)
+            pg_emit(&g, 9, reg, 0, 0)
+            pg_comp(&g, x2)
+            pg_emit(&g, 10, reg, 0, 0)
+            pg_emit(&g, 7, s, 0, 0)
+            if greedy {
+                g.pg_a[s] = s + 1
+                g.pg_b[s] = len(g.pg_op)
+            } else {
+                g.pg_a[s] = len(g.pg_op)
+                g.pg_b[s] = s + 1
+            }
+            return
+        }
+        let splits: List of Int = []
+        for k in 0..(mx - mn) {
+            reg = g.pg_nreg
+            g.pg_nreg = g.pg_nreg + 1
+            s = pg_emit(&g, 6, 0, 0, 0)
+            splits.add(s)
+            pg_emit(&g, 9, reg, 0, 0)
+            pg_comp(&g, x2)
+            pg_emit(&g, 10, reg, 0, 0)
+        }
+        for s in splits {
+            if greedy {
+                g.pg_a[s] = s + 1
+                g.pg_b[s] = len(g.pg_op)
+            } else {
+                g.pg_a[s] = len(g.pg_op)
+                g.pg_b[s] = s + 1
+            }
+        }
+    }
+}
+
+# a pattern made ready; a bad pattern stops the program with a plain message
+fn re_new(who: String, pat: String) -> Prog {
+    let cs: List of Int = []
+    for ch in pat.chars() { cs.add(char_code(ch)) }
+    let p = RP(cs, 0, 0, "")
+    let tree = rp_alt(&p)
+    if p.rp_err == "" and p.rp_i < len(p.rp_c) { rp_fail(&p, "a ')' has no '(' before it") }
+    if p.rp_err != "" { __panic_plain(who + "(): the pattern '" + pat + "' is not right: " + p.rp_err) }
+    let e1: List of Int = []
+    let e2: List of Int = []
+    let e3: List of Int = []
+    let e4: List of Int = []
+    let e5: List of Int = []
+    let g = Prog(e1, e2, e3, e4, e5, 0, p.rp_ncap)
+    pg_comp(&g, tree)
+    pg_emit(&g, 11, 0, 0, 0)
+    g
+}
+
+fn re_isw(c: Int) -> Bool { (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95 }
+
+# run the steps from one start place: the slots (slot 0/1 = whole match, 2.. = groups, then marks) or an empty list
+fn re_run(g: Prog, s: List of Int, start: Int) -> List of Int {
+    let nslots = 2 * (g.pg_ncap + 1) + g.pg_nreg
+    let slots: List of Int = []
+    for k in 0..nslots { slots.add(-1) }
+    let stack: List of Int = []
+    let n = len(s)
+    let pc = 0
+    let pos = start
+    let base = 2 * (g.pg_ncap + 1)
+    while true {
+        let op = g.pg_op[pc]
+        let bad = false
+        if op == 11 {
+            slots[0] = start
+            slots[1] = pos
+            return slots
+        }
+        if op == 0 {
+            if pos < n and s[pos] == g.pg_a[pc] {
+                pc = pc + 1
+                pos = pos + 1
+            } else {
+                bad = true
+            }
+        }
+        if op == 1 {
+            if pos < n and s[pos] != 10 {
+                pc = pc + 1
+                pos = pos + 1
+            } else {
+                bad = true
+            }
+        }
+        if op == 2 {
+            let hit = false
+            if pos < n {
+                let c = s[pos]
+                for k in 0..g.pg_b[pc] {
+                    if c >= g.pg_sets[g.pg_a[pc] + 2 * k] and c <= g.pg_sets[g.pg_a[pc] + 2 * k + 1] { hit = true }
+                }
+            }
+            let want = g.pg_c[pc] == 0
+            if pos < n and hit == want {
+                pc = pc + 1
+                pos = pos + 1
+            } else {
+                bad = true
+            }
+        }
+        if op == 3 {
+            if pos == 0 { pc = pc + 1 } else { bad = true }
+        }
+        if op == 4 {
+            if pos == n { pc = pc + 1 } else { bad = true }
+        }
+        if op == 5 {
+            let a = pos > 0 and re_isw(s[pos - 1])
+            let b = pos < n and re_isw(s[pos])
+            if a != b { pc = pc + 1 } else { bad = true }
+        }
+        if op == 6 {
+            stack.add(0)
+            stack.add(g.pg_b[pc])
+            stack.add(pos)
+            pc = g.pg_a[pc]
+        }
+        if op == 7 { pc = g.pg_a[pc] }
+        if op == 8 {
+            stack.add(1)
+            stack.add(g.pg_a[pc])
+            stack.add(slots[g.pg_a[pc]])
+            slots[g.pg_a[pc]] = pos
+            pc = pc + 1
+        }
+        if op == 9 {
+            stack.add(1)
+            stack.add(base + g.pg_a[pc])
+            stack.add(slots[base + g.pg_a[pc]])
+            slots[base + g.pg_a[pc]] = pos
+            pc = pc + 1
+        }
+        if op == 10 {
+            if slots[base + g.pg_a[pc]] == pos { bad = true } else { pc = pc + 1 }
+        }
+        if bad {
+            let went = false
+            while len(stack) > 0 and not went {
+                let k3 = len(stack)
+                let kind = stack[k3 - 3]
+                let v1 = stack[k3 - 2]
+                let v2 = stack[k3 - 1]
+                stack.truncate(k3 - 3)
+                if kind == 1 {
+                    slots[v1] = v2
+                } else {
+                    pc = v1
+                    pos = v2
+                    went = true
+                }
+            }
+            if not went {
+                let e: List of Int = []
+                return e
+            }
+        }
+    }
+    let e2: List of Int = []
+    e2
+}
+
+# the first match at or after `from`: slots, or an empty list
+fn re_at(g: Prog, s: List of Int, from: Int) -> List of Int {
+    let st = from
+    while st <= len(s) {
+        let r = re_run(g, s, st)
+        if len(r) > 0 { return r }
+        st = st + 1
+    }
+    let e: List of Int = []
+    e
+}
+
+fn re_codes(t: String) -> List of Int {
+    let cs: List of Int = []
+    for ch in t.chars() { cs.add(char_code(ch)) }
+    cs
+}
+
+fn re_sub(s: List of Int, a: Int, b: Int) -> String {
+    let parts: List of String = []
+    for k in a..b { parts.add(text(from_code(s[k]))) }
+    parts.join("")
+}
+
+# every match: [start, end, ...slots] flattened one match after the other (each of slot count n)
+fn re_all(g: Prog, s: List of Int) -> List of List of Int {
+    let out: List of List of Int = []
+    let from = 0
+    while from <= len(s) {
+        let r = re_at(g, s, from)
+        if len(r) == 0 { break }
+        out.add(r)
+        if r[1] == r[0] { from = r[1] + 1 } else { from = r[1] }
+    }
+    out
+}
+
+fn regex_matches(p: String, t: String) -> Bool {
+    let g = re_new("regex.matches", p)
+    let r = re_at(g, re_codes(t), 0)
+    len(r) > 0
+}
+
+fn regex_find(p: String, t: String) -> Option of String {
+    let g = re_new("regex.find", p)
+    let s = re_codes(t)
+    let r = re_at(g, s, 0)
+    if len(r) == 0 { return none }
+    some(re_sub(s, r[0], r[1]))
+}
+
+fn regex_find_all(p: String, t: String) -> List of String {
+    let g = re_new("regex.find_all", p)
+    let s = re_codes(t)
+    let out: List of String = []
+    for r in re_all(g, s) { out.add(re_sub(s, r[0], r[1])) }
+    out
+}
+
+fn regex_groups(p: String, t: String) -> Option of List of String {
+    let g = re_new("regex.groups", p)
+    let s = re_codes(t)
+    let r = re_at(g, s, 0)
+    if len(r) == 0 { return none }
+    let out: List of String = []
+    for k in 1..(g.pg_ncap + 1) {
+        if r[2 * k] >= 0 and r[2 * k + 1] >= 0 { out.add(re_sub(s, r[2 * k], r[2 * k + 1])) } else { out.add("") }
+    }
+    some(out)
+}
+
+fn regex_replace(p: String, t: String, with: String) -> String {
+    let g = re_new("regex.replace", p)
+    let s = re_codes(t)
+    let w = re_codes(with)
+    let parts: List of String = []
+    let last = 0
+    for r in re_all(g, s) {
+        parts.add(re_sub(s, last, r[0]))
+        let i = 0
+        while i < len(w) {
+            if w[i] == 36 and i + 1 < len(w) and w[i + 1] >= 48 and w[i + 1] <= 57 {
+                let gi = w[i + 1] - 48
+                if gi == 0 {
+                    parts.add(re_sub(s, r[0], r[1]))
+                } else if gi <= g.pg_ncap and r[2 * gi] >= 0 and r[2 * gi + 1] >= 0 {
+                    parts.add(re_sub(s, r[2 * gi], r[2 * gi + 1]))
+                }
+                i = i + 2
+            } else {
+                parts.add(text(from_code(w[i])))
+                i = i + 1
+            }
+        }
+        last = r[1]
+    }
+    parts.add(re_sub(s, last, len(s)))
+    parts.join("")
+}
+
+fn regex_split(p: String, t: String) -> List of String {
+    let g = re_new("regex.split", p)
+    let s = re_codes(t)
+    let out: List of String = []
+    let last = 0
+    for r in re_all(g, s) {
+        if r[1] == r[0] { continue }
+        out.add(re_sub(s, last, r[0]))
+        last = r[1]
+    }
+    out.add(re_sub(s, last, len(s)))
+    out
+}
+
+# ---- url
+fn u_hex2(x: Int) -> String {
+    let digs = "0123456789ABCDEF".chars()
+    text(digs[x / 16]) + text(digs[x % 16])
+}
+
+fn url_encode(t: String) -> String {
+    let parts: List of String = []
+    for b in h_bytes(t) {
+        if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 45 or b == 95 or b == 46 or b == 126 {
+            parts.add(text(from_code(b)))
+        } else {
+            parts.add("%" + u_hex2(b))
+        }
+    }
+    parts.join("")
+}
+
+fn url_decode(t: String) -> Result of String {
+    let b = h_bytes(t)
+    let out: List of Int = []
+    let i = 0
+    while i < len(b) {
+        if b[i] == 37 {
+            let h1 = -1
+            let h2 = -1
+            if i + 2 <= len(b) - 1 {
+                h1 = jp_hex(b[i + 1])
+                h2 = jp_hex(b[i + 2])
+            }
+            if h1 < 0 or h2 < 0 { return fail("'%' at place " + text(i) + " must be followed by two hex letters") }
+            out.add(h1 * 16 + h2)
+            i = i + 3
+            continue
+        }
+        if b[i] == 43 {
+            out.add(32)
+        } else {
+            out.add(b[i])
+        }
+        i = i + 1
+    }
+    let r = h_utf8(out)
+    if r.is_none() { return fail("the decoded bytes are not text") }
+    ok(r.unwrap())
+}
+
+fn url_query(t: String) -> Map of String to String {
+    let q = t
+    let at = t.find("?")
+    if at >= 0 { q = slice(t, at + 1, len(t)) }
+    let h = q.find("#")
+    if h >= 0 { q = slice(q, 0, h) }
+    let m: Map of String to String = {}
+    for pair in q.split("&") {
+        if pair == "" { continue }
+        let k = pair
+        let v = ""
+        let eq = pair.find("=")
+        if eq >= 0 {
+            k = slice(pair, 0, eq)
+            v = slice(pair, eq + 1, len(pair))
+        }
+        let dk = url_decode(k)
+        let dv = url_decode(v)
+        m[dk.otherwise(k)] = dv.otherwise(v)
+    }
+    m
+}
+
+fn url_parts(t0: String) -> Result of Map of String to String {
+    let t = t0.trim()
+    let at = t.find("://")
+    if at < 0 { return fail("'" + t0 + "' is not a web address - it needs a start like https://") }
+    let scheme = slice(t, 0, at)
+    let rest = slice(t, at + 3, len(t))
+    let fragment = ""
+    let h = rest.find("#")
+    if h >= 0 {
+        fragment = slice(rest, h + 1, len(rest))
+        rest = slice(rest, 0, h)
+    }
+    let query = ""
+    let qm = rest.find("?")
+    if qm >= 0 {
+        query = slice(rest, qm + 1, len(rest))
+        rest = slice(rest, 0, qm)
+    }
+    let auth = rest
+    let path = "/"
+    let sl = rest.find("/")
+    if sl >= 0 {
+        auth = slice(rest, 0, sl)
+        path = slice(rest, sl, len(rest))
+    }
+    # drop name:password@
+    let cs = auth.chars()
+    let last_at = -1
+    for k in 0..len(cs) {
+        if char_code(cs[k]) == 64 { last_at = k }
+    }
+    if last_at >= 0 { auth = slice(auth, last_at + 1, len(auth)) }
+    let host = auth
+    let port = ""
+    if scheme == "https" { port = "443" }
+    if scheme == "http" { port = "80" }
+    let acs = auth.chars()
+    let last_colon = -1
+    for k in 0..len(acs) {
+        if char_code(acs[k]) == 58 { last_colon = k }
+    }
+    if last_colon >= 0 {
+        let p = slice(auth, last_colon + 1, len(auth))
+        let digits = len(p) > 0
+        for ch in p.chars() {
+            if char_code(ch) < 48 or char_code(ch) > 57 { digits = false }
+        }
+        if digits {
+            host = slice(auth, 0, last_colon)
+            port = p
+        }
+    }
+    if host == "" { return fail("'" + t0 + "' has no host name") }
+    let m: Map of String to String = {}
+    m["scheme"] = scheme
+    m["host"] = host
+    m["port"] = port
+    m["path"] = path
+    m["query"] = query
+    m["fragment"] = fragment
+    ok(m)
+}
+
+# ---- http (plain http:// by itself, https:// through the program curl) and net
+fn http_request(method: String, url: String, body: String, has_body: Int, depth: Int) -> Result of String {
+    let pr = url_parts(url)
+    if pr.is_fail() { return fail(pr.message()) }
+    let u = pr.unwrap()
+    let scheme = u["scheme"]
+    if scheme == "https" {
+        let r = __c_curl_f(method, url, body, has_body)
+        if r == 0 { return ok(__c_http_body()) }
+        if r == 1 { return fail(__c_net_err()) }
+        return fail("https needs the program 'curl' on this computer (Niv has no secure-connection part yet); plain http:// works without it")
+    }
+    if scheme != "http" { return fail("only http:// and https:// addresses can be fetched, not " + scheme + "://") }
+    let target = u["path"]
+    if u["query"] != "" { target = target + "?" + u["query"] }
+    let rc = __c_http_do_f(method, u["host"], u["port"], target, body, has_body)
+    if rc < 0 { return fail(__c_net_err()) }
+    let code = __c_http_code()
+    if code >= 300 and code < 400 {
+        let loc = __c_http_loc()
+        if loc != "" {
+            if depth >= 5 { return fail("too many redirects") }
+            let base = scheme + "://" + u["host"] + ":" + u["port"]
+            let next = base + "/" + loc
+            if loc.contains("://") { next = loc }
+            if loc.starts_with("/") { next = base + loc }
+            if code == 303 { return http_request("GET", next, "", 0, depth + 1) }
+            return http_request(method, next, body, has_body, depth + 1)
+        }
+    }
+    if code < 200 or code >= 300 { return fail("the server answered " + text(code) + " " + __c_http_stat()) }
+    ok(__c_http_body())
+}
+
+fn http_get(url: String) -> Result of String { http_request("GET", url, "", 0, 0) }
+
+fn http_post(url: String, body: String) -> Result of String { http_request("POST", url, body, 1, 0) }
+
+fn net_send(addr: String, msg: String) -> Result of String {
+    let fd = __c_net_connect(addr)
+    if fd < 0 { return fail(__c_net_err()) }
+    let w = __c_net_send_all(fd, msg, addr)
+    if w < 0 {
+        __c_net_close(fd)
+        return fail(__c_net_err())
+    }
+    __c_net_shutdown_write(fd)
+    let r = __c_net_read_text(fd)
+    __c_net_close(fd)
+    ok(r)
+}
+
+fn net_listen_once(port: Int, reply: String) -> Result of String {
+    let lfd = __c_net_listen(port)
+    if lfd < 0 { return fail(__c_net_err()) }
+    let c = __c_net_accept(lfd)
+    if c < 0 {
+        __c_net_close(lfd)
+        return fail(__c_net_err())
+    }
+    let req = __c_net_read_some(c)
+    __c_net_reply(c, reply)
+    __c_net_close(lfd)
+    ok(req)
+}
+
+
+# ---------------------------------------------------------------------------------------- process, db (Go 49)
+fn process_run(cmd: String, words: List of String) -> Result of String {
+    let r = __c_proc_run(cmd, words.join(text(from_code(1))))
+    if r == 0 { return ok(__c_proc_out()) }
+    if r == 1 { return fail(__c_proc_err()) }
+    fail(__c_proc_why())
+}
+
+fn process_shell(line: String) -> Result of String {
+    process_run("sh", ["-c", line])
+}
+
+fn process_show(cmd: String, words: List of String) -> Result of Int {
+    let r = __c_proc_show(cmd, words.join(text(from_code(1))))
+    if r == -2 { return fail(__c_proc_why()) }
+    ok(r)
+}
+
+fn db_esc(s: String) -> String {
+    let parts: List of String = []
+    for ch in s.chars() {
+        let c = char_code(ch)
+        if c == 92 {
+            parts.add(j_bs() + j_bs())
+        } else if c == 9 {
+            parts.add(j_bs() + "t")
+        } else if c == 10 {
+            parts.add(j_bs() + "n")
+        } else if c == 13 {
+            parts.add(j_bs() + "r")
+        } else {
+            parts.add(text(ch))
+        }
+    }
+    parts.join("")
+}
+
+fn db_unesc(s: String) -> String {
+    let parts: List of String = []
+    let cs = s.chars()
+    let i = 0
+    while i < len(cs) {
+        let c = char_code(cs[i])
+        if c == 92 {
+            if i + 1 < len(cs) {
+                let e = char_code(cs[i + 1])
+                if e == 116 {
+                    parts.add(text(from_code(9)))
+                } else if e == 110 {
+                    parts.add(text(from_code(10)))
+                } else if e == 114 {
+                    parts.add(text(from_code(13)))
+                } else {
+                    parts.add(text(cs[i + 1]))
+                }
+            }
+            i = i + 2
+        } else {
+            parts.add(text(cs[i]))
+            i = i + 1
+        }
+    }
+    parts.join("")
+}
+
+fn db_all(path: String) -> Map of String to String {
+    let m: Map of String to String = {}
+    let r = files.read(path)
+    if r.is_fail() { return m }
+    for l in r.unwrap().split("\n") {
+        let t = l
+        if t.ends_with(text(from_code(13))) { t = slice(t, 0, len(t) - 1) }
+        let at = t.find(text(from_code(9)))
+        if at >= 0 { m[db_unesc(slice(t, 0, at))] = db_unesc(slice(t, at + 1, len(t))) }
+    }
+    m
+}
+
+fn db_save(path: String, m: Map of String to String) -> Result of Nothing {
+    let lines: List of String = []
+    for k in m.keys() { lines.add(db_esc(k) + text(from_code(9)) + db_esc(m[k]) + text(from_code(10))) }
+    let tmp = path + ".tmp"
+    let w = files.write(tmp, lines.join(""))
+    if w.is_fail() { return fail(w.message().replace(tmp, path)) }
+    let mv = files.move(tmp, path)
+    if mv.is_fail() { return fail(mv.message()) }
+    ok()
+}
+
+fn db_set(path: String, key: String, value: String) -> Result of Nothing {
+    let m = db_all(path)
+    m[key] = value
+    db_save(path, m)
+}
+
+fn db_get(path: String, key: String) -> Option of String {
+    let m = db_all(path)
+    if key in m { return some(m[key]) }
+    none
+}
+
+fn db_has(path: String, key: String) -> Bool {
+    let m = db_all(path)
+    key in m
+}
+
+fn db_remove(path: String, key: String) -> Result of Nothing {
+    let m = db_all(path)
+    m.remove(key)
+    db_save(path, m)
+}
+
+fn db_keys(path: String) -> List of String {
+    let m = db_all(path)
+    m.keys()
+}
+
+fn db_count(path: String) -> Int {
+    let m = db_all(path)
+    len(m)
+}
+
+fn db_clear(path: String) -> Result of Nothing {
+    let m: Map of String to String = {}
+    db_save(path, m)
+}
+
+
+# ---------------------------------------------------------------------------------------- text tools (Go 49): center hex binary commas
+fn text_center(t: String, w: Int, fill: Char) -> String {
+    let n = len(t.chars())
+    if n >= w { return t }
+    let l = (w - n) / 2
+    let r = w - n - l
+    let parts: List of String = []
+    for i in 0..l { parts.add(text(fill)) }
+    parts.add(t)
+    for i in 0..r { parts.add(text(fill)) }
+    parts.join("")
+}
+
+fn text_center_s(t: String, w: Int, f: String) -> String {
+    let cs = f.chars()
+    if len(cs) == 0 { return text_center(t, w, from_code(32)) }
+    text_center(t, w, cs[0])
+}
+
+fn text_digits(v: Int, bits: Int, per: Int) -> String {
+    let digs = "0123456789abcdef".chars()
+    let mask = shift_left(1, per) - 1
+    let out: List of String = []
+    let started = false
+    let k = bits / per - 1
+    while k >= 0 {
+        let d = bit_and(shift_right(v, k * per), mask)
+        if d != 0 { started = true }
+        if started { out.add(text(digs[d])) }
+        k = k - 1
+    }
+    if len(out) == 0 { return "0" }
+    out.join("")
+}
+
+fn text_hex(v: Int) -> String { text_digits(v, 64, 4) }
+
+fn text_binary(v: Int) -> String { text_digits(v, 64, 1) }
+
+# the 128-bit form: the high half and the low half (the low half always has all its digits)
+fn text_pad(s: String, n: Int) -> String {
+    let out = s
+    while len(out) < n { out = "0" + out }
+    out
+}
+
+fn text_hex128(hi: Int, lo: Int) -> String {
+    if hi == 0 { return text_hex(lo) }
+    text_hex(hi) + text_pad(text_hex(lo), 16)
+}
+
+fn text_binary128(hi: Int, lo: Int) -> String {
+    if hi == 0 { return text_binary(lo) }
+    text_binary(hi) + text_pad(text_binary(lo), 64)
+}
+
+# octal of a 128-bit number: 3 bits do not fit the two 64-bit halves, so it is cut in 2 bits + three pieces of 42 bits (14 digits each)
+fn text_octal128(hi: Int, lo: Int) -> String {
+    let m42 = shift_left(1, 42) - 1
+    let top = bit_and(shift_right(hi, 62), 3)
+    let a = bit_and(shift_right(hi, 20), m42)
+    let b = bit_or(shift_left(bit_and(hi, shift_left(1, 20) - 1), 22), bit_and(shift_right(lo, 42), shift_left(1, 22) - 1))
+    let c = bit_and(lo, m42)
+    let s = text(top) + text_pad(text_digits(a, 42, 3), 14) + text_pad(text_digits(b, 42, 3), 14) + text_pad(text_digits(c, 42, 3), 14)
+    let cs = s.chars()
+    let i = 0
+    while i < len(cs) - 1 and text(cs[i]) == "0" { i = i + 1 }
+    slice(s, i, len(s))
+}
+
+fn text_commas(v: Int) -> String {
+    let d = text(v)
+    let neg = d.starts_with("-")
+    if neg { d = slice(d, 1, len(d)) }
+    let cs = d.chars()
+    let out: List of String = []
+    for i in 0..len(cs) {
+        if i > 0 and (len(cs) - i) % 3 == 0 { out.add(",") }
+        out.add(text(cs[i]))
+    }
+    let r = out.join("")
+    if neg { return "-" + r }
+    r
+}
+
+
+# "1.23e+04" (from the C library) -> "1.23e4" like Rust; capital E on request
+fn fmt_exp_c(s: String, upper: Bool) -> String {
+    let at = s.find("e")
+    if at < 0 { return s }
+    let mant = slice(s, 0, at)
+    let ex = slice(s, at + 1, len(s))
+    let neg = ex.starts_with("-")
+    if neg or ex.starts_with("+") { ex = slice(ex, 1, len(ex)) }
+    while len(ex) > 1 and ex.starts_with("0") { ex = slice(ex, 1, len(ex)) }
+    let e = "e"
+    if upper { e = "E" }
+    let sign = ""
+    if neg { sign = "-" }
+    mant + e + sign + ex
+}
+
+# sum / product / min / max / average of a List of u64, i128 or u128 (the sized arithmetic checks the overflow)
+
+fn wide_sum_u64(xs: List of u64) -> u64 {
+    let s: u64 = 0
+    for x in xs { s = s + x }
+    s
+}
+
+fn wide_product_u64(xs: List of u64) -> u64 {
+    let p: u64 = 1
+    for x in xs { p = p * x }
+    p
+}
+
+fn wide_min_u64(xs: List of u64) -> u64 {
+    if len(xs) == 0 { __panic_plain("min(): the list is empty") }
+    let m = xs[0]
+    for x in xs { if x < m { m = x } }
+    m
+}
+
+fn wide_max_u64(xs: List of u64) -> u64 {
+    if len(xs) == 0 { __panic_plain("max(): the list is empty") }
+    let m = xs[0]
+    for x in xs { if x > m { m = x } }
+    m
+}
+
+fn wide_average_u64(xs: List of u64) -> Float {
+    if len(xs) == 0 { __panic_plain("average(): the list is empty") }
+    let s = 0.0
+    for x in xs { s = s + float(x) }
+    s / float(len(xs))
+}
+
+fn wide_sum_i128(xs: List of i128) -> i128 {
+    let s: i128 = 0
+    for x in xs { s = s + x }
+    s
+}
+
+fn wide_product_i128(xs: List of i128) -> i128 {
+    let p: i128 = 1
+    for x in xs { p = p * x }
+    p
+}
+
+fn wide_min_i128(xs: List of i128) -> i128 {
+    if len(xs) == 0 { __panic_plain("min(): the list is empty") }
+    let m = xs[0]
+    for x in xs { if x < m { m = x } }
+    m
+}
+
+fn wide_max_i128(xs: List of i128) -> i128 {
+    if len(xs) == 0 { __panic_plain("max(): the list is empty") }
+    let m = xs[0]
+    for x in xs { if x > m { m = x } }
+    m
+}
+
+fn wide_average_i128(xs: List of i128) -> Float {
+    if len(xs) == 0 { __panic_plain("average(): the list is empty") }
+    let s = 0.0
+    for x in xs { s = s + float(x) }
+    s / float(len(xs))
+}
+
+fn wide_sum_u128(xs: List of u128) -> u128 {
+    let s: u128 = 0
+    for x in xs { s = s + x }
+    s
+}
+
+fn wide_product_u128(xs: List of u128) -> u128 {
+    let p: u128 = 1
+    for x in xs { p = p * x }
+    p
+}
+
+fn wide_min_u128(xs: List of u128) -> u128 {
+    if len(xs) == 0 { __panic_plain("min(): the list is empty") }
+    let m = xs[0]
+    for x in xs { if x < m { m = x } }
+    m
+}
+
+fn wide_max_u128(xs: List of u128) -> u128 {
+    if len(xs) == 0 { __panic_plain("max(): the list is empty") }
+    let m = xs[0]
+    for x in xs { if x > m { m = x } }
+    m
+}
+
+fn wide_average_u128(xs: List of u128) -> Float {
+    if len(xs) == 0 { __panic_plain("average(): the list is empty") }
+    let s = 0.0
+    for x in xs { s = s + float(x) }
+    s / float(len(xs))
+}
+
+# vec2: two numbers in one value (S22).  (plus__Vec2 / plus__Float ...: the operator overload names written out - see ov_rename in types.niv - so an older nivc can also read this file)  Written by name, no import:   let size = vec2(120, 400)    size.x    size.y    size + vec2(1, 1)    size * 2
+# The numbers are Float inside; an Int is fine to write (vec2(120, 400)).  + - * work with another vec2 (x with x, y with y) or with one number (both).
+# A program that has its own  struct Vec2  keeps its own (the std one and vec2() stay out, see drv_merge_std).
+struct Vec2 {
+    x: Float
+    y: Float
+
+    fn plus__Vec2(o: Vec2) -> Vec2 {
+        Vec2(x + o.x, y + o.y)
+    }
+    fn plus__Float(k: Float) -> Vec2 {
+        Vec2(x + k, y + k)
+    }
+    fn minus__Vec2(o: Vec2) -> Vec2 {
+        Vec2(x - o.x, y - o.y)
+    }
+    fn minus__Float(k: Float) -> Vec2 {
+        Vec2(x - k, y - k)
+    }
+    fn times__Vec2(o: Vec2) -> Vec2 {
+        Vec2(x * o.x, y * o.y)
+    }
+    fn times__Float(k: Float) -> Vec2 {
+        Vec2(x * k, y * k)
+    }
+    fn equals(o: Vec2) -> Bool {
+        x == o.x and y == o.y
+    }
+    fn text() -> String {
+        "vec2({x}, {y})"
+    }
+}
+
+fn vec2(x: Float, y: Float) -> Vec2 {
+    Vec2(x, y)
+}
+
+
+# ---------------------------------------------------------------------------------------- compress, encrypt, random bytes (S23)
+# The work is done in C (runtime/nvcrypt.c, no zlib / OpenSSL needed). Bytes travel as TEXT: base64 (packed / sealed data) or hex.
+# compress.pack(text) -> base64 text of zlib data (any zlib/gzip-less tool can read it after base64 decode); compress.unpack(code) -> Result of String
+fn compress_pack(t: String) -> String {
+    let r = __c_cz_pack(t)
+    if r != 0 { panic(__c_proc_err()) }
+    __c_proc_out()
+}
+
+fn compress_unpack(code: String) -> Result of String {
+    let r = __c_cz_unpack(code)
+    if r == 0 { return ok(__c_proc_out()) }
+    fail(__c_proc_err())
+}
+
+# encrypt.seal(text, password) -> base64 text (AES-256-CTR, key from the password with PBKDF2-SHA256 100000 rounds, HMAC-SHA256 checks it)
+# a new random salt + iv every time, so the same text gives a different result each time. encrypt.open(code, password) -> Result of String
+fn encrypt_seal(t: String, password: String) -> String {
+    let r = __c_cr_seal(t, password)
+    if r != 0 { panic(__c_proc_err()) }
+    __c_proc_out()
+}
+
+fn encrypt_open(code: String, password: String) -> Result of String {
+    let r = __c_cr_open(code, password)
+    if r == 0 { return ok(__c_proc_out()) }
+    fail(__c_proc_err())
+}
+
+# encrypt.hmac(key, text) -> 64 hex letters (HMAC-SHA256)
+fn encrypt_hmac(key: String, t: String) -> String {
+    let r = __c_cr_hmac(key, t)
+    if r != 0 { panic(__c_proc_err()) }
+    __c_proc_out()
+}
+
+# random.token(n) -> 2n hex letters made of n random bytes from the operating system (good for keys / ids);
+# random.bytes(n) -> List of Int (each 0..255), the same bytes as numbers. n from 0 to 1000000.
+fn random_token(n: Int) -> String {
+    let r = __c_cr_random(n)
+    if r != 0 { panic(__c_proc_err()) }
+    __c_proc_out()
+}
+
+fn cr_hexval(c: Char) -> Int {
+    let k = char_code(c)
+    if k >= 97 { return k - 87 }
+    k - 48
+}
+
+fn random_bytes(n: Int) -> List of Int {
+    let cs = random_token(n).chars()
+    let out: List of Int = []
+    let i = 0
+    while i + 1 < len(cs) {
+        out.add(cr_hexval(cs[i]) * 16 + cr_hexval(cs[i + 1]))
+        i = i + 2
+    }
+    out
+}
+
+# ---- pty: a program in a pseudo terminal (B39; runtime/nvpty.c) ----
+# The LONGCUT of Terminal(..): the program thinks it sits in a terminal window; you get its bytes (with the ANSI colour / cursor codes) and send keys as text.
+#   let h = pty_run("ls --color")            h = pty_shell()                 a handle >= 0 (-1 = could not start: pty_why(-1) says why)
+#   print(pty_collect(h, 2000))              everything it prints until it ends (at most 2000 ms of waiting)
+#   pty_write(h, "echo hi\n")                pty_read(h) = what came since the last read ("" = nothing now, never waits);  pty_wait(h, 100) waits for output (1) / nothing (0) / the end (-1)
+#   pty_resize(h, 100, 30)  pty_alive(h)  pty_exit_code(h) (-1 while it runs)  pty_stop(h) (SIGTERM)  pty_kill(h, 9)  pty_close(h)  pty_pid(h)
+# flags of pty_open: 1 = login shell, 2 = the command is a line for  shell -c  (the pty ends with it).  command "" = your shell ($SHELL).  A folder starting with ~ is your home.
+fn pty_open(command: String, folder: String, columns: Int, rows: Int, flags: Int) -> Int {
+    __c_pty_open(command, folder, columns, rows, flags)
+}
+
+fn pty_run(command: String) -> Int {
+    __c_pty_open(command, "", 80, 24, 2)
+}
+
+fn pty_shell() -> Int {
+    __c_pty_open("", "", 80, 24, 1)
+}
+
+fn pty_read(h: Int) -> String {
+    __c_pty_read_out(h)
+    __c_proc_out()
+}
+
+fn pty_write(h: Int, text: String) -> Int {
+    __c_pty_write(h, text)
+}
+
+fn pty_resize(h: Int, columns: Int, rows: Int) -> Bool {
+    __c_pty_resize(h, columns, rows) == 1
+}
+
+fn pty_alive(h: Int) -> Bool {
+    __c_pty_alive(h) == 1
+}
+
+fn pty_exit_code(h: Int) -> Int {
+    __c_pty_exit_code(h)
+}
+
+fn pty_kill(h: Int, signal: Int) -> Bool {
+    __c_pty_kill(h, signal) == 1
+}
+
+fn pty_stop(h: Int) -> Bool {
+    __c_pty_kill(h, 15) == 1
+}
+
+fn pty_wait(h: Int, ms: Int) -> Int {
+    __c_pty_wait(h, ms)
+}
+
+fn pty_close(h: Int) -> Int {
+    __c_pty_close(h)
+}
+
+fn pty_pid(h: Int) -> Int {
+    __c_pty_pid(h)
+}
+
+fn pty_why(h: Int) -> String {
+    __c_pty_why_out(h)
+    __c_proc_out()
+}
+
+# everything the program prints until it ends; waits at most `ms` milliseconds in all for the next bytes (a program that is silent for longer is left running)
+fn pty_collect(h: Int, ms: Int) -> String {
+    let out = ""
+    let waited = 0
+    while waited < ms {
+        let w = __c_pty_wait(h, 50)
+        if w == 1 {
+            out = out + pty_read(h)
+        } else if w == 0 {
+            waited = waited + 50
+        } else {
+            out = out + pty_read(h)
+            return out
+        }
+    }
+    out
+}
+
+# ---- S44 convert words: text -> number for  x.int()  x.float()  x.uint()  and  "12" as Int
+# nivc calls these (codegen.niv conv_text); a fail() here stops the program with that message and the line of the call.
+# int_shape(t): 0 = not a number, 1 = a whole number (sign + digits), 2 = a number with a decimal point or an exponent
+fn int_digit(c: Char) -> Bool {
+    let k = char_code(c)
+    k >= 48 and k <= 57
+}
+
+fn int_shape(t: String) -> Int {
+    let cs = t.chars()
+    let n = len(cs)
+    let i = 0
+    if n > 0 and (cs[0] == '+' or cs[0] == '-') { i = 1 }
+    let d1 = 0
+    while i < n and int_digit(cs[i]) {
+        d1 += 1
+        i += 1
+    }
+    let dot = false
+    let d2 = 0
+    if i < n and cs[i] == '.' {
+        dot = true
+        i += 1
+        while i < n and int_digit(cs[i]) {
+            d2 += 1
+            i += 1
+        }
+    }
+    if d1 + d2 == 0 { return 0 }
+    let ex = false
+    if i < n and (cs[i] == 'e' or cs[i] == 'E') {
+        ex = true
+        i += 1
+        if i < n and (cs[i] == '+' or cs[i] == '-') { i += 1 }
+        let de = 0
+        while i < n and int_digit(cs[i]) {
+            de += 1
+            i += 1
+        }
+        if de == 0 { return 0 }
+    }
+    if i != n { return 0 }
+    if dot or ex { return 2 }
+    1
+}
+
+fn int_of_text(s: String) -> Result of Int {
+    let t = s.trim()
+    if t == "" { return fail("an empty text is not a number") }
+    let sh = int_shape(t)
+    if sh == 0 { return fail(t + " is not a number") }
+    if sh == 2 { return fail(t + " is not a whole number (it has a decimal point or an exponent; write .float() first)") }
+    let r = t.parse_int()
+    if r.is_ok() { return r }
+    if t.starts_with("-") { return fail(t + " is too small for Int (the smallest is -9223372036854775808)") }
+    fail(t + " is too big for Int (the biggest is 9223372036854775807)")
+}
+
+fn float_of_text(s: String) -> Result of Float {
+    let t = s.trim()
+    if t == "" { return fail("an empty text is not a number") }
+    if int_shape(t) == 0 { return fail(t + " is not a number") }
+    let r = t.parse_float()
+    if r.is_fail() { return fail(t + " is not a number") }
+    let v = r.unwrap()
+    if v - v != 0.0 { return fail(t + " is too big for Float") }
+    return ok(v)
+}
+
+fn uint_of_text(s: String) -> Result of u64 {
+    let t = s.trim()
+    if t == "" { return fail("an empty text is not a number") }
+    let sh = int_shape(t)
+    if sh == 0 { return fail(t + " is not a number") }
+    if sh == 2 { return fail(t + " is not a whole number (it has a decimal point or an exponent; write .float() first)") }
+    let neg = t.starts_with("-")
+    let body = t
+    if neg or t.starts_with("+") { body = slice(t, 1, len(t)) }
+    if neg {
+        for c in body.chars() {
+            if c != '0' { return fail(t + " cannot be a uint (it is below 0)") }
+        }
+        return ok(u64(0))
+    }
+    let acc: u64 = u64(0)
+    let lim: u64 = u64(1844674407370955161)
+    for c in body.chars() {
+        let d = u64(char_code(c) - 48)
+        if acc > lim or (acc == lim and d > u64(5)) { return fail(t + " is too big for uint (the biggest is 18446744073709551615)") }
+        acc = acc * u64(10) + d
+    }
+    return ok(acc)
+}

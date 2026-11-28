@@ -1,0 +1,44 @@
+let p = (1, "a")
+print(p)
+print(p.0)
+print(p.1)
+let (n, s) = p
+print("n={n} s={s}")
+
+fn minmax(xs) {
+    let lo = xs[0]
+    let hi = xs[0]
+    for x in xs {
+        if x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    return (lo, hi)
+}
+
+let (a, b) = minmax([3, 9, 2, 7])
+print("min {a} max {b}")
+let r = minmax([5, 1])
+print(r.0 + r.1)
+
+let pairs = [(1, "one"), (2, "two"), (3, "three")]
+for (num, word) in pairs {
+    print("{num} = {word}")
+}
+print(pairs[1].1)
+print(p == (1, "a"))
+let t3 = (1.5, 'x', true)
+print(t3)
+let (f, _, _) = t3
+print(f)
+
+let double = x => x * 2
+let add = (a, b) => a + b
+print(double(21))
+print(add(3, 4))
+let nums = [1, 2, 3]
+print(nums.map(double))
+let k = 10
+let addk = x => x + k
+print(addk(5))
+print(nums.map(addk))
+print(nums.filter(x => x > 1))

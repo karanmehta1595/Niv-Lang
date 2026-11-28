@@ -1,0 +1,77 @@
+import { json }
+
+# parse many kinds of text; show what comes out
+fn show_parse(t: String) {
+    match json.parse(t) {
+        ok j { print("ok", j) }
+        fail why { print("fail:", why) }
+    }
+}
+show_parse("null")
+show_parse("true")
+show_parse(" false ")
+show_parse("-12")
+show_parse("3.5")
+show_parse("1e3")
+show_parse("-0.25e-2")
+show_parse("\"plain\"")
+show_parse("\"tab\\tnew\\nquote\\\" back\\\\ slash\\/ \\u0041\\u00e9 \\u20ac\"")
+show_parse("[]")
+show_parse("\{\}")
+show_parse("[1, [2, [3, []]], \{\}]")
+show_parse("\{\"a\": \{\"b\": \{\"c\": [true, null, 1.5]\}\}, \"d\": \"x\"\}")
+show_parse("  [ 1 ,\n 2 ,\n 3 ]  ")
+show_parse("हिन्दी और English")
+show_parse("\"हिन्दी\"")
+# mistakes
+show_parse("")
+show_parse("   ")
+show_parse("[1, 2,")
+show_parse("[1 2]")
+show_parse("\{\"a\" 1\}")
+show_parse("\{\"a\": 1,\}")
+show_parse("\{a: 1\}")
+show_parse("[1, 2] x")
+show_parse("tru")
+show_parse("nul")
+show_parse("fals")
+show_parse("-")
+show_parse("1.2.3")
+show_parse("\"open")
+show_parse("\"bad \\q escape\"")
+show_parse("\"bad \\u12 \"")
+show_parse("\"\\ud83d\\ude00\"")
+show_parse("[\n1,\n2,\n@]")
+show_parse("\{\"a\":\n  [1,\n   2 3]\}")
+
+# looking inside
+let text1 = "\{\"name\": \"Karan\", \"age\": 30, \"ratio\": 2.5, \"whole\": 4.0, \"ok\": true, \"none\": null, \"tags\": [\"a\", \"b\", \"c\"], \"deep\": \{\"list\": [\{\"x\": 1\}, \{\"x\": 2\}]\}\}"
+let r = json.parse(text1)
+if r.is_ok() {
+    let j = r.unwrap()
+    print(j.get("name"), j.get("nothing"))
+    print(j.get_text("name"), j.get_text("age"), j.get_text("none"))
+    print(j.get_int("age"), j.get_int("ratio"), j.get_int("whole"), j.get_int("name"))
+    print(j.get_float("age"), j.get_float("ratio"), j.get_float("ok"))
+    print(j.get_bool("ok"), j.get_bool("age"))
+    print(j.get_text("tags.0"), j.get_text("tags.2"), j.get_text("tags.3"), j.get_text("tags.-1"))
+    print(j.get_int("deep.list.1.x"), j.get_int("deep.list.5.x"), j.get_int("deep..list.0.x"))
+    print(j.dig("deep.list").otherwise(json.null()).items().len())
+    print(j.keys(), j.get("tags").otherwise(json.null()).keys())
+    print(j.at(0), j.get("tags").otherwise(json.null()).at(-1), j.get("tags").otherwise(json.null()).at(7))
+    print(j.get("none").otherwise(json.null()).is_null(), j.is_null(), json.null().is_null())
+    for item in j.dig("deep.list").otherwise(json.null()).items() {
+        print("x is", item.get_int("x"), item)
+    }
+    print(j.get("name").otherwise(json.null()).as_text(), j.get("age").otherwise(json.null()).as_int(), j.get("ratio").otherwise(json.null()).as_float())
+    print(j.get("ok").otherwise(json.null()).as_bool(), j.get("age").otherwise(json.null()).as_text())
+    print(j.pretty())
+    print(j.get("deep").otherwise(json.null()).pretty())
+    let tg = j.get("tags")
+    print("tags: {tg}")
+    let same = json.parse(text1).unwrap()
+    print(same == j, same == json.null())
+}
+print(json.null(), json.null().pretty())
+let nulls: List of Json = [json.null(), json.parse("[1]").unwrap()]
+print(nulls)

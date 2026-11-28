@@ -1,0 +1,26 @@
+# B3 SButton_check (BOARD ch 2): by hand on the Mac, best on macOS 26 or newer (Liquid Glass).   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run sbutton_check.niv
+# What to see: 4 SButtons one under the other.  On macOS 26+ they are the system's Liquid Glass (lensing, light edge); on an older macOS they have NO fill
+# (a normal button without a colour: only the text / picture shows).
+#   1  SButton(size (150, 40), radius 20)                     a glass pill with the text "glass"
+#   2  SButton(size (150, 40), radius 8)                      a glass box with round corners, grows 2 px with the mouse on it
+#   3  SButton(size (40, 40), radius 20)                      a round glass button
+#   4  Button(size (150, 40), blur 40, radius 20)             our own gaussian glass next to them, to compare
+# A click on each prints "SButton N clicked" in the Terminal.  If the glass does not show on macOS 26: run again with  NIV_DEBUG=1  and send the Terminal text.
+window {
+    title "SButton_check"
+    size 420 360
+    blur 60
+    opacity 40
+}
+nivui {
+    Panel(left, fixed size 190).show {
+        let s1 = SButton(size (150, 40), radius 20, text(Text("glass"), bold high))
+        let s2 = SButton(size (150, 40), radius 8, hover(pop 2 px), text(Text("glass hover"), bold high))
+        let s3 = SButton(size (40, 40), radius 20)
+        let s4 = Button(size (150, 40), blur 40, radius 20, text(Text("our blur 40"), bold high))
+        if s1.clicked { print("SButton 1 clicked") }
+        if s2.clicked { print("SButton 2 clicked") }
+        if s3.clicked { print("SButton 3 clicked") }
+    }
+    Panel(center)
+}

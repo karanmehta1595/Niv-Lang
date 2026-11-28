@@ -1,0 +1,28 @@
+# ui package (Niv): keys (B16).  nivc (src/uiwords.niv) turns
+#
+#   Key(Cmd and Shift and F).pressed { .. }      ==>   if key_event(3, 6, 0, 0, 0) { .. }          (modifier bits: Cmd 1, Shift 2, Alt 4, Ctrl 8;  key codes: runtime_os/nvkeys.h)
+#   Key(Num5).released { .. }                    ==>   if key_event(0, 32, 0, 0, 1) { .. }
+#   key(0) = pressed { .. }                      (the old Calculator way, one key)  the same as Key(Num0).pressed
+#
+# Events: .pressed (the key went down in this frame, auto repeat does not count)  .released  .held (the key is down now, every frame while it is down)  .repeated (pressed + every auto repeat).
+# The modifiers must be EXACTLY the ones written: Key(F) does not hear Cmd+F, Key(Shift and Num5) does not hear a plain 5.  A key is a PHYSICAL key (one enum on every platform);
+# the letter that was typed (%, a Hindi letter) is the typed text: typed_text().  A focused TextBox takes the keys it can use (letters, arrows, Cmd+C ..): Key(..) hears the rest
+# (Cmd+S, F-keys, Escape in a box that has no focus ..).  Tab / Shift+Tab move the focus from one TextBox to the next first.  Only the window the keys went to hears them (every window has its own show { }).
+# LONGCUT: key_event(..) with codes / bits yourself, key_is_down(code), key_modifiers(), typed_text().
+
+fn key_event(mods: Int, k1: Int, k2: Int, k3: Int, ev: Int) -> Bool {
+    __c_key_event(mods, k1, k2, k3, ev) == 1
+}
+
+fn key_is_down(code: Int) -> Bool {
+    __c_key_down(code) == 1
+}
+
+fn key_modifiers() -> Int {
+    __c_key_mods(0)
+}
+
+# the letters typed in this frame that no TextBox took: text, not keys (works for % and for Hindi letters of the keyboard layout)
+fn typed_text() -> String {
+    __c_key_typed(0)
+}

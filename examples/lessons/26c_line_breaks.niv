@@ -1,0 +1,30 @@
+fn add(a: i64, b: i64) -> i64 {
+    return a + b
+}
+let x = add
+(1, 2)
+print
+(x)
+let y = 1 +
+    2
+let z = 3
+    + 4
+print(y, z)
+let s = "abc"
+let n = s
+    .len()
+print(n)
+let t = add(1,
+        2)
+print(t)
+fn
+double(a: i64) -> i64 { return a * 2 }
+print(double(4))
+if x == 3
+{
+    print("three")
+}
+else
+{
+    print("no")
+}

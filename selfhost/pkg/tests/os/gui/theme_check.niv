@@ -1,0 +1,16 @@
+# Opens the 4 theme test windows at the same time (one program can have only ONE window { } block, so each window is its own file):
+#   theme_check_default.niv   theme default
+#   theme_check_invert.niv    theme invert
+#   theme_check_pair.niv      theme light(..) dark(..)
+#   theme_check_rgba.niv      theme rgba(..) over blur
+# Run it from THIS folder:   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && nivc run theme_check.niv
+# What to look at: the four colours; then switch the Mac between Light and Dark (System Settings > Appearance) and watch all four change by themselves.
+# The compile of each window is written to /tmp/niv_theme_check_<n>.log (open it if a window does not come).
+let files = ["theme_check_default.niv", "theme_check_invert.niv", "theme_check_pair.niv", "theme_check_rgba.niv"]
+let n = 0
+for f in files {
+    n += 1
+    let r = process.shell("nivc run " + f + " > /tmp/niv_theme_check_" + text(n) + ".log 2>&1 &")
+    if r.is_fail() { print("could not start " + f + ": " + r.message()) }
+}
+print("4 windows are opening (theme_check_*.niv) - switch Light / Dark in System Settings > Appearance and watch them change")

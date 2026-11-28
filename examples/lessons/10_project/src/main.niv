@@ -1,0 +1,14 @@
+# Lesson 10 - A package with many files
+#
+# Run it with:   niv run          (inside this folder)
+# Release it:    niv release      (makes target/release/App/<your system>/)
+#
+# main.niv is where the program starts. Everything else lives in other files
+# (folders inside folders are fine). You do not import anything:
+# every function in src/ can be used by its name.
+
+print(greet("Karan"))
+print("double of 21 is", double(21))
+
+# If two files have a function with the same name, say which file you mean:
+print("square of 7 is", math.square(7))

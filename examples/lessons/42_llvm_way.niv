@@ -1,0 +1,47 @@
+# Lesson 42: the LLVM way (no Rust)
+# Run it both ways and compare:
+#   niv run   examples/lessons/42_llvm_way.niv
+#   niv run --llvm examples/lessons/42_llvm_way.niv
+# `niv build --llvm file.niv` makes a program with clang (no Rust compiler); `niv build --ir file.niv` shows the LLVM code.
+
+fn fact(n: Int) -> Int {
+    if n <= 1 {
+        return 1
+    }
+    return n * fact(n - 1)
+}
+fn half(x: Float) -> Float {
+    x / 2.0
+}
+fn sign(n: Int) -> String {
+    if n > 0 { "plus" } else if n < 0 { "minus" } else { "zero" }
+}
+print(fact(10), half(5.0), 7 / 2, 7 % 3, 2.5 * 2, -3, 1 < 2 and 2 < 3, not true)
+let x = 5
+x += 2
+x *= 3
+print(x, x == 21, x != 21, 10 / 4.0)
+let total = 0
+for i in 1..=10 {
+    if i % 2 == 0 {
+        continue
+    }
+    total += i
+}
+print("odd sum", total)
+let n = 0
+while n < 3 {
+    print("n is {n} and half {half(3.0)}")
+    n += 1
+}
+repeat 2 {
+    print("hi")
+}
+let c = 0
+forever {
+    c += 1
+    if c == 4 {
+        break
+    }
+}
+print(c, sign(5), sign(-2), sign(0), "a" + "b", "a" == "a", 0.1 + 0.2, 100.0)

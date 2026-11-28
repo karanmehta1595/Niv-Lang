@@ -1,0 +1,14 @@
+enum Ex {
+    Num(n: Int)
+    Many(items: List of Ex)
+}
+fn f(e: Ex) -> Int {
+    if e is Many(items) {
+        let total = 0
+        for it in items { total += f(it) }
+        return total
+    }
+    if e is Num(n) { return n }
+    0
+}
+print(f(Many([Num(1), Num(2)])))

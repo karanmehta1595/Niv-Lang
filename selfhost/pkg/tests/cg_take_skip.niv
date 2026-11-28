@@ -1,0 +1,14 @@
+import { env }
+let nums = [5, 3, 8, 1, 9]
+print(nums.take(2), nums.skip(3), nums.take(0), nums.skip(10), nums.take(99), nums.skip(-1), take(nums, 3), skip(nums, 1))
+let names = ["a", "b", "c"]
+print(names.take(2), names.skip(1))
+let big = [1, 2, 3, 4, 5, 6]
+big.truncate(3)
+print(big, len(big))
+big.truncate(10)
+big.truncate(-2)
+print(big)
+let fs = [1.5, 2.5, 3.5]
+print(fs.skip(1))
+print(env.folder().len() > 0, env.folder().starts_with("/"))

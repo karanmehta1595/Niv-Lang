@@ -1,0 +1,3 @@
+import { threads }
+let s = threads.shared(true)
+s.add(true)

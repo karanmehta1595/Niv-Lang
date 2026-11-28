@@ -1,0 +1,31 @@
+// textbox_check.niv  -  run by hand on the Mac:  cd .../selfhost/pkg/tests/os/gui && niv run textbox_check.niv
+// LOOK AT (Cocoa drawing of nvtext_mac.m, written without a compiler):
+//  1. top box: hint "Your name" shows grey; click, type: letters, a blinking caret, drag-select shows a blue band; double click = word, triple = whole line.
+//  2. Cmd+A / C / X / V, arrows, shift+arrows, alt+arrow (word), Cmd+arrow, Home / End, Cmd+Z / Cmd+Shift+Z work.
+//  3. password box shows dots; copy does nothing.  read only box: select works, typing does not.
+//  4. big box (lines fill, line numbers, mono): numbers on the left grow with digits; Enter = new line; wheel / trackpad scrolls; the caret scrolls into view.
+//  5. frame(true) box has a thin round border; light / dark theme turns text and border colours.
+//  6. the text under the boxes (Text) shows what the program has: changed / entered / focused counters.
+window {
+    title "TextBox check"
+    size 760 640
+}
+nivui {
+    let name = ""
+    let secret = ""
+    let fixed = "read only text, select me"
+    let code = "fn main() {\n    print(\"hi\")\n}"
+    let changes = 0
+    let enters = 0
+    Panel(left, fixed size 740).show {
+        Layout(top to bottom, top 12, left 12, gap 10).show {
+            let t1 = TextBox(&name, hint "Your name", width 300, frame(true))
+            let _t2 = TextBox(&secret, hint "Password", width 300, password, frame(true), char limit 12)
+            let _t3 = TextBox(&fixed, width 300, read only, frame(true))
+            let _t4 = TextBox(&code, lines fill, line numbers, mono, frame(true), width 700)
+            if t1.changed { changes = changes + 1 }
+            if t1.entered { enters = enters + 1 }
+            Text("name box: changed {changes} times, Enter {enters} times, text [{name}]")
+        }
+    }
+}

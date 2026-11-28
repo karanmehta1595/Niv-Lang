@@ -1,0 +1,42 @@
+fn safe_div(a: Int, b: Int) -> Result of Int {
+    if b == 0 { return fail("divide by zero") }
+    ok(a / b)
+}
+fn half(a: Int) -> Result of Int {
+    let q = safe_div(a, 2)?
+    ok(q + 1)
+}
+fn find_first_big(xs: List of Int) -> Option of Int {
+    for x in xs {
+        if x > 10 { return some(x) }
+    }
+    none
+}
+fn parse_all(a: String, b: String) -> Result of Int {
+    let x = a.parse_int()?
+    let y = b.parse_int()?
+    ok(x + y)
+}
+print(safe_div(10, 2), safe_div(1, 0), half(8))
+print(find_first_big([1, 20, 3]), find_first_big([1, 2]))
+print(parse_all("4", "5"), parse_all("4", "x"))
+let n = "42".parse_int().otherwise(0)
+let m = "zz".parse_int().otherwise(-1)
+let f = "2.5".parse_float().otherwise(0.0)
+print(n, m, f)
+let xs = [3, 4, 5]
+print(xs.first(), xs.last(), xs.pop(), xs)
+let e: List of Int = []
+print(e.first(), e.pop(), len(e))
+match find_first_big([5, 50]) {
+    some(v) { print("big", v) }
+    none { print("none") }
+}
+match parse_all("1", "q") {
+    ok(v) { print("sum", v) }
+    fail(why) { print("failed:", why) }
+}
+let r = safe_div(9, 3)
+print(r.is_ok(), r.otherwise(0), find_first_big([1]).is_none())
+let words = ["a", "b"]
+print(words.first(), words.last())

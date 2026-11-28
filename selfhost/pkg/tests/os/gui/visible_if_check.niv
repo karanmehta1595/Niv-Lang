@@ -1,0 +1,24 @@
+# B2a visible_if_check (BOARD cn / co): Karan's own test, by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run visible_if_check.niv
+# What to see: a top bar with one glass button (SButton), a left panel (coloured, drag its right edge between 200 and 280) and a centre panel.
+#   click the glass button    the left panel is GONE (no room, the centre takes the whole width)
+#   click it again            the left panel is BACK with the width you had dragged it to
+# The panel is written as  if self.open_sidebar { Panel(..).show { } }  - nivc makes that  Panel(.., visible (self.open_sidebar)) , so the panel is not made again.
+struct NivStudio => self {
+    open_sidebar: Bool is true
+}
+window {
+    title "visible_if_check"
+    size 640 400
+}
+nivui {
+    fn sbtn(name: String) -> UiBtn {
+        SButton(size (30, 30), radius 15)
+    }
+    Panel(top, fixed size 40).show {
+        if sbtn("Sidebar").clicked { self.open_sidebar = !self.open_sidebar }
+    }
+    if self.open_sidebar {
+        Panel(left, color light("D8E6FF") dark("1F2A44"), opacity 40, range (200, 280), stroke right 0.4).show { }
+    }
+    Panel(center).show { }
+}

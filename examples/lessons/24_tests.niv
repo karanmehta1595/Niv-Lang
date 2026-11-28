@@ -1,0 +1,35 @@
+# Lesson 24: tests and stopping on purpose
+# Run the program:  niv run lesson   - the tests are ignored.
+# Run the tests:    niv test lesson  - only the tests run.
+
+fn add(a, b) {
+    a + b
+}
+
+fn safe_divide(a: Int, b: Int) -> Int {
+    if b == 0 {
+        panic("cannot divide by zero")     # stops the program with a message and the line
+    }
+    a / b
+}
+
+test "add works" {
+    assert add(1, 2) == 3
+}
+
+test "divide works" {
+    assert safe_divide(10, 2) == 5, "ten divided by two"
+}
+
+test "lists" {
+    let names = ["asha", "ravi"]
+    assert len(names) == 2
+    assert "ravi" in names
+}
+
+print(add(2, 3))     # 5
+
+# A failing test shows what was checked and where:
+#   FAILED  divide works
+#           assert failed (line 20): safe_divide(10, 2) == 6 - ten divided by two
+# assert also works outside tests, as a check in your own code.

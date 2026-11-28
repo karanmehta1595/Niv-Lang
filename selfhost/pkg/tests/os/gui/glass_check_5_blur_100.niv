@@ -1,0 +1,15 @@
+# glass_check 5/5: blur 100 = gaussian, radius 100 * 0.4 = 40 pt + opacity 20
+#
+# Kya dikhna chahiye: Sabse zyada dhundhla: piche sirf rang ke narm dhabbe. Material wali jhalak nahi, sirf upar theme ka 20% rang.
+#
+# Paanchon ko saath dekhne ke liye:  bash glass_check.sh   (paanch alag window, ek ke upar ek aate hain: title bar pakad ke alag kar do)
+# Piche koi text wali window (Safari / Notes / Terminal) rakho, tabhi blur ka farq dikhta hai.
+# (Ek program mein ek hi window block ho sakta hai, isliye paanch variant paanch files mein hain.)
+# NIV_DEBUG=1 nivc run glass_check_5_blur_100.niv   -> terminal mein likha aata hai kaun sa blur laga (gaussian ya fallback).
+window {
+    title "5/5  opacity 20 + blur 100"
+    size 420 300
+    theme "#3060C0"
+    opacity 20
+    blur 100
+}

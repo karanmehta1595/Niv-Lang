@@ -1,0 +1,1 @@
+cannot build: db.get("shop.db", "key")  - gives an Option of String (none when it is not there)   [in main, near line 2]

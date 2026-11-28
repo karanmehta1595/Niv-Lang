@@ -1,0 +1,1559 @@
+######## Hold on its own: a Panel inside the panel, its id is only a name
+== a Hold alone: a top Panel inside the center panel, its Button sits in it
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+exit 0
+== a bottom Hold with Panel words (color, opacity, stroke, radius)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel bottom, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 572 800 28
+  fixed size: 28
+  color: light #121213, dark #FFFFFF
+  opacity: 85
+  stroke: top 1 left 0 bottom 0 right 0
+  radius: tl 6 tr 6 bl 6 br 6
+widgets: 1 buttons
+button 1 in panel 2: rect 0 572 60 20
+  color: none (transparent)
+exit 0
+== a Hold and a Scroll written on one line each, a Hold with an empty body
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 50 50
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 50 high, offset 0 (most 0)
+exit 0
+######## Scroll: area, room under the holds, content, offset
+== Scroll(hold top, release up): the area is the whole panel, the content starts under the Hold
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 148 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 248 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 348 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 448 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 548 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 648 high, offset 0 (most 48)
+exit 0
+== scrolled to 30: every button of the Scroll is 30 higher [NV_WIN_SCROLL=30]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 18 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 118 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 218 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 318 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 418 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 518 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 648 high, offset 30 (most 48)
+exit 0
+== scrolled too far: clamped to the most (content - area) [NV_WIN_SCROLL=5000]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 0 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 100 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 200 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 300 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 400 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 500 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 648 high, offset 48 (most 48)
+exit 0
+== a negative offset is clamped to 0 [NV_WIN_SCROLL=-20]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 148 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 248 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 348 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 448 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 548 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 648 high, offset 0 (most 48)
+exit 0
+== the offset stays in the next frame (3 frames, scrolled in frame 2) [NV_WIN_FRAMES=3 NV_WIN_SCROLL=40]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 8 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 108 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 208 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 308 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 408 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 508 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 648 high, offset 40 (most 48)
+exit 0
+== no release word: the holds take no room, the content starts at the edge
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 0 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 100 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 200 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 300 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 400 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 500 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 600 high, offset 0 (most 0)
+exit 0
+== no hold at all: Scroll() with nothing, only the area
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 0 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 100 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 200 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 300 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 400 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 500 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 600 high, offset 0 (most 0)
+exit 0
+== release up only: a bottom hold takes no room
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+panel 3: panel bottom, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 572 800 28
+  fixed size: 28
+  color: none (transparent)
+widgets: 8 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 3: rect 0 572 60 20
+  color: none (transparent)
+button 3 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 148 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 248 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 348 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 448 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 8 in panel 1: rect 0 548 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48), status (panel 3, rect 0 572 800 28)
+  release: up
+  room: top 48, bottom 0
+  content: 648 high, offset 0 (most 48)
+exit 0
+== release up + release down: room above and below, scrolled to the end [NV_WIN_SCROLL=5000]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+panel 3: panel bottom, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 572 800 28
+  fixed size: 28
+  color: none (transparent)
+widgets: 8 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 3: rect 0 572 60 20
+  color: none (transparent)
+button 3 in panel 1: rect 0 -28 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 72 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 172 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 272 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 372 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 8 in panel 1: rect 0 472 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48), status (panel 3, rect 0 572 800 28)
+  release: up down
+  room: top 48, bottom 28
+  content: 676 high, offset 76 (most 76)
+exit 0
+== hold "top", "status" = two ids, one hold word
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+panel 3: panel bottom, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 572 800 28
+  fixed size: 28
+  color: none (transparent)
+widgets: 4 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 3: rect 0 572 60 20
+  color: none (transparent)
+button 3 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 148 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48), status (panel 3, rect 0 572 800 28)
+  release: up down
+  room: top 48, bottom 28
+  content: 276 high, offset 0 (most 0)
+exit 0
+== two hold words (hold a, hold b) are the same as one
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+panel 3: panel bottom, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 572 800 28
+  fixed size: 28
+  color: none (transparent)
+widgets: 4 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 3: rect 0 572 60 20
+  color: none (transparent)
+button 3 in panel 1: rect 0 0 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 100 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48), status (panel 3, rect 0 572 800 28)
+  release: down
+  room: top 0, bottom 28
+  content: 228 high, offset 0 (most 0)
+exit 0
+== a hold id nobody wrote: no error, room 0, found: 0 in the dump
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 3 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 148 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48), nothing (found: 0)
+  release: up
+  room: top 48, bottom 0
+  content: 248 high, offset 0 (most 0)
+exit 0
+== coverage "main": the name is kept and shown
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 3 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 148 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  coverage: "main" (the whole area, also under the holds)
+  content: 248 high, offset 0 (most 0)
+exit 0
+== content shorter than the area: most 0
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 148 high, offset 0 (most 0)
+exit 0
+== content shorter than the area: an offset of 50 is clamped to 0 [NV_WIN_SCROLL=50]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 2 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 48 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 148 high, offset 0 (most 0)
+exit 0
+== an empty Scroll: content 0
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 0 high, offset 0 (most 0)
+exit 0
+######## what is inside a Scroll
+== Layout (top to bottom, center x, gap 6) inside a Scroll scrolls with it [NV_WIN_SCROLL=60]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 7 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 300 -12 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 300 94 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 300 200 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 300 306 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 300 412 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 300 518 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 678 high, offset 60 (most 78)
+exit 0
+== GroupButtons inside a Scroll [NV_WIN_SCROLL=20]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 8 buttons
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+button 2 in panel 1: rect 4 52 40 40
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 44 52 40 40
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 96 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 196 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 296 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 396 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 8 in panel 1: rect 0 496 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 596 high, offset 0 (most 0)
+GroupButtons 1 in panel 1: rect 0 48 88 48
+  buttons: 2 3
+  padding: 4
+  radius: capsule
+  color: default
+  opacity: 30
+  blur: 40
+exit 0
+== Text and Rect inside a Scroll [NV_WIN_SCROLL=100]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 1 buttons, 1 texts, 2 rects
+button 1 in panel 2: rect 0 0 100 30
+  color: none (transparent)
+text 2 in panel 1: rect 0 -26 55 26
+  text: "hello", color default, size 20
+  in scroll 1: out of view
+Rect 3 in panel 1: rect 0 0 100 300
+  color: #FF0000
+  in scroll 1: in view
+Rect 4 in panel 1: rect 0 300 100 300
+  color: #00FF00
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 674 high, offset 74 (most 74)
+exit 0
+== a fn that writes Buttons, called inside a Scroll [NV_WIN_SCROLL=100]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 800 48
+  fixed size: 48
+  color: none (transparent)
+widgets: 8 buttons
+button 1 in panel 1: rect 0 -52 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 2 in panel 1: rect 0 38 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 128 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 218 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 308 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 398 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 488 200 90
+  color: none (transparent)
+  in scroll 1: in view
+button 8 in panel 1: rect 0 578 200 90
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  holds: top (panel 2, rect 0 0 800 48)
+  release: up
+  room: top 48, bottom 0
+  content: 768 high, offset 100 (most 168)
+exit 0
+== an if inside a Scroll (the Button of a false if is not made)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 2 buttons
+button 1 in panel 1: rect 0 0 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 2 in panel 1: rect 0 100 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 200 high, offset 0 (most 0)
+exit 0
+== a plain Button beside a Scroll in the same panel: a separate flow (it lies over the Scroll)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 2 buttons
+button 1 in panel 1: rect 0 0 30 30
+  color: none (transparent)
+button 2 in panel 1: rect 0 0 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 800 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 100 high, offset 0 (most 0)
+exit 0
+######## panels: more than one Scroll, hidden panels
+== two Scrolls in two panels, each with its own offset (1:30,2:60) [NV_WIN_SCROLL=1:30,2:60]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 250 600
+  fixed size: 250
+  color: light #FFFFFF, dark #121213
+panel 2: panel center, claim
+  rect: 250 0 550 600
+  color: light #121213, dark #FFFFFF
+widgets: 14 buttons
+button 1 in panel 1: rect 0 -30 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 2 in panel 1: rect 0 70 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 170 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 4 in panel 1: rect 0 270 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 5 in panel 1: rect 0 370 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 6 in panel 1: rect 0 470 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 7 in panel 1: rect 0 570 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 8 in panel 2: rect 250 -60 200 100
+  color: none (transparent)
+  in scroll 2: in view
+button 9 in panel 2: rect 250 40 200 100
+  color: none (transparent)
+  in scroll 2: in view
+button 10 in panel 2: rect 250 140 200 100
+  color: none (transparent)
+  in scroll 2: in view
+button 11 in panel 2: rect 250 240 200 100
+  color: none (transparent)
+  in scroll 2: in view
+button 12 in panel 2: rect 250 340 200 100
+  color: none (transparent)
+  in scroll 2: in view
+button 13 in panel 2: rect 250 440 200 100
+  color: none (transparent)
+  in scroll 2: in view
+button 14 in panel 2: rect 250 540 200 100
+  color: none (transparent)
+  in scroll 2: in view
+scroll 1 in panel 1: area 0 0 250 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 700 high, offset 30 (most 100)
+scroll 2 in panel 2: area 250 0 550 600
+  release: none (the holds are only drawn on top)
+  room: top 0, bottom 0
+  content: 700 high, offset 60 (most 100)
+exit 0
+== a Scroll in a hidden panel (visible false): nothing is made
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  fixed size: 250
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 0 800 600
+  color: none (transparent)
+widgets: 1 buttons
+button 1 in panel 2: rect 0 0 20 20
+  color: none (transparent)
+exit 0
+== a Hold in a Panel that is inside the show of a left panel (a Hold inside a Hold's room is a Panel too)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 250 600
+  fixed size: 250
+  color: light #FFFFFF, dark #121213
+panel 2: panel top, claim
+  inside: panel 1 (it sits in the room panel 1 has left)
+  rect: 0 0 250 30
+  fixed size: 30
+  color: light #121213, dark #FFFFFF
+widgets: 3 buttons
+button 1 in panel 2: rect 0 0 40 20
+  color: none (transparent)
+button 2 in panel 1: rect 0 30 200 100
+  color: none (transparent)
+  in scroll 1: in view
+button 3 in panel 1: rect 0 130 200 100
+  color: none (transparent)
+  in scroll 1: in view
+scroll 1 in panel 1: area 0 0 250 600
+  holds: bar (panel 2, rect 0 0 250 30)
+  release: up
+  room: top 30, bottom 0
+  content: 230 high, offset 0 (most 0)
+exit 0
+######## the mistakes (plain English, one message each)
+== Hold without an id
+error: a Hold needs its id in quotes first
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold(top 48).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write  Hold("top", top 48).show { .. }  - an id in quotes, then top N or bottom N, then the words of a Panel (color, opacity, ..)
+
+exit 1
+== Hold with a number as id
+error: a Hold needs its id in quotes first
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold(5, top 48).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write  Hold("top", top 48).show { .. }  - an id in quotes, then top N or bottom N, then the words of a Panel (color, opacity, ..)
+
+exit 1
+== Hold without top N or bottom N
+error: a Hold needs  top N  or  bottom N  (its height)
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", color default).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write  Hold("top", top 48).show { .. }  - an id in quotes, then top N or bottom N, then the words of a Panel (color, opacity, ..)
+
+exit 1
+== Hold with top and bottom
+error: a Hold is at the top or at the bottom, not both
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", top 40, bottom 40).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: one  top N  or  bottom N
+
+exit 1
+== top without a height
+error: top needs its height, like  top 48
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", top).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a left Hold: Karan will say
+error: a left Hold: Karan will say how it works (a Hold is at the top or at the bottom: top N / bottom N)
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", left 40).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a right Hold: Karan will say
+error: a right Hold: Karan will say how it works (a Hold is at the top or at the bottom: top N / bottom N)
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", right 40).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a center Hold: Karan will say
+error: a center Hold: Karan will say how it works (a Hold is at the top or at the bottom: top N / bottom N)
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", center).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Hold without .show
+error: write  Hold("top", top 48).show { .. }
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Hold("a", top 40)
+  |         ^^^^^^^^^^^^^^^^^
+  |
+  = help: an id in quotes, then top N or bottom N, then the words of a Panel (color, opacity, ..)
+
+exit 1
+== Hold in nivui outside a panel's show
+error: Hold(..) goes inside the show { } of a panel (a Hold is a Panel inside a panel)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Hold("a", top 40).show { }
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Hold inside a Layout
+error: Hold(..) is written straight in the show { } of a panel, on a line of its own
+ --> one.niv:5
+  |
+4 |         Layout(top to bottom).show {
+5 |             Hold("a", top 40).show { }
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not inside a Layout, a Scroll, an if or a loop (a Hold is made once, like a Panel inside a Panel)
+
+exit 1
+== Hold inside a Scroll
+error: Hold(..) is written straight in the show { } of a panel, on a line of its own
+ --> one.niv:5
+  |
+4 |         Scroll().show {
+5 |             Hold("a", top 40).show { }
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not inside a Layout, a Scroll, an if or a loop (a Hold is made once, like a Panel inside a Panel)
+
+exit 1
+== Hold inside an if
+error: Hold(..) is written straight in the show { } of a panel, on a line of its own
+ --> one.niv:6
+  |
+5 |         if on {
+6 |             Hold("a", top 40).show { }
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not inside a Layout, a Scroll, an if or a loop (a Hold is made once, like a Panel inside a Panel)
+
+exit 1
+== Hold in a fn
+error: Hold(..) goes straight in the show { } of a Panel in nivui { }
+ --> one.niv:3
+  |
+2 | fn bar() {
+3 |     Hold("a", top 40).show { }
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not in a fn (Karan will say if a fn may hold it)
+
+exit 1
+== two Holds with the same id (a run time stop)
+nivui: two Hold(..) have the id "a" - every Hold of a frame has an id of its own
+exit 1
+== Scroll outside a panel's show
+error: Scroll(..) goes inside the show { } of a panel
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Scroll().show { }
+  |     ^^^^^^^^^^^^^^^^^
+
+exit 1
+== Scroll in a fn
+error: Scroll(..) goes straight in the show { } of a Panel in nivui { }
+ --> one.niv:3
+  |
+2 | fn list() {
+3 |     Scroll().show { Button(size (20, 20)) }
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: not in a fn (Karan will say if a fn may hold it)
+
+exit 1
+== Scroll without .show
+error: write  Scroll(..).show { Button(..) }
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(hold "a")
+  |         ^^^^^^^^^^^^^^^^
+  |
+  = help: what is written inside the show scrolls (the Scroll words are:  hold "top", "status"   release up   release down   coverage "main"   to top   to end   to N)
+
+exit 1
+== Scroll with a word it does not know
+error: 'speed' is not a Scroll word
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(speed 3).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: the Scroll words are:  hold "top", "status"   release up   release down   coverage "main"   to top   to end   to N
+
+exit 1
+== release alone
+error: release needs  up  or  down  after it, like  release up  (the content may go up under the holds above) or  release down
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(release).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== release left
+error: release needs  up  or  down  after it, like  release up  (the content may go up under the holds above) or  release down
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(release left).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== release up twice
+error: release up is written twice in this Scroll
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(release up, release up).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== release down twice
+error: release down is written twice in this Scroll
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(release down, release down).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== coverage twice
+error: coverage is written twice in this Scroll
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(coverage "a", coverage "b").show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== coverage without a name
+error: coverage needs a name in quotes, like  coverage "main"
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(coverage).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== hold without an id
+error: hold needs the id of a Hold in quotes (more ids after it, each in quotes), like  hold "top", "status"
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(hold).show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a text in quotes that is not after hold
+error: a text in quotes in Scroll(..) is the id of a Hold: write it after  hold, like  hold "top", "status"
+ --> one.niv:4
+  |
+3 |     Panel(center).show {
+4 |         Scroll(release up, "top").show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== the same hold named twice (a run time stop)
+nivui: Scroll(hold "a", ..) names the same Hold twice
+exit 1
+== a Scroll inside a Scroll: Karan will say
+error: a Scroll inside a Scroll: Karan will say how they work together
+ --> one.niv:5
+  |
+4 |         Scroll().show {
+5 |             Scroll().show { }
+  |             ^^^^^^^^^^^^^^^^^
+
+exit 1
+== a Scroll inside a Layout: Karan will say
+error: a Scroll inside a Layout: Karan will say how they work together (write the Layout inside the Scroll)
+ --> one.niv:5
+  |
+4 |         Layout(top to bottom).show {
+5 |             Scroll().show { }
+  |             ^^^^^^^^^^^^^^^^^
+
+exit 1
+######## C unit: the mouse, the wheel and what is in view (no window system)
+area 0 0 800 600, pad_t 48, content 648, most 48, offset 0
+hit hold button                        (10,10) -> 0
+hit under the hold, empty hold part    (500,10) -> -1
+hit first scroll button                (10,60) -> 1
+hit outside every button               (700,300) -> -1
+scroll_at (10, 300) = 0, scroll_at (900, 300) = -1
+wheel +30 over the area: 1
+offset 30, first scroll button y 18, in view 1
+hit first scroll button went up 30     (10,60) -> 1
+hit under the hold: not reachable      (150,20) -> -1
+wheel +1000: 1
+offset 48 (the end), last button y 500, first in view 1 (0)
+wheel +1 at the end: 0
+wheel -5000: 1
+offset 0
+wheel outside the area: 0
+exit 0

@@ -1,0 +1,2 @@
+let n = 300
+print(u8(n))

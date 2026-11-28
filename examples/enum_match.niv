@@ -1,0 +1,71 @@
+enum Light {
+    red
+    yellow
+    green
+}
+
+struct Car {
+    name: String
+    light: Light
+}
+
+fn action(l: Light) -> String {
+    match l {
+        red {
+            return "stop"
+        }
+        yellow or green {
+            return "go"
+        }
+    }
+}
+
+let light = Light.red
+print(light)
+print("{light}")
+print(action(light), action(Light.green))
+if light == Light.red {
+    print("same")
+}
+let c = Car("A", Light.yellow)
+c.light = Light.green
+print(c.light, c)
+let lights: List of Light = [Light.red, Light.green]
+for l in lights {
+    match l {
+        red {
+            print("R")
+        }
+        err {
+            print("other")
+        }
+    }
+}
+let n = 5
+match n {
+    1 or 2 {
+        print("small")
+    }
+    5 {
+        print("five")
+    }
+    err {
+        print("big")
+    }
+}
+match "hi" {
+    "hi" {
+        print("hello")
+    }
+    err {
+        print("?")
+    }
+}
+match true {
+    true {
+        print("T")
+    }
+    false {
+        print("F")
+    }
+}

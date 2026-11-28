@@ -1,0 +1,67 @@
+# ui package (Niv): Rect(..) and the size of GroupButtons / SGroup  (B8).
+# nivc (src/uiwords.niv) turns one  Rect( .. )  into ONE call chain, like a Button (the OS record is the same one: kind 3):
+#
+#   let box = Rect(size (200, 40), color default, opacity 10, radius 10, blur 40, hover(color invert), top 10, left 12)
+#   ==>
+#   let box = btn_end(...shp_side(shp_side(btn_hover.. (shp_new(0)), 2, 10.0) ..))
+#
+# A Rect is a plain box: NO click of its own (it is not a button) but it can be heard later (BOARD dn: .clicked .hovered ..).  Everything a Button can say works here:
+# size, width, height, color, opacity, blur, stroke, stroke color (per side too), radius (per corner too), hover(..), image(..), text(..), hover_text(..) - and angle N
+# (turned round its middle) and the place words left N / right N / top N / bottom N / center / center x / center y.  Written in a Panel(..).show { } it takes its room
+# after the blocks before it (BOARD cp); with a place word it is put inside that free room (like a Layout of one); inside a Layout / GroupButtons / SGroup the
+# Layout places it (no place words there).  Without size it is 40 x 40.  Without color it has no fill (a plain empty box, like a Button).
+# SHORTCUT: Rect(size (200, 40), color default)  LONGCUT: every word above, hover(..) effects, per-side stroke, per-corner radius, image / text inside.  (Free drawing: Canvas, later.)
+#
+# Reserved keys of the OS record for B8: nv_btn_num 300..349, nv_lay_num 13 / 14.
+
+# shape: 0 Rect, 1 Circle, 2 Ellipse, 3 Line, 4 Triangle, 5 Star  (the shapes are in shapes.niv)
+fn shp_new(shape: Int) -> Int {
+    let b = __c_btn_new()
+    __c_btn_num(b, 300, shape, 0)
+}
+
+# width N / height N: one side of the size
+fn shp_width(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 211, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn shp_height(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 212, pnl_x100(pnl_pos(v)), 0)
+}
+
+# angle N: degrees, turned round the middle, clockwise (a Line: its direction, 0 = right, 90 = down)
+fn shp_angle(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 301, pnl_x100(v), 0)
+}
+
+# place words: side 0 left, 1 right, 2 top, 3 bottom (px inside the free room; left / right count from the panel's edge, top / bottom after the block before)
+fn shp_side(b: Int, side: Int, v: Float) -> Int {
+    __c_btn_num(b, 310 + side, pnl_x100(pnl_pos(v)), 0)
+}
+
+# axis: 0 center x, 1 center y, 2 both
+fn shp_center(b: Int, axis: Int) -> Int {
+    __c_btn_num(b, 314, axis, 0)
+}
+
+# ---- GroupButtons(.., size (w, h)) / size N / width N / height N  (BOARD B8): the capsule gets that size; what is inside sits in the middle of it.  Not written = as before ----
+fn lay_size(l: Int, w: Float, h: Float) -> Int {
+    __c_lay_num(l, 13, pnl_x100(pnl_pos(w)))
+    __c_lay_num(l, 14, pnl_x100(pnl_pos(h)))
+}
+
+fn lay_size_sq(l: Int, s: Float) -> Int {
+    lay_size(l, s, s)
+}
+
+fn lay_size_vec(l: Int, v: Vec2) -> Int {
+    lay_size(l, v.x, v.y)
+}
+
+fn lay_width(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 13, pnl_x100(pnl_pos(v)))
+}
+
+fn lay_height(l: Int, v: Float) -> Int {
+    __c_lay_num(l, 14, pnl_x100(pnl_pos(v)))
+}

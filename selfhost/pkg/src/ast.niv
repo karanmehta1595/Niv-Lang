@@ -1,0 +1,66 @@
+# Niv compiler written in Niv - part 3a: the tree (AST) the parser builds.
+# Every value of the tree is an enum choice; a block is  Block(stmts).
+
+struct Param {
+    name: String
+    ty: String
+    byref: Bool
+    init: List of Expr
+}
+
+struct VariantDef {
+    name: String
+    fields: List of Param
+}
+
+enum Expr {
+    Num(n: Int)
+    Real(f: String)
+    Txt(s: String)
+    Ch(c: String)
+    Truth(b: Bool)
+    Name(name: String)
+    Field(base: Expr, name: String)
+    Index(base: Expr, idx: Expr)
+    Call(module: String, name: String, args: List of Expr)
+    Method(recv: Expr, name: String, args: List of Expr)
+    Bin(op: String, left: Expr, right: Expr)
+    Un(op: String, x: Expr)
+    Try(x: Expr)
+    As(x: Expr, ty: String)
+    Lambda(names: List of String, body: Expr)
+    Tup(items: List of Expr)
+    Lst(items: List of Expr)
+    Dict(keys: List of Expr, vals: List of Expr)
+    Blk(s: List of Stmt)
+    Bad
+}
+
+enum Stmt {
+    Set(name: String, op: String, e: Expr, kind: String, ty: String, line: Int)
+    Destr(names: List of String, e: Expr, line: Int, decl: Bool)
+    SetField(path: List of String, op: String, e: Expr, line: Int)
+    SetIndex(base: Expr, idx: Expr, op: String, e: Expr, line: Int)
+    If(conds: List of Expr, bodies: List of Stmt, els: List of Stmt, line: Int)
+    Arm(pats: List of Expr, guard: List of Expr, body: Stmt, line: Int)
+    Match(subject: Expr, arms: List of Stmt, els: List of Stmt, line: Int)
+    While(cond: Expr, body: Stmt, line: Int)
+    Forever(body: Stmt)
+    Unsafe(body: Stmt)
+    Repeat(count: Expr, body: Stmt, line: Int)
+    For(var_name: String, from: Expr, to: Expr, inclusive: Bool, body: Stmt, line: Int)
+    ForEach(idx: String, var_name: String, list: Expr, body: Stmt, line: Int)
+    Break(line: Int)
+    Continue(line: Int)
+    Return(e: List of Expr, line: Int)
+    Do(e: Expr, line: Int)
+    Block(stmts: List of Stmt)
+    FnDef(name: String, params: List of Param, ret: String, body: Stmt, kw: String, line: Int)
+    StructDef(name: String, fields: List of Param, methods: List of Stmt, kw: String, line: Int)
+    EnumDef(name: String, variants: List of VariantDef, line: Int)
+    ConstDef(name: String, ty: String, e: Expr, kw: String, line: Int)
+    TestDef(name: String, body: Stmt, line: Int)
+    Assert(e: Expr, msg: List of Expr, line: Int)
+    FnSig(name: String, params: List of Param, ret: String, line: Int)
+    TraitDef(name: String, sigs: List of Stmt, line: Int)
+}

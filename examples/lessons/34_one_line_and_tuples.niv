@@ -1,0 +1,27 @@
+# Lesson 34 - small shapes on one line, tuple kinds, none inside lists
+
+# A struct or enum can be written on ONE line (commas between fields):
+struct Point { x: Int, y: Int }
+enum Light { Red Green Yellow }
+
+let p = Point(3, 4)
+print(p.x + p.y)                # 7
+print(Light.Green)              # Green
+
+# A kind can be a tuple:  (Int, Int)
+struct Place {
+    name: String
+    pos: (Int, Int)
+    best: Option of Int
+}
+
+fn total(pair: (Int, Int)) -> Int {
+    return pair.0 + pair.1
+}
+
+let home = Place("home", (2, 5), none)
+print(total(home.pos))          # 7
+
+# none and some(..) can live in one list:
+let scores = [some(1), none, some(3)]
+print(scores)                   # [some(1), none, some(3)]

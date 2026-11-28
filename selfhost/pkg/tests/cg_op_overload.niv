@@ -1,0 +1,44 @@
+# S22: operator words written several times in one struct, told apart by the kind of the one input
+struct Money {
+    cents: Int
+    fn plus(o: Money) -> Money {
+        Money(cents + o.cents)
+    }
+    fn plus(n: Int) -> Money {
+        Money(cents + n * 100)
+    }
+    fn times(n: Int) -> Money {
+        Money(cents * n)
+    }
+    fn times(k: Float) -> Money {
+        Money(int(float(cents) * k))
+    }
+    fn less(o: Money) -> Bool {
+        cents < o.cents
+    }
+    fn less(n: Int) -> Bool {
+        cents < n * 100
+    }
+    fn text() -> String {
+        "{cents / 100}.{cents % 100}"
+    }
+}
+let a = Money(1250)
+let b = Money(300)
+print(a + b)          # a Money on the right
+print(a + 2)          # an Int on the right
+print(a * 3)          # Int
+print(a * 0.5)        # Float
+print(a < b, a > b, a <= b, a >= b)
+print(b < 4, b >= 4, b < 3, b >= 3)
+print(a * 2 + b * 3 + 1)
+
+# one function written once keeps working with its one kind (an Int is made a Float)
+struct Grid {
+    w: Float
+    fn times(k: Float) -> Grid {
+        Grid(w * k)
+    }
+}
+let g = Grid(1.5)
+print((g * 2).w, (g * 0.5).w)

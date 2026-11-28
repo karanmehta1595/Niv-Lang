@@ -1,0 +1,207 @@
+######## Key(..) : right words
+== Cmd and Shift and F pressed [NV_WIN_KEYS=down Cmd+Shift+F]
+FIRED cmd-shift-f
+exit 0
+== same keys but Shift missing: must NOT fire (exact modifiers) [NV_WIN_KEYS=down Cmd+F]
+exit 0
+== Num5 pressed, no modifier [NV_WIN_KEYS=down Num5]
+FIRED five
+exit 0
+== Shift and Num5 is another key chord than Num5 [NV_WIN_KEYS=down Shift+Num5]
+FIRED shift five
+exit 0
+== released [NV_WIN_KEYS=down A NV_WIN_KEYS3=up A]
+FIRED a up
+key up: A
+exit 0
+== held while the key stays down [NV_WIN_KEYS=down Space]
+FIRED space held
+FIRED space held
+exit 0
+== pressed is not held after release [NV_WIN_KEYS=tap Space]
+exit 0
+== Alt and Ctrl [NV_WIN_KEYS=down Ctrl+Alt+K]
+FIRED alt-ctrl-k
+exit 0
+== arrows, F-keys, Escape, Enter names [NV_WIN_KEYS=down Left | down F5 | down Escape | down Enter]
+FIRED left
+FIRED f5
+FIRED esc
+FIRED enter
+exit 0
+== old form key(0) = pressed still works [NV_WIN_KEYS=down Num0]
+FIRED old zero
+exit 0
+== Key(..) with no block: a Bool in if [NV_WIN_KEYS=down Num5]
+FIRED if five
+exit 0
+######## Key(..) : wrong words
+== unknown key name
+error: 'Banana' is not a key name. The keys: A..Z  Num0..Num9  Pad0..Pad9 PadDot PadPlus PadMinus PadStar PadSlash PadEnter PadEquals PadClear  F1..F20  Up Down Left Right  Space Enter Tab Escape Backspace Delete Home End PageUp PageDown  Minus Equals LeftBracket RightBracket Backslash Semicolon Quote Comma Dot Slash Backtick CapsLock;  modifiers: Cmd Shift Alt Ctrl
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== unknown event
+error: 'pushed' is not a key event after Key(..): write  .pressed  .released  .held  or  .repeated
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== two keys held together (A and B) [NV_WIN_KEYS=down A | down B]
+FIRED a and b
+exit 0
+== four keys: too many
+error: Key() holds at most three keys besides the modifiers
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== empty Key()
+error: Key( needs a key, like  Key(Cmd and S)  or  Key(Num5)  (keys: A..Z  Num0..Num9  Pad0..Pad9 PadDot PadPlus PadMinus PadStar PadSlash PadEnter PadEquals PadClear  F1..F20  Up Down Left Right  Space Enter Tab Escape Backspace Delete Home End PageUp PageDown  Minus Equals LeftBracket RightBracket Backslash Semicolon Quote Comma Dot Slash Backtick CapsLock;  modifiers: Cmd Shift Alt Ctrl)
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== modifier written twice
+error: the modifier Cmd is written twice in Key()
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+######## typed text is separate from keys
+== typed text [NV_WIN_KEYS=type hello]
+FIRED typed hello
+exit 0
+== Cmd+letter types nothing [NV_WIN_KEYS=down Cmd+C]
+exit 0
+== letter key types its letter and is also a Key [NV_WIN_KEYS=down Q]
+FIRED key q
+FIRED typed q
+exit 0
+######## mouse on every widget
+== Rect clicked [NV_WIN_MOUSE=click 20,20]
+FIRED rect clicked
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== click outside the Rect [NV_WIN_MOUSE=click 300,300]
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== right_clicked [NV_WIN_MOUSE=rclick 20,20]
+FIRED rect right
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== double_clicked [NV_WIN_MOUSE=dclick 20,20]
+FIRED rect double
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== pressed and released [NV_WIN_MOUSE=down 20,20 NV_WIN_MOUSE3=up 20,20]
+FIRED rect pressed
+FIRED rect released
+Rect 1 in panel 1: rect 0 0 100 40
+  clicked: yes
+panel 1 events: clicked released hovered
+exit 0
+== dragged [NV_WIN_MOUSE=drag 20,20,60,20]
+FIRED rect dragged
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== hovered [NV_WIN_MOUSE=move 20,20]
+FIRED rect hovered
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== Button clicked [NV_WIN_MOUSE=click 20,20]
+FIRED button clicked
+panel 1 events: hovered
+exit 0
+== Text widget clicked [NV_WIN_MOUSE=click 5,5]
+FIRED text clicked
+panel 1 events: hovered
+exit 0
+== Circle: the whole box is clickable (corner too) [NV_WIN_MOUSE=click 2,2]
+FIRED circle clicked
+Circle 1 in panel 1: rect 0 0 100 100
+panel 1 events: hovered
+exit 0
+== block form: Rect(..).clicked { } [NV_WIN_MOUSE=click 20,20]
+FIRED block clicked
+Rect 1 in panel 1: rect 0 0 100 40
+panel 1 events: hovered
+exit 0
+== rotated Rect: hit test follows the turn (inside the turned box) [NV_WIN_MOUSE=click 100,100]
+FIRED rotated clicked
+Rect 1 in panel 1: rect 0 0 200 20
+panel 1 events: hovered
+exit 0
+== rotated Rect: the old unturned place is empty now [NV_WIN_MOUSE=click 190,10]
+Rect 1 in panel 1: rect 0 0 200 20
+panel 1 events: hovered
+exit 0
+== wrong event word [NV_WIN_MOUSE=click 20,20]
+error: UiBtn has no field 'tapped'
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== panel events [NV_WIN_MOUSE=click 20,20]
+FIRED panel clicked
+FIRED panel hovered
+FIRED panel hovered
+panel 1 events: hovered
+exit 0
+== mouse position and scroll [NV_WIN_MOUSE=move 33,44]
+FIRED pos 0.0,0.0
+FIRED pos 33.0,44.0
+FIRED pos 33.0,44.0
+panel 1 events: hovered
+exit 0
+######## clicked(..) look
+== clicked(push, color, opacity) is kept by the widget
+Rect 1 in panel 1: rect 0 0 40 40
+  clicked: push 1.80 px color #0000FF opacity 60
+exit 0
+== clicked(..) on a Button
+  clicked: push 2 px
+exit 0
+== clicked word that does not exist
+error: 'shove' is not a clicked word. clicked knows: push, color, opacity
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== clicked written twice
+error: clicked push is written twice
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== clicked without ( )
+error: expected ',' or ')' in call to Rect
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+######## TextBox id and Tab focus
+== TextBox id word
+  id: "name"
+  id: "mail"
+exit 0
+== Tab moves focus to the next TextBox (first Tab: a, second Tab: b) [NV_WIN_FRAMES=4 NV_WIN_KEYS=tap Tab NV_WIN_KEYS3=tap Tab]
+FIRED a focused
+FIRED b focused
+FIRED b focused
+  id: "a"
+  id: "b"
+  focused: yes
+exit 0
+== TextBox takes the keys first (Key(A) does not fire while a box has focus) [NV_WIN_FRAMES=4 NV_WIN_KEYS=tap Tab NV_WIN_KEYS3=down A]
+  id: "a"
+  focused: yes
+  id: "b"
+exit 0
+== no box has focus: Key(A) fires [NV_WIN_KEYS=down A]
+FIRED key a
+  id: "a"
+exit 0
+== TextBox id without a name
+error: id needs a name:  id "note"  (the box is then known by this name, not by its place among the boxes)
+  |
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1

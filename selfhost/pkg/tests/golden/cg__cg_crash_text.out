@@ -1,0 +1,3 @@
+fail("the task crashed: too big (line 3)")
+fail("the task crashed: a whole number was divided by zero - check the number before dividing")
+exit 0

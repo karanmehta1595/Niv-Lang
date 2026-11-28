@@ -1,0 +1,31 @@
+# Lesson 19: giving a value back from a function. Two ways, use the one you like.
+
+# 1. The last line gives its value back, no 'return' needed
+fn double(x: Int) -> Int {
+    x * 2
+}
+
+# 2. 'return' also works, anywhere
+fn old_style(a: Int, b: Int) -> Int {
+    if a > b { return a }
+    return b
+}
+
+# 3. An if / else as the last thing gives the value of the branch that ran
+fn biggest(a: Int, b: Int) -> Int {
+    if a > b { a } else { b }
+}
+
+# 4. A match as the last thing works the same way
+fn grade(marks: Int) -> String {
+    match marks {
+        90..100 { "A" }
+        80..89 { "B" }
+        err { "C" }
+    }
+}
+
+print(double(4))        # 8
+print(old_style(1, 2))  # 2
+print(biggest(3, 9))    # 9
+print(grade(95))        # A

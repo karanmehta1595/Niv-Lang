@@ -1,0 +1,10 @@
+struct Money {
+    cents: Int
+    fn plus(o: Money) -> Money {
+        Money(cents + o.cents)
+    }
+    fn plus(n: Int) -> Money {
+        Money(cents + n)
+    }
+}
+print(Money(5) + "x")

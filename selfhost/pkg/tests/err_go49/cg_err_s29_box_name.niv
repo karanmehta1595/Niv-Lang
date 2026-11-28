@@ -1,0 +1,6 @@
+struct Box of T {
+    value: T
+    fn get() -> T { value }
+}
+let b = Box of Int()
+print(b.get())

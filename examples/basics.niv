@@ -1,0 +1,49 @@
+# Niv v0.1 - variables, functions, loops, text
+let name = "Karan"
+let total = 0
+
+fn add(a, b) -> a + b
+
+fn square(x: Float) -> Float {
+    return x * x
+}
+
+fn greet(who) -> "Namaste, " + who + "!"
+
+fn fact(n) {
+    if n <= 1 {
+        return 1
+    }
+    return n * fact(n - 1)
+}
+
+fn grade(marks) {
+    if marks >= 90 {
+        return "A"
+    } elif marks >= 60 {
+        return "B"
+    } else {
+        return "C"
+    }
+}
+
+print(greet(name))
+print("2 + 3 =", add(2, 3))
+print("square of 1.5 =", square(1.5))
+print("5! =", fact(5))
+
+for i in 1..=5 {
+    total += i
+}
+print("sum 1..5 =", total)
+
+let n = 10
+while n > 0 {
+    n -= 4
+}
+print("n =", n)
+
+print("grade:", grade(75))
+print("len:", len(name), "and", text(3) + "!")
+print(7 / 2, 7 % 2, 7.0 / 2)
+print(not (1 > 2) and true)

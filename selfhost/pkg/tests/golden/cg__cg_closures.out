@@ -1,0 +1,14 @@
+42 7
+[2, 4, 6, 8]
+15 [11, 12, 13, 14]
+[2, 3, 4] [2, 4]
+true false true false
+["n1", "n2", "n3", "n4"]
+[1, 2, 3] ["bb", "ccc"]
+some(3) none 2 -1
+v 1
+v 2
+v 3
+v 4
+10 abbccc
+exit 0

@@ -1,0 +1,3 @@
+let total = add_two(1, 2)
+print("total {total}")
+let unused_thing = 5

@@ -1,0 +1,32 @@
+# B8 rect_check (BOARD B8): by hand on the Mac (the Mac drawing is written WITHOUT a compiler, so look at it closely).
+#   cd /Users/karanmehta/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run rect_check.niv
+# What to see, one under the other:
+#   1  a red box 120 x 24
+#   2  a blue round box 120 x 24 with radius 12 (full pill)
+#   3  a box with a 3 px dark ring and no fill (stroke only)
+#   4  a glass box (blur 40, opacity 30): the desktop behind it is blurred inside its own rounded shape
+#   5  a box that turns bigger and lighter when the mouse is on it (hover pop 2 px, opacity)
+#   6  a box turned 30 degrees round its middle (the space it takes in the column does NOT change)
+#   7  a box with the number 42 on the right (text inside a Rect)
+#   8  a row (GroupButtons size (260, 40)): two buttons and an orange Rect in the middle of a 260 x 40 area. Its place follows the old flow rule (it may sit to the right of the boxes, the same as a GroupButtons after plain Buttons: not a B8 change)
+# Light and Dark: switch the Mac look; "color default" must follow it.  Close the window with Cmd+Q.
+window {
+    title "rect_check"
+    size 360 520
+}
+nivui {
+    Panel(left, fixed size 340).show {
+        Rect(size (120, 24), color "FF3B30")
+        Rect(size (120, 24), color "0A84FF", radius 12)
+        Rect(size (120, 24), stroke 3, stroke color default, radius 4)
+        Rect(size (120, 24), blur 40, opacity 30, color default, radius 8)
+        Rect(size (120, 24), color default, hover(pop 2 px, opacity 60))
+        Rect(size (120, 24), color "34C759", angle 30)
+        Rect(size (120, 24), color default, radius 6, text(Text("42"), right 8))
+        GroupButtons(size (260, 40), gap 8).show {
+            Button(size (60, 30), text(Text("a")))
+            Button(size (60, 30), text(Text("b")))
+            Rect(size (40, 30), color "FF9500")
+        }
+    }
+}

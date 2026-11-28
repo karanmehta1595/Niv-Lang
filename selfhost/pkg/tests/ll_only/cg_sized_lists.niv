@@ -1,0 +1,18 @@
+let a: List of u8 = [5, 3, 9]
+print(a.sum(), sum(a), a.max(), a.min(), max(a), min(a))
+print(sorted(a), sorted_desc(a))
+a.sort()
+print(a)
+a.sort_desc()
+print(a)
+let b: List of i32 = [5, -3, 9]
+print(b.sum(), sorted(b), b.max(), b.min())
+let c: List of i8 = [-10, 3, 4]
+print(c.sum(), c.product(), c.average())
+let f: List of f32 = [1.5, 0.25, 3.0]
+print(f.sum(), f.max(), f.min(), sorted(f))
+print(product(b))
+let u: List of u16 = [3, 1, 3, 2, 1]
+print(unique(u), reversed(u), u.sorted())
+f.sort()
+print(f)

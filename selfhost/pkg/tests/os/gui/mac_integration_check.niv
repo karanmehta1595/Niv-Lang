@@ -1,0 +1,55 @@
+# B14 mac_integration_check: by hand on the Mac (real menu bar / Dock / panels; the Linux tests only see the NV_WIN_DUMP text).
+#   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run mac_integration_check.niv
+# What to see (the menu bar at the top of the screen, NOT inside the window):
+#   File: Open... Cmd+O (open panel), Open Recent (the files you opened, Clear Menu), Save Cmd+S, Save As... Cmd+Shift+S (save panel), then "Say hello" Cmd+Alt+G (a Toast).
+#   View: "Show Ruler" with a tick (Cmd+Alt+R switches it), "Full Screen" Cmd+Alt+F (Cmd+Ctrl+F is the system's).  Tools/Export/Image/PNG = a 3-level submenu.
+#   The window menu keeps New Window; Cmd+N here is YOURS (File > New): the Window menu's New Window loses its key.
+#   Dock icon (right click): "Dock hello" and "Dock count" above New Window and the list of windows.
+#   Window: the text box edits the Document; the title bar shows a dot (edited) after typing, and Save clears it; autosave is every 5 seconds after typing.
+#   Drag a file or some text from Finder / a browser onto the window: the label below shows it.  Drag the "Drag me out" button to the Desktop: a copy of the file.
+#   Buttons: "Share" (the share sheet), "Quick Look" (space-bar preview), "Notify" (Notification Center), "Hand cursor" (the cursor is a hand while the mouse is over it).
+window {
+    title "mac_integration_check"
+    size 520 420
+    remember size
+}
+nivui {
+    let text = ""
+    let ruler = true
+    let started = false
+    let dropped = "nothing dropped yet"
+    let dock_count = 0
+    Panel(center, color default).show {
+        if not started {
+            document_new()
+            document_autosave(5)
+            started = true
+            SDockOptions(true, true)
+        }
+        if SDocumentMenu("File") {
+            text = document_text()
+            Toast("opened / saved {document_title()}")
+        }
+        if SMenuItem("File", "New", "Cmd+N").clicked { document_new() text = "" Toast("new document") }
+        if SMenuItem("File", "Say hello", "Cmd+Alt+G").clicked { Toast("hello from the menu") }
+        if SMenuTick("View", "Show Ruler", "Cmd+Alt+R", ruler).clicked { ruler = not ruler }
+        if SMenuItem("View", "Full Screen", "Cmd+Alt+F").clicked { fullscreen_toggle() }
+        SMenuItem("Tools/Export/Image", "PNG", "")
+        if SDockItem("Dock hello").clicked { Toast("hello from the Dock") }
+        if SDockItem("Dock count").clicked { dock_count += 1 Toast("Dock clicked {dock_count} times") }
+        let _box = TextBox(&text, lines fill, hint "Type here: the document gets edited")
+        document_set_text(text)
+        let share = Button(size (110, 30), text(Text("Share"), size 13))
+        let look = Button(size (110, 30), text(Text("Quick Look"), size 13))
+        let note = Button(size (110, 30), text(Text("Notify"), size 13))
+        let hand = Button(size (110, 30), text(Text("Hand cursor"), size 13))
+        if share.clicked { SShare("hello from Niv") }
+        if look.clicked and document_path() != "" { SQuickLook(document_path()) }
+        if note.clicked { SNotify("Niv", "a notification from the Mac mel") }
+        if hand.hovered { set_cursor("hand") }
+        if drop_count() > 0 { dropped = "dropped: {dropped_files()}" }
+        if dropped_text() != "" { dropped = "dropped text: {dropped_text()}" }
+        Text(dropped, size 12)
+        if document_edited() { Text("(edited)", size 12) }
+    }
+}

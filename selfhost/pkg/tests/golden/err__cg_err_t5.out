@@ -1,0 +1,1 @@
+cannot build: 'w' changes a value you give it (&), so it cannot run as a separate job - make it return the new value instead   [in main, near line 4]

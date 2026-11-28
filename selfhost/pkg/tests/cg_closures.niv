@@ -1,0 +1,16 @@
+let double = x => x * 2
+let add = (a, b) => a + b
+print(double(21), add(3, 4))
+let nums = [1, 2, 3, 4]
+print(nums.map(double))
+let k = 10
+let addk = x => x + k
+print(addk(5), nums.map(addk))
+print(nums.filter(x => x > 1), nums.filter(x => x % 2 == 0))
+print(nums.any(x => x > 3), nums.any(x => x > 9), nums.all(x => x > 0), nums.all(x => x > 1))
+print(nums.map(x => "n" + text(x)))
+let words = ["a", "bb", "ccc"]
+print(words.map(w => len(w)), words.filter(w => len(w) > 1))
+print(nums.find(x => x > 2), nums.find(x => x > 9), nums.position(x => x == 3), nums.position(x => x == 0))
+nums.each(x => print("v", x))
+print(nums.fold(0, (acc, x) => acc + x), words.fold("", (s, w) => s + w))

@@ -1,0 +1,4 @@
+# lsp: nothing from the others, only a plain print
+fn lsp_hi() {
+    print("hi")
+}

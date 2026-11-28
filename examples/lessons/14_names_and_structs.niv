@@ -1,0 +1,47 @@
+# Lesson 14 - Names with spaces, writing a name again, and structs
+
+# 1. A name can have spaces. 'total marks' is the same name as 'total_marks'.
+let total marks = 120
+print(total marks / 2)
+
+# 2. let again with the same name makes a NEW one that hides the old one.
+#    It may even be another type. Without let, x = ... only changes the x that exists.
+let x = 5
+x = x + 1
+let x = "six"
+print(x)
+#    Every let variable can change, so one place can keep changing:
+let counter = 0
+counter = counter + 1
+print(counter)
+
+# 3. A struct holds several values under one name.
+#    Write just the field names. Niv learns each type from how you fill it.
+struct Student {
+    name
+    marks
+    extra marks
+}
+
+# fill it all at once ...
+let asha = Student("Asha", 80, 3)
+print(asha.name, asha.marks, asha.extra marks)
+
+# ... or start empty and fill it later
+let ravi = Student()
+ravi.name = "Ravi"
+ravi.marks = 30
+ravi.extra marks = 4
+ravi.marks += 5
+print(ravi.name, ravi.marks)
+
+# 4. No impl blocks. Any function whose first input is a Student can be written as
+#    student.function(), or as function(student). Both mean the same.
+fn passed(s) -> s.marks >= 33
+fn total(s) -> s.marks + s.extra marks
+print(asha.passed(), ravi.passed())
+print(asha.total(), total(ravi))
+
+# 5. A struct can be printed and compared
+print(text(asha))
+print(asha == Student("Asha", 80, 3))

@@ -1,0 +1,1 @@
+error 1: 'f' says it gives back Int, but some way through it ends without giving a value - add  return <value>  at the end, or write  else { return <value> }  for every if

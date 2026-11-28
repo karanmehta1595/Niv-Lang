@@ -1,0 +1,460 @@
+# bench.niv - `nivc bench` (S20) and the helpers that `nivc profile` and `nivc trace` share.  Written in Niv, no Rust.
+#
+#   nivc bench [file|folder] [-n N] [--warmup W] [-- program arguments]       the whole program is run many times
+#   nivc bench [file|folder] --fn NAME [--args "2, 3"] [-n N]                 one function is called many times
+#
+# Nothing in the compiler (codegen.niv / types.niv) is changed: the program is built with  nivc build  as always.
+#  - program mode: the built program is started W + N times, every run is timed (wall clock), output is thrown away.
+#  - function mode: nivc writes a small second file (zz_bench.niv: fn nvb_run) next to a copy of the program and adds one line
+#    `nvb_run()` at the end of the main file.  nvb_run calls the function again and again: first it finds how many calls make
+#    1 ms, then times N such groups ("samples") and writes min / average / median / max of ONE call in picoseconds.
+#    The outer lines of the main file run once (before the timing), like in `niv run`.
+# Common helpers (prefix bt_): options, the temp folder, build, link with the runtime, shell quoting, time text, colours.
+import { env, files, process, time }
+
+struct BtOpts {
+    cmd: String
+    target: String
+    n: Int
+    warm: Int
+    fname: String
+    fargs: String
+    hz: Int
+    top: Int
+    limit: Int
+    depth: Int
+    everything: Bool
+    prog_args: List of String
+    bad: String
+}
+
+# what the command did not like (written after the option loop)
+fn bt_bad_value(name: String, v: String) -> String {
+    name + " needs a whole number, 1 or more (you wrote '" + v + "')"
+}
+
+# all = the words after `nivc`: cmd, then target and options.  defn = the default number of runs / samples.
+fn bt_parse(all: List of String, defn: Int) -> BtOpts {
+    let o = BtOpts(all[0], "", defn, 1, "", "", 1000, 20, 200, -1, false, [], "")
+    let i = 1
+    while i < len(all) {
+        let a = all[i]
+        let next = ""
+        if i + 1 < len(all) { next = all[i + 1] }
+        if a == "--" {
+            let j = i + 1
+            while j < len(all) {
+                o.prog_args.add(all[j])
+                j += 1
+            }
+            i = len(all)
+            continue
+        }
+        if a == "-n" or a == "--runs" or a == "--samples" {
+            let v = next.parse_int().otherwise(0)
+            if v < 1 and o.bad == "" { o.bad = bt_bad_value(a, next) }
+            o.n = v
+            i += 2
+            continue
+        }
+        if a == "--warmup" {
+            let v = next.parse_int().otherwise(-1)
+            if v < 0 and o.bad == "" { o.bad = "--warmup needs a whole number, 0 or more (you wrote '" + next + "')" }
+            o.warm = v
+            i += 2
+            continue
+        }
+        if a == "--fn" {
+            if next == "" and o.bad == "" { o.bad = "--fn needs the name of a function" }
+            o.fname = next
+            i += 2
+            continue
+        }
+        if a == "--args" {
+            o.fargs = next
+            i += 2
+            continue
+        }
+        if a == "--hz" {
+            let v = next.parse_int().otherwise(0)
+            if v < 10 and o.bad == "" { o.bad = "--hz needs a number from 10 to 20000 (you wrote '" + next + "')" }
+            o.hz = v
+            i += 2
+            continue
+        }
+        if a == "--top" {
+            let v = next.parse_int().otherwise(0)
+            if v < 1 and o.bad == "" { o.bad = bt_bad_value(a, next) }
+            o.top = v
+            i += 2
+            continue
+        }
+        if a == "--limit" {
+            let v = next.parse_int().otherwise(0)
+            if v < 1 and o.bad == "" { o.bad = bt_bad_value(a, next) }
+            o.limit = v
+            i += 2
+            continue
+        }
+        if a == "--depth" {
+            let v = next.parse_int().otherwise(-1)
+            if v < 0 and o.bad == "" { o.bad = "--depth needs a whole number, 0 or more (you wrote '" + next + "')" }
+            o.depth = v
+            i += 2
+            continue
+        }
+        if a == "--all" {
+            o.everything = true
+            i += 1
+            continue
+        }
+        if a.starts_with("-") and o.bad == "" {
+            o.bad = "unknown option '" + a + "' for nivc " + o.cmd + "  (see  nivc help)"
+        }
+        if not a.starts_with("-") {
+            if o.target == "" {
+                o.target = a
+            } else if o.bad == "" {
+                o.bad = "only one file or folder can be given (you wrote '" + o.target + "' and '" + a + "')"
+            }
+        }
+        i += 1
+    }
+    if o.target == "" { o.target = "." }
+    o
+}
+
+fn bt_q(s: String) -> String {
+    let sq = text(from_code(39))
+    sq + s.replace(sq, sq + "\\" + sq + sq) + sq
+}
+
+# program arguments for the shell, each one quoted, with a space in front of each
+fn bt_args_text(args: List of String) -> String {
+    let t = ""
+    for a in args { t = t + " " + bt_q(a) }
+    t
+}
+
+fn bt_paint(style: String, s: String) -> String {
+    drv_paint(drv_color(), style, s)
+}
+
+# the temp folder of one run (removed by bt_die / bt_done)
+fn bt_tmp() -> String {
+    let dir = env.get("TMPDIR").otherwise("/tmp") + "/niv_bench_" + text(process.id())
+    let m = files.make_folder(dir)
+    if m.is_fail() { return dir }
+    dir
+}
+
+fn bt_done(dir: String) {
+    if dir == "" { return }
+    let r = process.shell("rm -rf " + bt_q(dir))
+    if r.is_fail() { return }
+}
+
+# an error in the same look as the other commands; the temp folder goes away; the exit code is 1
+fn bt_die(dir: String, msg: String, help: String) {
+    bt_done(dir)
+    drv_say(drv_render("error", "31", "nivc", 0, msg, help, ""))
+    exit(1)
+}
+
+# the text a shell command gave, also when it stopped with a bad exit code
+fn bt_out(r: Result of String) -> String {
+    if r.is_ok() { return r.otherwise("") }
+    r.message()
+}
+
+# n / per with 2 decimals (whole numbers only: 1234, 1000 -> "1.23")
+fn bt_dec(v: Int, per: Int) -> String {
+    let whole = v / per
+    let frac = (v % per) * 100 / per
+    let f = text(frac)
+    if frac < 10 { f = "0" + f }
+    text(whole) + "." + f
+}
+
+# picoseconds as a short time text: 950 ps, 1.23 ns, 4.50 us, 7.10 ms, 2.00 s
+fn bt_ps(ps: Int) -> String {
+    if ps < 1000 { return text(ps) + " ps" }
+    if ps < 1000000 { return bt_dec(ps, 1000) + " ns" }
+    if ps < 1000000000 { return bt_dec(ps, 1000000) + " us" }
+    if ps < 1000000000000 { return bt_dec(ps, 1000000000) + " ms" }
+    bt_dec(ps, 1000000000000) + " s"
+}
+
+fn bt_pad_left(s: String, w: Int) -> String {
+    if len(s) >= w { return s }
+    " ".repeat(w - len(s)) + s
+}
+
+fn bt_pad_right(s: String, w: Int) -> String {
+    if len(s) >= w { return s }
+    s + " ".repeat(w - len(s))
+}
+
+# one decimal percent of part / whole:  1234, 5000 -> "24.6%"
+fn bt_pct(part: Int, whole: Int) -> String {
+    if whole <= 0 { return "0.0%" }
+    let t = part * 1000 / whole
+    text(t / 10) + "." + text(t % 10) + "%"
+}
+
+# the nivc that builds the program: the one that was started (same as the repl uses)
+fn bt_nivc(dir: String) -> String {
+    let p = rpl_find_nivc()
+    if p == "" { bt_die(dir, "cannot find nivc to build the program", "put ~/.niv in front of PATH, or run  bash selfhost/pkg/install.sh") }
+    p
+}
+
+# nivc build TARGET -o DIR/prog [--keep-ll].  keep = true: gives the program text (the .ll) back and removes the program;
+# keep = false: the program DIR/prog stays.  A mistake of the program is shown and ends the run.
+fn bt_build(o: BtOpts, dir: String, keep: Bool) -> String {
+    if not files.exists(o.target) { bt_die(dir, "cannot find '" + o.target + "'", "give a .niv file or a package folder:  nivc " + o.cmd + " main.niv") }
+    let nivc = bt_nivc(dir)
+    let exe = dir + "/prog"
+    let flag = ""
+    if keep { flag = " --keep-ll" }
+    let b = process.shell("NO_COLOR=1 " + bt_q(nivc) + " build " + bt_q(o.target) + " -o " + bt_q(exe) + flag + " 2>&1; true")
+    let out = bt_out(b)
+    if not files.exists(exe) {
+        bt_done(dir)
+        eprint(out.trim())
+        exit(1)
+    }
+    if not keep { return "" }
+    let ll = files.read(exe + ".ll").otherwise("")
+    if not files.exists(exe + ".ll") { bt_die(dir, "nivc did not keep the program text (--keep-ll)", "") }
+    let gone = files.delete(exe)
+    ll
+}
+
+# clang makes DIR/prog2 from the (changed) program text and the runtime nvrt.a.  A window program (OS layer) is not supported yet.
+fn bt_link(dir: String, ll: String) -> String {
+    let rt = drv_find("nvrt.a")
+    if rt == "" { bt_die(dir, "cannot find nvrt.a (the C part of the Niv runtime)", "make it:  bash selfhost/pkg/tools/build_rt.sh   (nivc update does it too)") }
+    let src = dir + "/prog2.ll"
+    let w = files.write(src, ll)
+    if w.is_fail() { bt_die(dir, "cannot write the program text in " + dir + " (" + w.message() + ")", "") }
+    let exe = dir + "/prog2"
+    let r = process.shell("clang -O1 -w " + bt_q(src) + " " + bt_q(rt) + " -rdynamic -o " + bt_q(exe) + " -lm 2>&1; true")
+    if not files.exists(exe) {
+        let why = bt_out(r).trim()
+        if len(why) > 600 { why = slice(why, 0, 600) }
+        if why.contains("nvos") or why.contains("nv_os") or why.contains("undefined") {
+            bt_die(dir, "this program could not be linked here (programs with a window / OS layer are not supported by bench, profile and trace yet): " + why, "Karan will say")
+        }
+        bt_die(dir, "clang stopped while making the program: " + why, "this is a bug of nivc, not of your program - please report it")
+    }
+    exe
+}
+
+# the program is started with the real screen / keyboard; the environment words go in front.  Gives the exit code.
+fn bt_run(exe: String, envs: String, args: List of String) -> Int {
+    let cmd = envs + " " + bt_q(exe) + bt_args_text(args)
+    let r = process.show("sh", ["-c", cmd])
+    r.otherwise(1)
+}
+
+# the user functions are the ones that are not in stdlib.niv: its `fn name` words
+fn bt_std_names() -> List of String {
+    let names: List of String = []
+    let p = drv_find("stdlib.niv")
+    if p == "" { return names }
+    for line in files.read(p).otherwise("").split("\n") {
+        if line.starts_with("fn ") {
+            let rest = slice(line, 3, len(line))
+            let cut = rest.find("(")
+            if cut > 0 { names.add(rest.slice(0, cut).trim()) }
+        }
+    }
+    names
+}
+
+# ---------------------------------------------------------------------------- bench
+
+# the Niv text of fn nvb_run (see the top of this file).  call = the call text, n = how many samples.
+fn bn_wrapper(call: String, n: Int, quiet_let: Bool) -> String {
+    let dqt = text(from_code(34))
+    let c = call
+    if quiet_let { c = "let _r = " + call }
+    let L: List of String = []
+    L.add("import { time, env, files }")
+    L.add("fn nvb_run() {")
+    L.add("    for _i in 0..20 { " + c + " }")
+    L.add("    let b = 1")
+    L.add("    let going = true")
+    L.add("    while going {")
+    L.add("        let t0 = time.now()")
+    L.add("        for _i in 0..b { " + c + " }")
+    L.add("        let dt = time.now() - t0")
+    L.add("        if dt >= 0.002 or b >= 1000000000 { going = false } else { b = b * 2 }")
+    L.add("    }")
+    L.add("    let per: List of Float = []")
+    L.add("    for _k in 0.." + text(n) + " {")
+    L.add("        let t1 = time.now()")
+    L.add("        for _i in 0..b { " + c + " }")
+    L.add("        per.add((time.now() - t1) / float(b))")
+    L.add("    }")
+    L.add("    let s = per.sorted()")
+    L.add("    let ps: List of Int = []")
+    L.add("    for x in s { ps.add(int(x * 1000000000000.0)) }")
+    L.add("    let total = sum(ps)")
+    L.add("    let avg = total / " + text(n))
+    L.add("    let mid = ps[" + text(n / 2) + "]")
+    L.add("    let out = env.get(" + dqt + "NV_BENCH_OUT" + dqt + ").otherwise(" + dqt + dqt + ")")
+    let sp = " + " + dqt + " " + dqt + " + "
+    L.add("    let _w = files.write(out, text(ps[0])" + sp + "text(avg)" + sp + "text(mid)" + sp + "text(ps[" + text(n - 1) + "])" + sp + "text(b)" + sp + "text(" + text(n) + "))")
+    L.add("}")
+    L.join("\n") + "\n"
+}
+
+# a copy of the program in DIR/pkg with the wrapper file and the call line.  Gives the folder to build.
+fn bn_make_pkg(o: BtOpts, dir: String, wrapper: String) -> String {
+    let pkg = dir + "/pkg"
+    let m = process.shell("mkdir -p " + bt_q(pkg + "/src"))
+    if m.is_fail() { bt_die(dir, "cannot make a folder in " + dir, "") }
+    let call_line = "\nnvb_run()\n"
+    if files.is_folder(o.target) {
+        let c = process.shell("cp -R " + bt_q(o.target + "/src") + " " + bt_q(pkg + "/") + " 2>/dev/null; cp " + bt_q(o.target + "/pack.kind") + " " + bt_q(pkg + "/") + " 2>/dev/null; cp " + bt_q(o.target + "/package.kind") + " " + bt_q(pkg + "/") + " 2>/dev/null; true")
+        if c.is_fail() { bt_die(dir, "cannot copy the package '" + o.target + "'", "") }
+        let entry = drv_entry_path(pkg)
+        if entry == "" {
+            let w0 = files.write(pkg + "/src/main.niv", "nvb_run()\n")
+            if w0.is_fail() { bt_die(dir, "cannot write " + pkg + "/src/main.niv", "") }
+        } else {
+            let w1 = files.write(entry, files.read(entry).otherwise("") + call_line)
+            if w1.is_fail() { bt_die(dir, "cannot write " + entry, "") }
+        }
+    } else {
+        let w2 = files.write(pkg + "/src/main.niv", files.read(o.target).otherwise("") + call_line)
+        if w2.is_fail() { bt_die(dir, "cannot write " + pkg + "/src/main.niv", "") }
+    }
+    let w3 = files.write(pkg + "/src/zz_bench.niv", wrapper)
+    if w3.is_fail() { bt_die(dir, "cannot write " + pkg + "/src/zz_bench.niv", "") }
+    pkg
+}
+
+fn bn_rule(on: Bool, label: String, value: String) -> String {
+    "  " + drv_paint(on, "2", bt_pad_right(label, 10)) + value
+}
+
+fn bn_report(o: BtOpts, kind: String, unit: String, vals: List of Int, note: String, build_secs: String) {
+    let on = drv_color()
+    let head = drv_paint(on, "1", "bench") + "  " + o.target
+    if kind == "fn" { head = head + "  " + drv_paint(on, "36", o.fname + "(" + o.fargs + ")") }
+    print(head)
+    print(bn_rule(on, unit, "min " + drv_paint(on, "32", bt_ps(vals[0])) + "   avg " + drv_paint(on, "1", bt_ps(vals[1])) + "   median " + bt_ps(vals[2]) + "   max " + bt_ps(vals[3])))
+    print(bn_rule(on, "", drv_paint(on, "2", note)))
+    if build_secs != "" { print(bn_rule(on, "", drv_paint(on, "2", "building took " + build_secs + " (not counted)"))) }
+}
+
+fn bn_main(all: List of String) {
+    let o = bt_parse(all, 10)
+    if o.bad != "" { bt_die("", o.bad, "see  nivc help") }
+    let fn_mode = o.fname != ""
+    if fn_mode and o.n == 10 { o.n = 20 }
+    if not fn_mode and o.fargs != "" { bt_die("", "--args only goes with --fn NAME", "nivc bench file.niv --fn add --args \"2, 3\"") }
+    let dir = bt_tmp()
+    if fn_mode {
+        let call = o.fname + "(" + o.fargs + ")"
+        let target_pkg = bn_make_pkg(o, dir, bn_wrapper(call, o.n, true))
+        let o2 = BtOpts(o.cmd, target_pkg, o.n, o.warm, o.fname, o.fargs, o.hz, o.top, o.limit, o.depth, o.everything, o.prog_args, "")
+        let t0 = time.now()
+        let ll = bn_build_fn(o2, dir, o, call)
+        let weak = bn_weak(ll, o.fname)
+        if weak == "" { bt_die(dir, "there is no function called '" + o.fname + "' in " + o.target, "write  fn " + o.fname + "(...) { }  in the file, or check the name") }
+        let exe_fn = bt_link(dir, weak)
+        let secs = bt_ps(int((time.now() - t0) * 1000000000000.0))
+        let outf = dir + "/bench.out"
+        let code = bt_run_quiet(exe_fn, "NV_BENCH_OUT=" + bt_q(outf), [])
+        if code != 0 {
+            let shown = bt_run(exe_fn, "NV_BENCH_OUT=" + bt_q(outf), [])
+            bt_die(dir, "the function stopped with an error (exit code " + text(code) + ")", "the program text of --fn NAME is main file + nvb_run(): check the name and the --args")
+        }
+        let parts = files.read(outf).otherwise("").trim().split(" ")
+        if len(parts) < 6 { bt_die(dir, "the timing result was not written", "") }
+        let vals: List of Int = []
+        for k in 0..4 { vals.add(parts[k].parse_int().otherwise(0)) }
+        let b = parts[4].parse_int().otherwise(1)
+        bt_done(dir)
+        bn_report(o, "fn", "per call", vals, text(o.n) + " samples x " + text(b) + " calls each", secs)
+        return
+    }
+    # whole program
+    let t0 = time.now()
+    let ll = bt_build(o, dir, false)
+    let secs = bt_ps(int((time.now() - t0) * 1000000000000.0))
+    let exe = dir + "/prog"
+    let cmd = bt_q(exe) + bt_args_text(o.prog_args) + " < /dev/null > /dev/null 2>&1"
+    let vals: List of Float = []
+    let total = o.warm + o.n
+    for i in 0..total {
+        let s0 = time.now()
+        let r = process.show("sh", ["-c", cmd])
+        let dt = time.now() - s0
+        let code = r.otherwise(1)
+        if code != 0 {
+            let shown = process.show("sh", ["-c", bt_q(exe) + bt_args_text(o.prog_args) + " < /dev/null"])
+            bt_die(dir, "the program stopped with an error (exit code " + text(code) + ") - bench needs a program that ends well", "the output of the program is above")
+        }
+        if i >= o.warm { vals.add(dt) }
+    }
+    let ps: List of Int = []
+    for x in vals.sorted() { ps.add(int(x * 1000000000000.0)) }
+    let avg = sum(ps) / len(ps)
+    let res = [ps[0], avg, ps[len(ps) / 2], ps[len(ps) - 1]]
+    bt_done(dir)
+    bn_report(o, "prog", "per run", res, text(o.n) + " runs after " + text(o.warm) + " warm-up; each run also includes starting the program", secs)
+}
+
+# like bt_run, but the program's own output is thrown away (the timing result goes to a file)
+fn bt_run_quiet(exe: String, envs: String, args: List of String) -> Int {
+    let cmd = envs + " " + bt_q(exe) + bt_args_text(args) + " < /dev/null > /dev/null 2>&1"
+    let r = process.show("sh", ["-c", cmd])
+    r.otherwise(1)
+}
+
+# builds the temp package of --fn mode (nivc build --keep-ll) and gives the program text.  If  let _r = f()  does not fit (f gives nothing
+# back) the plain call is used.
+fn bn_build_fn(o2: BtOpts, dir: String, o: BtOpts, call: String) -> String {
+    let nivc = bt_nivc(dir)
+    let exe = dir + "/prog"
+    let cmd = "NO_COLOR=1 " + bt_q(nivc) + " build " + bt_q(o2.target) + " -o " + bt_q(exe) + " --keep-ll 2>&1; true"
+    let out = bt_out(process.shell(cmd))
+    if not files.exists(exe + ".ll") and out.contains("would hold nothing") {
+        let w = files.write(o2.target + "/src/zz_bench.niv", bn_wrapper(call, o.n, false))
+        if w.is_fail() { bt_die(dir, "cannot write the timing file", "") }
+        out = bt_out(process.shell(cmd))
+    }
+    if not files.exists(exe + ".ll") and out.contains("unknown function '" + o.fname + "'") {
+        bt_die(dir, "there is no function called '" + o.fname + "' in " + o.target, "write  fn " + o.fname + "(...) { }  in the file, or check the name")
+    }
+    if not files.exists(exe + ".ll") {
+        bt_done(dir)
+        eprint(out.trim())
+        eprint("(nivc bench --fn builds the main file + a call of  " + call + "  - check the function name and --args)")
+        exit(1)
+    }
+    files.read(exe + ".ll").otherwise("")
+}
+
+# the function becomes `weak`: clang can then neither paste it into the timing loop nor drop a call whose result is not used
+# (a small pure function like  a + b  would measure 0 otherwise).  Gives "" when the program text has no such function.
+fn bn_weak(ll: String, fname: String) -> String {
+    let key = "@" + text(from_code(34)) + "nv." + fname + text(from_code(34)) + "("
+    let out: List of String = []
+    let found = false
+    for line in ll.split("\n") {
+        if line.starts_with("define ") and line.contains(key) {
+            out.add("define weak " + slice(line, 7, len(line)))
+            found = true
+        } else {
+            out.add(line)
+        }
+    }
+    if not found { return "" }
+    out.join("\n") + "\n"
+}

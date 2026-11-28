@@ -1,0 +1,9 @@
+# adds two numbers
+# and says so
+fn add_two(a: Int, b: Int) -> Int {
+    return a + b
+}
+
+struct Dog {
+    name: String
+}

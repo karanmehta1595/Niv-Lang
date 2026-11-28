@@ -1,0 +1,1 @@
+cannot build: `+` between Money and String: Money has  fn plus  only for Int or Money   [in main, near line 10]

@@ -1,0 +1,14 @@
+# B3 flow_check (BOARD cp, cu): by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run flow_check.niv
+# Karan's own test.  What to see: the top panel has TWO glass capsules (GroupButtons), the first starts 74 px from the panel's left edge, the second
+# starts right after the first (they do not lie over each other).  No `left to right` is written: a group is a row by itself (cu).
+window {
+    title "flow_check"
+    size 700 400
+}
+nivui {
+    Panel(top, color default, fixed size 60, padding 4, radius 18).show {
+        GroupButtons(left 74, top 6, gap 6, color invert, stroke 0.4).show { Button(size 30) Button(size 30) }
+        GroupButtons(top 6, gap 6, color invert, stroke 0.4).show { Button(size 30) Button(size 30) }
+    }
+    Panel(center, color default).show { }
+}

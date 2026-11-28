@@ -1,0 +1,13 @@
+fn safe(a: Int, b: Int) -> Int {
+    a / b
+}
+test "never runs" {
+    assert 1 == 2
+}
+let names = ["asha", "ravi"]
+assert len(names) == 2
+assert "ravi" in names, "ravi is there"
+let n = 4
+assert n > 3 and n < 10
+print("fine")
+assert safe(10, 2) == 6, "ten divided by two"

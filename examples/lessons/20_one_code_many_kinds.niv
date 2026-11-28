@@ -1,0 +1,70 @@
+# Lesson 20: one piece of code for many kinds (generics)
+
+# 1. A function needs nothing special. It works for any kind you give it.
+fn twice(x) {
+    x + x
+}
+print(twice(4))        # 8
+print(twice(2.5))      # 5.0
+print(twice("ab"))     # abab
+
+# 2. A struct can say "the kind comes later": write  of T
+struct Stack of T {
+    items: List of T
+    fn push(x: T) {
+        items.add(x)
+    }
+    fn size() -> Int {
+        items.len()
+    }
+    fn top() -> T {
+        items[-1]
+    }
+}
+
+let numbers = Stack of Int()
+numbers.push(5)
+numbers.push(7)
+let words = Stack of String()
+words.push("hi")
+print(numbers.size(), words.size())   # 2 1
+print(numbers.top(), words.top())     # 7 hi
+
+# 3. Two kinds at once: Pair of A to B
+struct Pair of A to B {
+    first: A
+    second: B
+    fn show() {
+        print("{first} and {second}")
+    }
+}
+let p = Pair of Int to String()
+p.first = 1
+p.second = "one"
+p.show()                              # 1 and one
+
+# 4. An enum can use it too (one kind per enum for now)
+enum Maybe of T {
+    Has(value: T)
+    Nothing
+}
+fn show_maybe(m: Maybe of Int) {
+    match m {
+        Has(v) { print("has {v}") }
+        Nothing { print("nothing") }
+    }
+}
+show_maybe(Has(5))                    # has 5
+show_maybe(Nothing)                   # nothing
+
+# 5. Two structs may have a function with the same name. Niv picks the right one.
+struct Cat {
+    lives: Int is 9
+    fn speak() { print("meow") }
+}
+struct Dog {
+    age: Int is 1
+    fn speak() { print("woof") }
+}
+Cat().speak()
+Dog().speak()

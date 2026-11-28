@@ -1,0 +1,8 @@
+20 1260 20
+8000
+ok(some(500))
+ok(none)
+fail("the task crashed: xs has 2 item(s), but you asked for item 10 (counting from 0, and -1 is the last)")
+some(["a", "b"]) some(["z"])
+[7, 8, 9, 10]
+exit 0

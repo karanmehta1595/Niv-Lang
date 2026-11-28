@@ -1,0 +1,61 @@
+fn half(n: Int) -> Result of Int {
+    if n % 2 != 0 {
+        return fail("{n} is odd")
+    }
+    return ok(n / 2)
+}
+
+fn quarter(n: Int) -> Result of Int {
+    let h = half(n)?
+    let q = half(h)?
+    return ok(q)
+}
+
+fn find_first(xs: List of Int, want: Int) -> Option of Int {
+    for i, x in xs {
+        if x == want {
+            return some(i)
+        }
+    }
+    return none
+}
+
+print(half(10), half(7))
+print(quarter(8), quarter(6))
+let r = half(12)
+match r {
+    ok v {
+        print("half is {v}")
+    }
+    fail m {
+        print("problem: {m}")
+    }
+}
+match half(3) {
+    ok v {
+        print("half is {v}")
+    }
+    fail m {
+        print("problem: {m}")
+    }
+}
+print(half(5).otherwise(-1), half(6).otherwise(-1))
+print(half(4).is_ok(), half(5).is_fail(), half(5).message())
+let nums = [4, 9, 2]
+let p = find_first(nums, 2)
+if p.is_some() {
+    print("found at", p.unwrap())
+}
+print(find_first(nums, 7).otherwise(-1))
+match find_first(nums, 9) {
+    some i {
+        print("index", i)
+    }
+    none {
+        print("nope")
+    }
+}
+let x: Option of String = none
+print(x, x.is_none())
+x = some("hi")
+print(x)

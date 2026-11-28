@@ -1,0 +1,17 @@
+import { db }
+let file = "cg_db_test.db"
+db.clear(file)
+print(db.set(file, "shop", "Karan Store"))
+db.set(file, "open", "9 to 6")
+db.set(file, "multi", "line1\nline2\ttab\\slash")
+print(db.get(file, "shop"))
+print(db.get(file, "nothing"))
+print(db.keys(file), db.count(file))
+print(db.all(file))
+print(db.get(file, "multi"))
+db.remove(file, "open")
+print(db.has(file, "open"), db.has(file, "shop"))
+print(db.set("/no/such/dir/x.db", "a", "b"))
+print(db.count("cg_db_never_there.db"))
+db.clear(file)
+print(db.all(file))

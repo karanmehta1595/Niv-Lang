@@ -1,0 +1,88 @@
+ok null
+ok true
+ok false
+ok -12
+ok 3.5
+ok 1000.0
+ok -0.0025
+ok "plain"
+ok "tab\tnew\nquote\" back\\ slash/ Aé €"
+ok []
+ok {}
+ok [1,[2,[3,[]]],{}]
+ok {"a":{"b":{"c":[true,null,1.5]}},"d":"x"}
+ok [1,2,3]
+fail: not valid json at line 1, column 1: a value was expected (a number, "text", true, false, null, [ ] or { })
+ok "हिन्दी"
+fail: not valid json at line 1, column 1: the text ended too early
+fail: not valid json at line 1, column 4: the text ended too early
+fail: not valid json at line 1, column 7: the text ended too early
+fail: not valid json at line 1, column 4: a ',' or ']' was expected
+fail: not valid json at line 1, column 6: a ':' was expected after the name
+fail: not valid json at line 1, column 9: a name in "quotes" was expected
+fail: not valid json at line 1, column 2: a name in "quotes" was expected
+fail: not valid json at line 1, column 8: something extra came after the value
+fail: not valid json at line 1, column 1: unknown word
+fail: not valid json at line 1, column 1: unknown word
+fail: not valid json at line 1, column 1: unknown word
+fail: not valid json at line 1, column 1: this is not a number
+fail: not valid json at line 1, column 1: this is not a number
+fail: not valid json at line 1, column 6: a text has no closing "
+fail: not valid json at line 1, column 7: a wrong \ in the text
+fail: not valid json at line 1, column 11: a wrong \u code
+fail: not valid json at line 1, column 7: a wrong \u code
+fail: not valid json at line 4, column 1: a value was expected (a number, "text", true, false, null, [ ] or { })
+fail: not valid json at line 3, column 6: a ',' or ']' was expected
+some("Karan") none
+some("Karan") none none
+some(30) none some(4) none
+some(30.0) some(2.5) none
+some(true) none
+some("a") some("c") none some("c")
+some(2) none some(1)
+2
+["name", "age", "ratio", "whole", "ok", "none", "tags", "deep"] []
+none some("c") none
+true false true
+x is some(1) {"x":1}
+x is some(2) {"x":2}
+some("Karan") some(30) some(2.5)
+some(true) none
+{
+  "name": "Karan",
+  "age": 30,
+  "ratio": 2.5,
+  "whole": 4.0,
+  "ok": true,
+  "none": null,
+  "tags": [
+    "a",
+    "b",
+    "c"
+  ],
+  "deep": {
+    "list": [
+      {
+        "x": 1
+      },
+      {
+        "x": 2
+      }
+    ]
+  }
+}
+{
+  "list": [
+    {
+      "x": 1
+    },
+    {
+      "x": 2
+    }
+  ]
+}
+tags: some(["a","b","c"])
+true false
+null null
+[null, [1]]
+exit 0

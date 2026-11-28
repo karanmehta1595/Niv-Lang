@@ -1,0 +1,50 @@
+import { files, path, time, random }
+
+let r = files.write("hello.txt", "line one\nline two\n")
+match r {
+    ok _ {
+        print("written")
+    }
+    fail m {
+        print("problem:", m)
+    }
+}
+files.append("hello.txt", "line three\n")
+let text = files.read("hello.txt").otherwise("")
+print(text.len(), files.exists("hello.txt"), files.exists("nope.txt"))
+let lines = files.lines("hello.txt").otherwise([])
+print(lines, len(lines))
+print(files.read("nope.txt"))
+print(files.read("nope.txt").message())
+files.make_folder("tmpdir/a")
+files.write(path.join("tmpdir", "a", "x.txt"), "x")
+print(files.list("tmpdir/a"), files.size("tmpdir/a/x.txt"))
+print(path.join("docs", "a.txt"), path.name("docs/a.txt"), path.extension("docs/a.txt"), path.stem("docs/a.txt"), path.folder("docs/a.txt"))
+files.copy("hello.txt", "copy.txt")
+files.move("copy.txt", "tmpdir/moved.txt")
+print(files.list("tmpdir"))
+files.delete("tmpdir")
+files.delete("hello.txt")
+print(files.exists("tmpdir"))
+let start = time.now()
+time.sleep(0.1)
+print(time.now() - start > 0.05)
+let n = random.int(1, 6)
+print(n >= 1 and n <= 6)
+let f = random.float()
+print(f >= 0.0 and f < 1.0)
+let names = ["a", "b", "c", "d"]
+print(random.pick(names) in names, len(random.shuffle(names)), random.chance(1.0), random.chance(0.0))
+let counts: List of Int = [0, 0, 0]
+repeat 3000 {
+    counts[random.int(0, 2)] += 1
+}
+print(counts[0] > 800 and counts[1] > 800 and counts[2] > 800)
+fn save(name: String, body: String) -> Result of Nothing {
+    files.write(name, body)?
+    files.append(name, "!")?
+    return ok()
+}
+print(save("s.txt", "hi"), files.read("s.txt"))
+print(save("no/such/dir/s.txt", "hi"))
+files.delete("s.txt")

@@ -1,0 +1,9 @@
+import { math, path, env, random }
+print(math.pi, math.pow(2, 10), math.gcd(12, 18), math.lcm(4, 6), math.factorial(5), math.is_prime(7), math.e, math.tau, math.to_radians(180.0))
+print(path.join("a", "b.txt"), path.name("/x/y/b.txt"), path.stem("/x/y/b.txt"), path.extension("/x/y/b.txt"), path.folder("/x/y/b.txt"))
+print(env.os(), env.has("HOME"), env.get("NOPE_X"))
+let r = random.int(1, 6)
+print(r >= 1 and r <= 6, random.chance(1.0), random.chance(0.0))
+let f = random.float()
+print(f >= 0.0 and f < 1.0)
+print(random.pick([7, 7]), len(random.shuffle([1, 2, 3])))

@@ -1,0 +1,5 @@
+import { threads }
+fn work(m: Many of Int) -> Int { m.get() }
+let m = new_many(5)
+let t = threads.spawn(work, m)
+print(t.wait())

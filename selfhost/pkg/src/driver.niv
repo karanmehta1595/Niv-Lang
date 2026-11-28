@@ -1,0 +1,1853 @@
+# Niv compiler written in Niv - part 9: the driver.
+# `nivc build file.niv`  /  `nivc build folder`  /  `nivc run file.niv words...`
+# It finds runtime.ll and stdlib.niv, builds the program, calls clang itself, and
+# writes every error and warning in Niv words, in the same look as the Rust way.
+
+import { env, files, process, time }
+
+struct DWarn {
+    line: Int
+    msg: String
+    help: String
+}
+
+fn drv_paint(on: Bool, style: String, s: String) -> String {
+    if on { return text(from_code(27)) + "[" + style + "m" + s + text(from_code(27)) + "[0m" }
+    s
+}
+
+# colour only on a real screen, and only when NO_COLOR is not set
+# colours and the bar: yes when stderr is a terminal, or when there is a terminal at all (niv run/build catch our
+# words in a pipe and print them again, the bar then goes straight to the terminal  /dev/tty)
+fn drv_color() -> Bool {
+    if __c_diag_is() == 1 { return false }
+    if env.has("NO_COLOR") { return false }
+    let r = process.show("sh", ["-c", "test -t 2 || ( : > /dev/tty ) 2>/dev/null"])
+    r.otherwise(1) == 0
+}
+
+# write on the terminal itself (no new line): the progress bar lives here
+fn drv_tty(s: String) {
+    let w = files.write("/dev/tty", s)
+    if w.is_fail() { return }
+}
+
+fn drv_padl(s: String, w: Int) -> String {
+    " ".repeat(w - len(s)) + s
+}
+
+# "message - help" -> the message and the help
+fn drv_message(msg: String) -> String {
+    let at = msg.find(" - ")
+    if at > 0 { return msg.slice(0, at).trim() }
+    msg.trim()
+}
+
+fn drv_help(msg: String) -> String {
+    let at = msg.find(" - ")
+    if at > 0 { return msg.slice(at + 3, len(msg)).trim() }
+    ""
+}
+
+# a message like rustc: the title, the place, the code with ^^^ under the line, and a help line
+fn drv_render(kind: String, kcol: String, path: String, line: Int, msg0: String, help0: String, src: String) -> String {
+    let on = drv_color()
+    let msg = msg0
+    let help = help0
+    if help == "" {
+        msg = drv_message(msg0)
+        help = drv_help(msg0)
+    }
+    let out = drv_paint(on, "1;" + kcol, kind) + drv_paint(on, "1;97", ":") + " " + drv_paint(on, "1;97", msg) + "\n"
+    let blue = "34"
+    if line > 0 {
+        let rows = src.split("\n")
+        let width = len(text(line))
+        let pad = " ".repeat(width)
+        out = out + pad + drv_paint(on, "1;" + blue, "-->") + " " + path + ":" + text(line) + "\n"
+        out = out + pad + " " + drv_paint(on, "1;" + blue, "|") + "\n"
+        if line >= 2 and line - 2 < len(rows) {
+            let prev = rows[line - 2]
+            if prev.trim() != "" {
+                out = out + drv_paint(on, "1;" + blue, drv_padl(text(line - 1), width)) + " " + drv_paint(on, "1;" + blue, "|") + " " + prev + "\n"
+            }
+        }
+        let shown = ""
+        if line - 1 < len(rows) { shown = rows[line - 1] }
+        out = out + drv_paint(on, "1;" + blue, drv_padl(text(line), width)) + " " + drv_paint(on, "1;" + blue, "|") + " " + shown + "\n"
+        let lead = len(shown) - len(shown.trim_start())
+        let marks = len(shown.trim())
+        if marks < 1 { marks = 1 }
+        out = out + pad + " " + drv_paint(on, "1;" + blue, "|") + " " + " ".repeat(lead) + drv_paint(on, "1;" + kcol, "^".repeat(marks)) + "\n"
+        if help != "" {
+            out = out + pad + " " + drv_paint(on, "1;" + blue, "|") + "\n"
+            out = out + pad + " " + drv_paint(on, "1;" + blue, "=") + " " + drv_paint(on, "1;32", "help") + ": " + drv_paint(on, "32", help) + "\n"
+        }
+    } else if help != "" {
+        out = out + "  " + drv_paint(on, "1;" + blue, "=") + " " + drv_paint(on, "1;32", "help") + ": " + drv_paint(on, "32", help) + "\n"
+    }
+    out.trim_end()
+}
+
+# ---------------------------------------------------------------- warnings
+
+fn drv_count_words(toks: List of Token) -> Map of String to Int {
+    let counts: Map of String to Int = {}
+    for t in toks {
+        if t.kind == "Word" {
+            counts[t.text] = counts.get(t.text).otherwise(0) + 1
+            # S44: `x as Int` / `as String` read the text-to-number helpers of the library (int_*, float_*, uint_*)
+            if t.text in ["Int", "Float", "UInt", "String"] { counts[t.text.lower()] = counts.get(t.text.lower()).otherwise(0) + 1 }
+        }
+    }
+    counts
+}
+
+fn dw_line(s: Stmt) -> Int {
+    if s is Set(name, op, e, kind, ty, line) { return line }
+    if s is Destr(names, e, line, decl) { return line }
+    if s is SetField(path, op, e, line) { return line }
+    if s is SetIndex(base, idx, op, e, line) { return line }
+    if s is If(conds, bodies, els, line) { return line }
+    if s is Match(subject, arms, els, line) { return line }
+    if s is While(cond, body, line) { return line }
+    if s is Repeat(count, body, line) { return line }
+    if s is For(var_name, from, to, inclusive, body, line) { return line }
+    if s is ForEach(idx, var_name, list, body, line) { return line }
+    if s is Break(line) { return line }
+    if s is Continue(line) { return line }
+    if s is Return(e, line) { return line }
+    if s is Do(e, line) { return line }
+    0
+}
+
+fn dw_ends(s: Stmt) -> Bool {
+    if s is Break(line) { return true }
+    if s is Continue(line) { return true }
+    if s is Return(e, line) { return true }
+    false
+}
+
+fn dw_block(stmts: List of Stmt, counts: Map of String to Int) -> List of DWarn {
+    let found: List of DWarn = []
+    let ended = false
+    for s in stmts {
+        if ended {
+            let l = dw_line(s)
+            if l > 0 {
+                found.add(DWarn(l, "this line can never run", "the line before it ends the block (break / return / continue) - move this line before it, or after the loop"))
+            }
+            ended = false
+        }
+        found.extend(dw_stmt(s, counts))
+        if dw_ends(s) { ended = true }
+    }
+    found
+}
+
+fn dw_stmt(s: Stmt, counts: Map of String to Int) -> List of DWarn {
+    let found: List of DWarn = []
+    if s is Set(name, op, e, kind, ty, line) {
+        # "variable never used" is found per function scope by warn_unused_vars (types.niv), see drv_warnings
+        return found
+    }
+    if s is Block(stmts) { return dw_block(stmts, counts) }
+    if s is If(conds, bodies, els, line) {
+        for b in bodies { found.extend(dw_stmt(b, counts)) }
+        for b in els { found.extend(dw_stmt(b, counts)) }
+        return found
+    }
+    if s is Arm(pats, guard, body, line) { return dw_stmt(body, counts) }
+    if s is Match(subject, arms, els, line) {
+        for a in arms { found.extend(dw_stmt(a, counts)) }
+        for b in els { found.extend(dw_stmt(b, counts)) }
+        return found
+    }
+    if s is While(cond, body, line) { return dw_stmt(body, counts) }
+    if s is Forever(body) { return dw_stmt(body, counts) }
+    if s is Unsafe(body) { return dw_stmt(body, counts) }
+    if s is Repeat(count, body, line) { return dw_stmt(body, counts) }
+    if s is For(var_name, from, to, inclusive, body, line) { return dw_stmt(body, counts) }
+    if s is ForEach(idx, var_name, list, body, line) { return dw_stmt(body, counts) }
+    if s is FnDef(name, params, ret, body, kw, line) { return dw_stmt(body, counts) }
+    if s is StructDef(name, fields, methods, kw, line) {
+        for m in methods { found.extend(dw_stmt(m, counts)) }
+        return found
+    }
+    if s is TestDef(name, body, line) { return dw_stmt(body, counts) }
+    found
+}
+
+# every warning of one file: unused variables, lines that can never run, functions nobody calls
+fn drv_warnings(stmts: List of Stmt, counts: Map of String to Int, is_lib: Bool) -> List of DWarn {
+    let found: List of DWarn = []
+    for s in stmts {
+        if s is FnDef(name, params, ret, body, kw, line) {
+            if not is_lib and name != "main" and not name.starts_with("_") and counts.get(name).otherwise(0) <= 1 {
+                found.add(DWarn(line, "function `" + name + "` is never used", "remove it, or call it somewhere"))
+            }
+        }
+        found.extend(dw_stmt(s, counts))
+    }
+    for vw in warn_unused_vars(stmts) {
+        found.add(DWarn(vw.line, "variable `" + vw.name + "` is never used", "if this is on purpose, start the name with an underscore: _" + vw.name))
+    }
+    # by line, like the Rust way (a stable sort: warnings of one line keep their order)
+    let sorted: List of DWarn = []
+    for w in found {
+        let at = len(sorted)
+        while at > 0 and sorted[at - 1].line > w.line { at -= 1 }
+        sorted.insert(at, w)
+    }
+    sorted
+}
+
+# ---------------------------------------------------------------- finding the parts
+
+fn drv_find(name: String) -> String {
+    let places: List of String = []
+    let home = env.get("HOME").otherwise("")
+    if env.has("NIV_HOME") { places.add(env.get("NIV_HOME").otherwise("")) }
+    places.add(".")
+    places.add(home + "/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg")
+    places.add(home + "/.niv")
+    for p in places {
+        if files.exists(p + "/" + name) { return p + "/" + name }
+    }
+    ""
+}
+
+# stdlib.niv items that can be added next to the user's items: a stdlib function whose name the user already uses is left out
+fn drv_merge_std(user: List of Stmt, std: List of Stmt) -> List of Stmt {
+    let taken: List of String = []
+    let own_kinds: List of String = []
+    for s in user {
+        if s is FnDef(name, params, ret, body, kw, line) { taken.add(name) }
+        # a struct of the program with the name of a std struct (Vec2) is the program's: the std one and its maker function (vec2) stay out
+        if s is StructDef(name, fields, methods, kw, line) { own_kinds.add(name) }
+    }
+    let out: List of Stmt = []
+    for s in std {
+        let keep = true
+        if s is FnDef(name, params, ret, body, kw, line) { keep = not (name in taken) }
+        if s is StructDef(name, fields, methods, kw, line) { keep = not (name in own_kinds) }
+        if s is FnDef(name, params, ret, body, kw, line) {
+            for k in own_kinds {
+                if name == k.lower() { keep = false }
+            }
+        }
+        if keep { out.add(s) }
+    }
+    out
+}
+
+fn drv_stem(path: String) -> String {
+    let parts = path.split("/")
+    let last = parts[len(parts) - 1]
+    let at = last.find(".")
+    if at > 0 { return last.slice(0, at) }
+    last
+}
+
+# ---------------------------------------------------------------- S29: the same function name in two files
+
+# the names of the functions written at the top of a file (fn name( at brace depth 0)
+fn drv_top_fns(toks: List of Token) -> List of String {
+    let out: List of String = []
+    let depth = 0
+    let n = len(toks)
+    for i in 0..n {
+        let t = toks[i]
+        if t.kind == "Sym" and t.text == lb() { depth += 1 }
+        if t.kind == "Sym" and t.text == rb() { depth -= 1 }
+        if depth == 0 and t.kind == "Word" and (t.text == "fn" or t.text == "Fn") and i + 2 < n {
+            if toks[i + 1].kind == "Word" and toks[i + 2].kind == "Sym" and toks[i + 2].text == "(" {
+                if not (toks[i + 1].text in out) { out.add(toks[i + 1].text) }
+            }
+        }
+    }
+    out
+}
+
+# When two files of a package both write  fn square(..) , each one gets its own name (file__name) so the C compiler sees two functions:
+#   inside a file  square(..)  is that file's own;  mera.square(..)  (a file name, a dot, the function) is the function of the file mera.
+fn drv_dup_fns(all: List of List of Token, paths: List of String) -> List of List of Token {
+    if len(paths) < 2 { return all }
+    let defs: List of List of String = []
+    let count: Map of String to Int = {}
+    let stems: List of String = []
+    for k in 0..len(all) {
+        let d = drv_top_fns(all[k])
+        defs.add(d)
+        stems.add(drv_stem(paths[k]))
+        for nm in d {
+            if nm in count { count[nm] += 1 } else { count[nm] = 1 }
+        }
+    }
+    let dups: List of String = []
+    for nm in count.keys() {
+        if count[nm] > 1 { dups.add(nm) }
+    }
+    if len(dups) == 0 { return all }
+    let out: List of List of Token = []
+    for k in 0..len(all) {
+        let toks = all[k]
+        let res: List of Token = []
+        let n = len(toks)
+        let depth = 0
+        let i = 0
+        while i < n {
+            let t = toks[i]
+            if t.kind == "Sym" and t.text == lb() { depth += 1 }
+            if t.kind == "Sym" and t.text == rb() { depth -= 1 }
+            let prev_dot = i > 0 and toks[i - 1].kind == "Sym" and toks[i - 1].text == "."
+            let after_fn = i > 0 and toks[i - 1].kind == "Word" and (toks[i - 1].text == "fn" or toks[i - 1].text == "Fn")
+            let next_open = i + 1 < n and toks[i + 1].kind == "Sym" and toks[i + 1].text == "("
+            let handled = false
+            # mera.square(  ->  mera__square(
+            if t.kind == "Word" and not prev_dot and i + 3 < n and toks[i + 1].kind == "Sym" and toks[i + 1].text == "." {
+                let fnt = toks[i + 2]
+                if fnt.kind == "Word" and fnt.text in dups and toks[i + 3].kind == "Sym" and toks[i + 3].text == "(" {
+                    for j in 0..len(stems) {
+                        if stems[j] == t.text and fnt.text in defs[j] and not handled {
+                            res.add(Token("Word", stems[j] + "__" + fnt.text, t.line))
+                            i += 2
+                            handled = true
+                        }
+                    }
+                }
+            }
+            if not handled and t.kind == "Word" and t.text in dups and not prev_dot and t.text in defs[k] {
+                if after_fn and depth == 0 {
+                    res.add(Token("Word", stems[k] + "__" + t.text, t.line))
+                    handled = true
+                } else if next_open and not after_fn {
+                    res.add(Token("Word", stems[k] + "__" + t.text, t.line))
+                    handled = true
+                }
+            }
+            if not handled { res.add(t) }
+            i += 1
+        }
+        out.add(res)
+    }
+    out
+}
+
+# ---------------------------------------------------------------- one source file
+
+# The language server (nivc lsp) wants the mistakes as lines:  E|file|line|words  or  W|file|line|words  instead of printed boxes
+fn drv_diag() -> Bool { __c_diag_is() == 1 }
+
+fn drv_diag_add(kind: String, path: String, line: Int, msg: String) {
+    let one = msg.replace("\n", " ").replace("\r", " ")
+    if __c_diag_add(kind + "|" + path + "|" + text(line) + "|" + one) < 0 { return }
+}
+
+# a file: what the editor holds when it is open there, else the file on the disk
+fn drv_read(p: String) -> Result of String {
+    if __c_over_is(p) == 1 {
+        if __c_over_load() >= 0 { return ok(__c_proc_out()) }
+    }
+    files.read(p)
+}
+
+fn drv_say(text_: String) {
+    if drv_diag() {
+        drv_diag_add("E", "", 0, text_)
+        return
+    }
+    if drv_color() { drv_tty("\r" + text(from_code(27)) + "[2K") }
+    eprint(text_)
+    eprint("")
+}
+
+# the progress bar:  Compiling [blue fill with 49% in the middle]  words      (drawn on one line with \r)
+fn drv_bar(on: Bool, pct0: Int, label: String) {
+    if not on { return }
+    let pct = pct0
+    if pct > 100 { pct = 100 }
+    let width = 30
+    let filled = pct * width / 100
+    let mid = " " + text(pct) + "% "
+    let pos = (width - len(mid)) / 2
+    let cells = ""
+    for i in 0..width {
+        let ch = " "
+        if i >= pos and i < pos + len(mid) { ch = mid.slice(i - pos, i - pos + 1) }
+        if i < filled {
+            cells = cells + drv_paint(true, "1;97;42", ch)
+        } else {
+            cells = cells + drv_paint(true, "1;97;100", ch)
+        }
+    }
+    drv_tty("\r" + drv_paint(true, "1;33", "Compiling") + " " + cells + "  " + label + "     ")
+}
+
+fn drv_error(path: String, line: Int, msg: String, src: String) {
+    if drv_diag() {
+        drv_diag_add("E", path, line, msg)
+        return
+    }
+    drv_say(drv_render("error", "31", path, line, msg, "", src))
+}
+
+# "12: message" -> 12
+fn drv_line_of(e: String) -> Int {
+    let at = e.find(": ")
+    if at <= 0 { return 0 }
+    e.slice(0, at).parse_int().otherwise(0)
+}
+
+fn drv_rest_of(e: String) -> String {
+    if drv_line_of(e) == 0 { return e }
+    let at = e.find(": ")
+    e.slice(at + 2, len(e))
+}
+
+# every .niv file inside a folder (folders inside too), in name order
+fn drv_walk(dir: String) -> List of String {
+    let out: List of String = []
+    let names = files.list(dir).otherwise([]).sorted()
+    for n in names {
+        let full = dir + "/" + n
+        if files.is_folder(full) {
+            out.extend(drv_walk(full))
+        } else if n.ends_with(".niv") {
+            out.add(full)
+        }
+    }
+    out
+}
+
+# ---- names of a package's files.  New names: src/main.niv (the file the program starts in), pack.kind (the settings).
+# The old names (src/niv.run, package.kind) still work for a while, so old folders do not break.
+
+# is this file name the starting file of a package?
+fn drv_is_entry(name: String) -> Bool {
+    name == "main.niv" or name == "niv.run"
+}
+
+# the starting file of a package folder: src/main.niv, else src/niv.run (old name); "" = none (a library)
+fn drv_entry_path(root: String) -> String {
+    if files.exists(root + "/src/main.niv") { return root + "/src/main.niv" }
+    if files.exists(root + "/src/niv.run") { return root + "/src/niv.run" }
+    ""
+}
+
+# the settings file of a package folder: pack.kind, else package.kind (old name); "" = none
+fn drv_kind_path(root: String) -> String {
+    if files.exists(root + "/pack.kind") { return root + "/pack.kind" }
+    if files.exists(root + "/package.kind") { return root + "/package.kind" }
+    ""
+}
+
+# the files of a package: src/*.niv (and folders inside) minus what main.niv detaches, main.niv last
+fn drv_package_files(root: String) -> List of String {
+    let src = root + "/src"
+    let out: List of String = []
+    if not files.is_folder(src) { return out }
+    let entry = drv_entry_path(root)
+    let walked = drv_walk(src)
+    for f in walked {
+        if f != src + "/main.niv" { out.add(f) }
+    }
+    let gone = drv_detach_names(root)
+    if len(gone) > 0 {
+        let kept: List of String = []
+        for f in out {
+            if not drv_detached(slice(f, len(src) + 1, len(f)), gone) { kept.add(f) }
+        }
+        out = kept
+    }
+    if entry != "" { out.add(entry) }
+    out
+}
+
+# ---------------------------------------------------------------- package rules (S18): main file, running one file, detach
+
+# the package folder of a file that lies in src/ ("" when it is not in a package: no pack.kind / package.kind and no src/main.niv / src/niv.run)
+fn drv_pkg_root(file: String) -> String {
+    let parts = file.split("/")
+    let last = len(parts) - 1
+    let at = -1
+    for i in 0..last {
+        if parts[i] == "src" { at = i }
+    }
+    if at < 0 { return "" }
+    let root = ""
+    for i in 0..at {
+        if i > 0 { root = root + "/" }
+        root = root + parts[i]
+    }
+    if at == 0 { root = "." }
+    if at == 1 and parts[0] == "" { root = "/" }
+    if drv_kind_path(root) != "" or drv_entry_path(root) != "" { return root }
+    ""
+}
+
+# "./src/a.niv" and "src/a.niv" are the same file
+fn drv_norm(p: String) -> String {
+    let q = p
+    while q.starts_with("./") { q = slice(q, 2, len(q)) }
+    q
+}
+
+# what  nivc run / build / check  makes a program of.  A package folder: its files, main.niv last (the main file).
+# One file inside src/ of a package: that file is the main file (its lines outside functions run); the other files of the
+# package come first with "@" in front: only their fn / struct / enum / const are used.  main.niv itself = the whole package.
+fn drv_inputs(target: String) -> List of String {
+    if files.is_folder(target) { return drv_package_files(target) }
+    let root = drv_pkg_root(target)
+    if root == "" { return [target] }
+    if drv_is_entry(path_name(target)) and drv_norm(target) == drv_norm(drv_entry_path(root)) { return drv_package_files(root) }
+    let me = drv_norm(target)
+    let out: List of String = []
+    for f in drv_package_files(root) {
+        if drv_norm(f) != me { out.add("@" + f) }
+    }
+    out.add(target)
+    out
+}
+
+# the plain way (nivc test, nivc letlist): a folder = its files, a file = only itself
+fn drv_inputs_plain(target: String) -> List of String {
+    if files.is_folder(target) { return drv_package_files(target) }
+    [target]
+}
+
+# every line a file has outside functions, structs, enums, consts, traits and tests: the first one (0 = none)
+fn drv_first_loose_line(stmts: List of Stmt) -> Int {
+    for s in stmts {
+        if drv_is_def(s) { continue }
+        if s is TestDef(tn, tb, tl) { continue }
+        let l = dw_line(s)
+        if s is Assert(ae, am, al) { l = al }
+        if l < 1 { l = 1 }
+        return l
+    }
+    0
+}
+
+# ---- detach { a, b, }   (only in src/main.niv)
+
+struct DetachInfo {
+    found: Bool
+    names: List of String
+    from: Int
+    to: Int
+    line: Int
+    err: String
+}
+
+# looks for  detach { name, other, }  at the start of a line outside any braces; a name is a file (notes or notes.niv) or a folder of src
+fn drv_detach_find(toks: List of Token) -> DetachInfo {
+    let names: List of String = []
+    let n = len(toks)
+    let depth = 0
+    let i = 0
+    while i < n {
+        let t = toks[i]
+        if t.kind == "Sym" and t.text == lb() { depth += 1 }
+        if t.kind == "Sym" and t.text == rb() { depth -= 1 }
+        let starts_line = i == 0 or toks[i - 1].line != t.line
+        if depth == 0 and t.kind == "Word" and t.text == "detach" and starts_line and i + 1 < n and toks[i + 1].kind == "Sym" and toks[i + 1].text == lb() {
+            let cur = ""
+            let j = i + 2
+            let closed = false
+            while j < n {
+                let u = toks[j]
+                if u.kind == "Sym" and u.text == rb() {
+                    closed = true
+                    break
+                }
+                if u.kind == "Eof" { break }
+                if u.kind == "Sym" and u.text == "," {
+                    if cur != "" { names.add(cur) }
+                    cur = ""
+                } else if u.kind == "Sym" and (u.text == "." or u.text == "/") {
+                    cur = cur + u.text
+                } else if u.kind == "Word" or u.kind == "Str" {
+                    if cur != "" and not cur.ends_with(".") and not cur.ends_with("/") and u.kind == "Word" { cur = cur + " " }
+                    cur = cur + u.text
+                } else {
+                    return DetachInfo(true, names, i, j, t.line, "write only file or folder names in detach, like  detach " + lb() + " old_ideas, notes, " + rb())
+                }
+                j += 1
+            }
+            if not closed { return DetachInfo(true, names, i, j, t.line, "detach is not closed - write " + rb() + " at its end") }
+            if cur != "" { names.add(cur) }
+            return DetachInfo(true, names, i, j + 1, t.line, "")
+        }
+        i += 1
+    }
+    DetachInfo(false, names, 0, 0, 0, "")
+}
+
+# the tokens without the detach block
+fn drv_detach_strip(toks: List of Token, d: DetachInfo) -> List of Token {
+    let out: List of Token = []
+    for k in 0..len(toks) {
+        if k < d.from or k >= d.to { out.add(toks[k]) }
+    }
+    out
+}
+
+# what main.niv of this package detaches (the names only; mistakes are said by drv_detach_check)
+fn drv_detach_read(root: String) -> DetachInfo {
+    let no_names: List of String = []
+    let nothing = DetachInfo(false, no_names, 0, 0, 0, "")
+    let mainp = drv_entry_path(root)
+    if mainp == "" { return nothing }
+    let pre = prepare_braces(files.read(mainp).otherwise(""))
+    if pre.err_line > 0 { return nothing }
+    drv_detach_find(lex(pre.text))
+}
+
+fn drv_detach_names(root: String) -> List of String {
+    let d = drv_detach_read(root)
+    d.names
+}
+
+# is this path (inside src, like  sub/a.niv ) left out by one of the names?
+fn drv_detached(rel: String, names: List of String) -> Bool {
+    for nm in names {
+        if rel == nm or rel == nm + ".niv" or rel.starts_with(nm + "/") { return true }
+    }
+    false
+}
+
+# "" when the detach of main.niv is fine, else the message (a name with nothing behind it, main.niv itself, a mistake in the words)
+fn drv_detach_check(root: String) -> String {
+    let d = drv_detach_read(root)
+    if not d.found { return "" }
+    if d.err != "" { return d.err }
+    let src = root + "/src"
+    let all = drv_walk(src)
+    for nm in d.names {
+        if drv_is_entry(nm) or nm == "main" { return "detach cannot remove main.niv - it is where the program starts" }
+        if files.exists(src + "/" + nm) or files.exists(src + "/" + nm + ".niv") { continue }
+        let hit = false
+        for f in all {
+            if drv_detached(slice(f, len(src) + 1, len(f)), [nm]) { hit = true }
+        }
+        if not hit { return "detach \"" + nm + "\" - nothing with that name in src (write a folder name like old_ideas, or a file name like notes.niv)" }
+    }
+    ""
+}
+
+# ---------------------------------------------------------------- build
+
+fn drv_show_errors(paths: List of String, srcs: List of String, errors: List of String, efiles: List of Int) {
+    for k in 0..len(errors) {
+        let e = errors[k]
+        let line = drv_line_of(e)
+        let fi = 0
+        if k < len(efiles) { fi = efiles[k] }
+        if len(paths) == 1 {
+            fi = 0
+        }
+        if fi >= 0 and fi < len(paths) {
+            drv_error(paths[fi], line, drv_rest_of(e), srcs[fi])
+        } else if line > 0 {
+            drv_error("package", 0, drv_rest_of(e) + "   (line " + text(line) + ")", "")
+        } else {
+            drv_error("package", 0, drv_rest_of(e), "")
+        }
+    }
+}
+
+fn drv_clang_failed(why: String) {
+    if why.starts_with("cannot run") {
+        drv_say(drv_render("error", "31", "nivc", 0, "the C compiler (clang) was not found", "install it: Mac  xcode-select --install   Linux  sudo apt install clang", ""))
+        return
+    }
+    let first = ""
+    let names = ""
+    let count = 0
+    for l in why.lines() {
+        let t = l.trim()
+        if first == "" and t != "" { first = t }
+        if count < 8 {
+            let nm = drv_undefined_name(t)
+            if nm != "" and not names.contains(" " + nm + " ") {
+                names = names + " " + nm + " "
+                count += 1
+            }
+        }
+    }
+    let shown = first
+    let help = "this is a bug of nivc, not of your program - please report it"
+    if count > 0 {
+        shown = first + "  missing: " + names.trim().replace("  ", ", ") + "  (first " + text(count) + ")"
+        # names that start with nv_ are C functions of the runtime (nvrt.a) or of the window layer (nvos.a): the usual reason is a .a made BEFORE the C files changed
+        if names.contains(" nv_") or names.contains(" _nv_") {
+            help = "the nv_ names are C functions of the runtime: nvrt.a / nvos.a was made before the C files (runtime/ and runtime_os/) changed - make them again:  bash selfhost/pkg/tools/build_os.sh   then try again.  To see what is wrong:  bash selfhost/pkg/tests/os/link_check.sh"
+        }
+    }
+    drv_say(drv_render("error", "31", "nivc", 0, "clang stopped while making the program: " + shown, help, ""))
+}
+
+# the symbol name from one line of the linker message ("" when the line names none)
+#   Mac ld:     "_nv_foo", referenced from:       GNU ld:  undefined reference to `nv_foo'       lld:  error: undefined symbol: nv_foo
+fn drv_undefined_name(t: String) -> String {
+    if t.starts_with("\"") {
+        let q = slice(t, 1, len(t)).find("\"")
+        if q > 0 and t.contains("referenced from") { return slice(t, 1, 1 + q) }
+        return ""
+    }
+    let tick = t.find("undefined reference to `")
+    if tick >= 0 {
+        let rest = slice(t, tick + 24, len(t))
+        let e = rest.find("'")
+        if e > 0 { return slice(rest, 0, e) }
+        return ""
+    }
+    let at = t.find("undefined symbol: ")
+    if at >= 0 { return slice(t, at + 18, len(t)).trim() }
+    ""
+}
+
+# ---------------------------------------------------------------- the standard library by name
+# stdlib.idx (made by  nivc stdindex  when nivc is installed) lists every item of stdlib.niv:  name|first line|end line|names it uses
+# a program only reads the items whose names (or module word like path / json) it writes, plus what those items use
+
+# NIV_STDNOTE=1 tells when the part of the library was not enough and the whole library is read again
+fn drv_std_note(why: String) {
+    if env.has("NIV_STDNOTE") { eprint("[stdlib part was not enough: " + why + "]") }
+}
+
+# the name of the item that starts on this line ("" when no item starts here)
+fn drv_std_item_name(line: String) -> String {
+    for kw in ["fn ", "Fn ", "struct ", "Struct ", "enum ", "Enum ", "const ", "Const "] {
+        if line.starts_with(kw) {
+            let rest = slice(line, len(kw), len(line))
+            let cs = rest.chars()
+            let k = 0
+            while k < len(cs) and is_word_char(cs[k]) { k += 1 }
+            return slice(rest, 0, k)
+        }
+    }
+    ""
+}
+
+# the text of stdlib.idx for a stdlib.niv text
+fn drv_std_index(src: String) -> String {
+    let lines = src.split("\n")
+    let starts: List of Int = []
+    let names: List of String = []
+    let nameset: Map of String to Int = {}
+    for i in 0..len(lines) {
+        let nm = drv_std_item_name(lines[i])
+        if nm != "" {
+            starts.add(i)
+            names.add(nm)
+            nameset[nm] = i
+        }
+    }
+    let out: List of String = ["#size " + text(len(src))]
+    for k in 0..len(starts) {
+        let b = len(lines)
+        if k + 1 < len(starts) { b = starts[k + 1] }
+        let body = slice(lines, starts[k], b).join("\n")
+        let deps: List of String = []
+        let seen: Map of String to Int = {}
+        for t in lex(body) {
+            if t.kind == "Word" and t.text != names[k] and t.text in nameset and not (t.text in seen) {
+                seen[t.text] = 1
+                deps.add(t.text)
+            }
+        }
+        out.add(names[k] + "|" + text(starts[k]) + "|" + text(b) + "|" + deps.join(","))
+    }
+    out.join("\n") + "\n"
+}
+
+# the part of stdlib.niv a program needs ("" = use all of it: no index, an old index, or nothing wrong to say)
+fn drv_std_pick(std_src: String, idx_text: String, counts: Map of String to Int) -> String {
+    if idx_text == "" { return "" }
+    let ilines = idx_text.split("\n")
+    if len(ilines) < 2 or ilines[0] != "#size " + text(len(std_src)) { return "" }
+    let names: List of String = []
+    let froms: List of Int = []
+    let tos: List of Int = []
+    let depss: List of String = []
+    let pos: Map of String to Int = {}
+    for k in 1..len(ilines) {
+        let parts = ilines[k].split("|")
+        if len(parts) < 4 { continue }
+        pos[parts[0]] = len(names)
+        names.add(parts[0])
+        froms.add(parts[1].parse_int().otherwise(0))
+        tos.add(parts[2].parse_int().otherwise(0))
+        depss.add(parts[3])
+    }
+    let chosen: List of Bool = []
+    let queue: List of Int = []
+    for k in 0..len(names) {
+        let pick = names[k] in counts
+        if not pick {
+            let at = names[k].find("_")
+            if at > 0 { pick = slice(names[k], 0, at) in counts }
+        }
+        chosen.add(pick)
+        if pick { queue.add(k) }
+    }
+    let head = 0
+    while head < len(queue) {
+        let k = queue[head]
+        head += 1
+        if depss[k] == "" { continue }
+        for d in depss[k].split(",") {
+            let j = pos.get(d).otherwise(-1)
+            if j >= 0 and not chosen[j] {
+                chosen[j] = true
+                queue.add(j)
+            }
+        }
+    }
+    let lines = std_src.split("\n")
+    let pieces: List of String = []
+    for k in 0..len(names) {
+        if chosen[k] { pieces.add(slice(lines, froms[k], tos[k]).join("\n")) }
+    }
+    pieces.join("\n") + "\n"
+}
+
+# the names that come after a marker in a text:  names_after("use of undefined value '@nv.fmt_exp'", "'@nv.")  ->  [fmt_exp]
+fn drv_names_after(text_: String, marker: String) -> List of String {
+    let found: List of String = []
+    let rest = text_
+    while true {
+        let at = rest.find(marker)
+        if at < 0 { break }
+        rest = slice(rest, at + len(marker), len(rest))
+        let cs = rest.chars()
+        let k = 0
+        while k < len(cs) and is_word_char(cs[k]) { k += 1 }
+        if k > 0 { found.add(slice(rest, 0, k)) }
+    }
+    found
+}
+
+# the items that stdlib.idx knows (name -> 1)
+fn drv_std_known(idx_text: String) -> Map of String to Int {
+    let known: Map of String to Int = {}
+    let ilines = idx_text.split("\n")
+    for k in 1..len(ilines) {
+        let parts = ilines[k].split("|")
+        if len(parts) >= 4 { known[parts[0]] = 1 }
+    }
+    known
+}
+
+# The part of the library was not enough.  The failure often says which library item is missing:
+#   "'p_int' is not made in the LLVM way yet"   "use of undefined value '@nv.fmt_exp'"   "unknown name 'x'"
+# Those names (their module word, so a whole small family comes at once) are learned (comma list) and the program is built again with just them added.  Nothing new to learn
+# (or more than 40 names) = build again with the whole library, the safe way.  Returns the new learned list ("" = whole library).
+fn drv_std_learn(why: String, idx_text: String, learned: String) -> String {
+    let known = drv_std_known(idx_text)
+    let have: List of String = []
+    if learned != "" { have = learned.split(",") }
+    let cand: List of String = drv_names_after(why, "'@nv.")
+    cand.extend(drv_names_after(why, "unknown name '"))
+    for ln_ in why.lines() {
+        if ln_.contains("' is not defined (a variable") {
+            let at = ln_.find("' is not defined")
+            let head = slice(ln_, 0, at)
+            let q = head.find("'")
+            if q >= 0 { cand.add(slice(head, q + 1, len(head))) }
+        }
+    }
+    if why.starts_with("'") and why.find("is not made in the LLVM way") > 0 {
+        let end = slice(why, 1, len(why)).find("'")
+        if end > 0 { cand.add(slice(why, 1, 1 + end)) }
+    }
+    let added = false
+    for c in cand {
+        # a library family is small (text_*, wide_*, p_* ...): learn the module word, the pick then loads the whole family at once
+        let key = c
+        let at = c.find("_")
+        if at > 0 { key = slice(c, 0, at) }
+        if c in known and not (key in have) {
+            have.add(key)
+            added = true
+        }
+    }
+    if not added or len(have) > 40 { return "" }
+    have.join(",")
+}
+
+# ---------------------------------------------------------------- packages by name (no import)
+# libs/<package>/*.niv  are packages written in Niv.  libs.idx (made by  nivc libindex libs  at install / upgrade) lists
+#   @file|path|size            every file (the size tells when the index is old)
+#   @word|word|package         a trigger word: writing it loads the whole package (e.g. window, button for the UI package)
+#   name|package|path|from|to|names it uses     one item (fn / struct / enum / const) and the lines it covers
+# a program only reads the items whose names it writes (and what those use), or the packages whose trigger words it writes
+
+# the first "words" line of a pack.kind:  words = "window, button"
+fn drv_pkg_words(kind_text: String) -> List of String {
+    let out: List of String = []
+    for l in kind_text.lines() {
+        let t = l.trim()
+        if t.starts_with("words") {
+            let at = t.find("=")
+            if at < 0 { continue }
+            let rest = slice(t, at + 1, len(t)).replace(dq(), "")
+            for w in rest.split(",") {
+                if w.trim() != "" { out.add(w.trim()) }
+            }
+        }
+    }
+    out
+}
+
+# the text of libs.idx for the folder libs/
+fn drv_libs_index(root: String) -> String {
+    let pkgs = files.list(root).otherwise([]).sorted()
+    let out: List of String = ["#libs"]
+    let all_names: List of String = []
+    let nameset: Map of String to Int = {}
+    # pass 1: every item name
+    for pk in pkgs {
+        if not files.is_folder(root + "/" + pk) { continue }
+        for f in drv_walk(root + "/" + pk) {
+            for l in files.read(f).otherwise("").split("\n") {
+                let nm = drv_std_item_name(l)
+                if nm != "" and not (nm in nameset) {
+                    nameset[nm] = 1
+                    all_names.add(nm)
+                }
+            }
+        }
+    }
+    # pass 2: files, words, items
+    for pk in pkgs {
+        if not files.is_folder(root + "/" + pk) { continue }
+        for w in drv_pkg_words(files.read(drv_kind_path(root + "/" + pk)).otherwise("")) {
+            out.add("@word|" + w + "|" + pk)
+        }
+        for f in drv_walk(root + "/" + pk) {
+            let src = files.read(f).otherwise("")
+            let rel = slice(f, len(root) + 1, len(f))
+            out.add("@file|" + rel + "|" + text(len(src)))
+            let lines = src.split("\n")
+            let starts: List of Int = []
+            let names: List of String = []
+            for i in 0..len(lines) {
+                let nm = drv_std_item_name(lines[i])
+                if nm != "" {
+                    starts.add(i)
+                    names.add(nm)
+                }
+            }
+            for k in 0..len(starts) {
+                let b = len(lines)
+                if k + 1 < len(starts) { b = starts[k + 1] }
+                let body = slice(lines, starts[k], b).join("\n")
+                let deps: List of String = []
+                let seen: Map of String to Int = {}
+                for t in lex(body) {
+                    if t.kind == "Word" and t.text != names[k] and t.text in nameset and not (t.text in seen) {
+                        seen[t.text] = 1
+                        deps.add(t.text)
+                    }
+                }
+                out.add(names[k] + "|" + pk + "|" + rel + "|" + text(starts[k]) + "|" + text(b) + "|" + deps.join(","))
+            }
+        }
+    }
+    out.join("\n") + "\n"
+}
+
+# the source text of the library items a program needs ("" = none).  full = every item of the packages that were touched.
+# the names of the packages that were used are added to `used`
+fn drv_libs_pick(root: String, idx_text: String, counts: Map of String to Int, full: Bool) -> String {
+    if idx_text == "" or root == "" { return "" }
+    let ilines = idx_text.split("\n")
+    let sizes: Map of String to Int = {}
+    let trig: List of String = []
+    let trig_pkg: List of String = []
+    let names: List of String = []
+    let pkgs: List of String = []
+    let paths: List of String = []
+    let froms: List of Int = []
+    let tos: List of Int = []
+    let depss: List of String = []
+    let pos: Map of String to Int = {}
+    for k in 1..len(ilines) {
+        let parts = ilines[k].split("|")
+        if parts[0] == "@file" and len(parts) >= 3 {
+            sizes[parts[1]] = parts[2].parse_int().otherwise(-1)
+        } else if parts[0] == "@word" and len(parts) >= 3 {
+            trig.add(parts[1])
+            trig_pkg.add(parts[2])
+        } else if len(parts) >= 6 and not (parts[0] in pos) {
+            pos[parts[0]] = len(names)
+            names.add(parts[0])
+            pkgs.add(parts[1])
+            paths.add(parts[2])
+            froms.add(parts[3].parse_int().otherwise(0))
+            tos.add(parts[4].parse_int().otherwise(0))
+            depss.add(parts[5])
+        }
+    }
+    let whole: Map of String to Int = {}
+    for k in 0..len(trig) {
+        if trig[k] in counts { whole[trig_pkg[k]] = 1 }
+    }
+    let chosen: List of Bool = []
+    let queue: List of Int = []
+    for k in 0..len(names) {
+        let pick = names[k] in counts or pkgs[k] in whole
+        chosen.add(pick)
+        if pick { queue.add(k) }
+    }
+    if len(queue) == 0 { return "" }
+    let head = 0
+    while head < len(queue) {
+        let k = queue[head]
+        head += 1
+        if depss[k] == "" { continue }
+        for d in depss[k].split(",") {
+            let j = pos.get(d).otherwise(-1)
+            if j >= 0 and not chosen[j] {
+                chosen[j] = true
+                queue.add(j)
+            }
+        }
+    }
+    if full {
+        let touched: Map of String to Int = {}
+        for k in 0..len(names) { if chosen[k] { touched[pkgs[k]] = 1 } }
+        for k in 0..len(names) { if pkgs[k] in touched { chosen[k] = true } }
+    }
+    # read each needed file once; a changed file means the index is old
+    let texts: Map of String to List of String = {}
+    let pieces: List of String = []
+    for k in 0..len(names) {
+        if not chosen[k] { continue }
+        if not (paths[k] in texts) {
+            let src = files.read(root + "/" + paths[k]).otherwise("")
+            if len(src) != sizes.get(paths[k]).otherwise(-1) {
+                eprint("[the package list is old: run  bash selfhost/pkg/upgrade.sh  (file " + paths[k] + " changed)]")
+                return ""
+            }
+            texts[paths[k]] = src.split("\n")
+        }
+        pieces.add(slice(texts[paths[k]], froms[k], tos[k]).join("\n"))
+    }
+    pieces.join("\n") + "\n"
+}
+
+# makes the program; gives the path of the program, or "" when something went wrong (already said)
+fn drv_build(paths: List of String, out_path: String, keep_ll: Bool, quiet: Bool) -> Bool {
+    drv_build2(paths, out_path, keep_ll, quiet, "build")
+}
+
+# the test blocks of the program (their names, in order)
+fn drv_test_names(stmts: List of Stmt) -> List of String {
+    let out: List of String = []
+    for s in stmts {
+        if s is TestDef(tn, tb, tl) { out.add(tn) }
+    }
+    out
+}
+
+# for  nivc test: keep only the definitions, and let the program run ONE test block, chosen by its first word
+fn drv_test_stmts(stmts: List of Stmt) -> List of Stmt {
+    let out: List of Stmt = []
+    let n = 0
+    for s in stmts {
+        if s is TestDef(tn, tb, tl) {
+            let pick = Method(Call("args", "get", [Num(0)]), "otherwise", [Txt("")])
+            let none_else: List of Stmt = []
+            out.add(If([Bin("==", pick, Txt(text(n)))], [tb], none_else, tl))
+            n += 1
+        } else {
+            if drv_is_def(s) { out.add(s) }
+        }
+    }
+    out
+}
+
+fn drv_is_def(s: Stmt) -> Bool {
+    if s is FnDef(a, b, c, d, e, f) { return true }
+    if s is StructDef(a, b, c, d, e) { return true }
+    if s is EnumDef(a, b, c) { return true }
+    if s is ConstDef(a, b, c, d, e) { return true }
+    if s is TraitDef(a, b, c) { return true }
+    false
+}
+
+# warnings (the program still builds)
+fn drv_warn_all(paths: List of String, srcs: List of String, file_stmts: List of List of Stmt, file_maps: List of List of Int, all_toks: List of Token, pres: List of Prep, ftoks: List of List of Token, skip: List of Bool) {
+    let counts = drv_count_words(all_toks)
+    # GAPS 135: a LIBRARY package (pack.kind, no main.niv): its functions are for others, so no "function is never used"
+    let is_lib = len(paths) > 0
+    for lp in paths {
+        if lp.ends_with("main.niv") or lp.ends_with("niv.run") { is_lib = false }
+    }
+    if is_lib {
+        if not paths[0].contains("/src/") { is_lib = false }
+        else {
+            let pieces = paths[0].split("/src/")
+            if drv_kind_path(pieces[0]) == "" { is_lib = false }
+        }
+    }
+    # a name of several words (calculate me) is one name for the parser: count it as one word too
+    for ft in ftoks {
+        let written: Map of String to Int = {}
+        for wt in ft {
+            if wt.kind == "Word" { written[wt.text] = 1 }
+        }
+        for mt in p_merge(ft) {
+            if mt.kind == "Word" and mt.text.contains("_") and not (mt.text in written) { counts[mt.text] = counts.get(mt.text).otherwise(0) + 1 }
+        }
+    }
+    let total = 0
+    for i in 0..len(paths) {
+        if skip[i] { continue }
+        # imports the file never uses (the lines of an import are the lines of the file itself)
+        for iw in warn_unused_imports(pres[i].names, pres[i].lines, ftoks[i]) {
+            let imsg = "`" + iw.name + "` is imported but never used"
+            let ihelp = "remove this import, or use it"
+            if drv_diag() {
+                drv_diag_add("W", paths[i], iw.line, imsg + " (" + ihelp + ")")
+            } else {
+                drv_say(drv_render("warning", "38;5;208", paths[i], iw.line, imsg, ihelp, srcs[i]))
+            }
+            total += 1
+        }
+        for w in drv_warnings(file_stmts[i], counts, is_lib) {
+            let ln = w.line
+            if ln > 0 and ln <= len(file_maps[i]) { ln = file_maps[i][ln - 1] + 1 }
+            if drv_diag() {
+                drv_diag_add("W", paths[i], ln, w.msg + " (" + w.help + ")")
+            } else {
+                drv_say(drv_render("warning", "38;5;208", paths[i], ln, w.msg, w.help, srcs[i]))
+            }
+            total += 1
+        }
+    }
+    if total > 0 and not drv_diag() {
+        let on = drv_color()
+        let word = "warnings"
+        if total == 1 { word = "warning" }
+        drv_say(drv_paint(on, "1;38;5;208", "niv") + ": " + text(total) + " " + word + " (the program still runs)")
+    }
+}
+
+# mode: "build" (make the program), "check" (find mistakes, build nothing), "test" (a program that runs one test block)
+fn drv_build2(paths: List of String, out_path: String, keep_ll: Bool, quiet: Bool, mode: String) -> Bool {
+    drv_build3(paths, out_path, keep_ll, quiet, mode, false, false, "")
+}
+
+# full = read the whole standard library (the way it is done again when the part of it was not enough); nowarn = warnings were said already
+# learned = names of library items the program needs besides the words it writes (learned from the errors of an earlier try)
+# package.lock: written by niv, never by you (the old niv wrote it too).  Three lines from pack.kind; only written when it differs.
+fn drv_write_lock(root: String) {
+    if root == "" or drv_kind_path(root) == "" { return }
+    let name = ""
+    let version = ""
+    for l in files.read(drv_kind_path(root)).otherwise("").lines() {
+        let t = l.trim()
+        let at = t.find("=")
+        if at > 0 {
+            let key = slice(t, 0, at).trim()
+            let value = slice(t, at + 1, len(t)).trim().replace(dq(), "")
+            if key == "name" or (key == "appname" and name == "") { name = value }
+            if key == "version" { version = value }
+        }
+    }
+    if name == "" { return }
+    if version == "" { version = "0.1.0" }
+    let q = dq()
+    let text_now = "# Written by niv. Do not edit.\nniv = " + q + "0.4.0" + q + "\nappname = " + q + name + q + "\nversion = " + q + version + q + "\n"
+    if files.read(root + "/package.lock").otherwise("") != text_now {
+        files.write(root + "/package.lock", text_now)
+    }
+}
+
+fn drv_build3(raw_paths: List of String, out_path: String, keep_ll: Bool, quiet: Bool, mode: String, full: Bool, nowarn: Bool, learned: String) -> Bool {
+    # "@" in front of a path: a file of the package that is only read for its fn / struct / enum / const (nivc run on ONE file of a package)
+    let paths: List of String = []
+    let defs_only: List of Bool = []
+    for rp in raw_paths {
+        if rp.starts_with("@") {
+            paths.add(slice(rp, 1, len(rp)))
+            defs_only.add(true)
+        } else {
+            paths.add(rp)
+            defs_only.add(false)
+        }
+    }
+    # the main file is the only one with lines outside functions: src/main.niv, or else the last file that is not "@"
+    let main_at = -1
+    for k in 0..len(paths) {
+        if not defs_only[k] and (main_at < 0 or drv_is_entry(path_name(paths[k]))) { main_at = k }
+    }
+    if main_at >= 0 { drv_write_lock(drv_pkg_root(paths[main_at])) }
+    let runtime_path = drv_find("runtime.ll")
+    let std_path = drv_find("stdlib.niv")
+    if runtime_path == "" or std_path == "" {
+        drv_say(drv_render("error", "31", "nivc", 0, "cannot find the Niv parts (runtime.ll and stdlib.niv)", "put them in the folder  ~/.niv  or write the folder in NIV_HOME", ""))
+        return false
+    }
+    let on = drv_color()
+    drv_bar(on, 2, "reading the files")
+    let all_stmts: List of Stmt = []
+    let names: List of String = []
+    let map: List of Int = []
+    let srcs: List of String = []
+    let file_stmts: List of List of Stmt = []
+    let file_maps: List of List of Int = []
+    let bad = false
+    let all_toks: List of Token = []
+    # pass 1: layout step + lexer of every file, and the struct style of the project (aliases, struct names, first struct of each file)
+    let src_list: List of String = []
+    let pre_list: List of Prep = []
+    let tok_list: List of List of Token = []
+    let first_list: List of String = []
+    let aliases: Map of String to String = {}
+    let structs: List of String = []
+    let uses_window = false
+    let ui_prev = ""
+    for p in paths {
+        let rf = drv_read(p)
+        if rf.is_fail() {
+            drv_say(drv_render("error", "31", p, 0, "cannot read this file (" + rf.message() + ")", "check the path", ""))
+            bad = true
+            continue
+        }
+        let src = rf.otherwise("")
+        let pre = prepare_braces(src)
+        let ftoks: List of Token = []
+        let first = ""
+        if pre.err_line == 0 {
+            ftoks = lex(pre.text)
+            let dinfo = drv_detach_find(ftoks)
+            if dinfo.found {
+                let dline = dinfo.line
+                if dline > 0 and dline <= len(pre.map) { dline = pre.map[dline - 1] + 1 }
+                if not drv_is_entry(path_name(p)) {
+                    drv_error(p, dline, "detach goes in main.niv (src/main.niv), not in this file", src)
+                    bad = true
+                } else if dinfo.err != "" {
+                    drv_error(p, dline, dinfo.err, src)
+                    bad = true
+                } else {
+                    ftoks = drv_detach_strip(ftoks, dinfo)
+                }
+            }
+            # window { ... } (src/main.niv) and nivui { ... }: written as calls of the ui package (src/windowwords.niv)
+            let is_main_file = len(raw_paths) == 1 or drv_is_entry(path_name(p))
+            let has_ui_block = ww_has_nivui(ftoks)
+            let ww = ww_desugar(ftoks, is_main_file, text(len(src_list)), ui_prev)
+            if ww.found {
+                if ww.err != "" {
+                    let wline = ww.line
+                    if wline > 0 and wline <= len(pre.map) { wline = pre.map[wline - 1] + 1 }
+                    drv_error(p, wline, ww.err, src)
+                    bad = true
+                } else {
+                    ftoks = ww.toks
+                    if ww.window and not defs_only[len(src_list)] { uses_window = true }
+                    # a nivui { } of another file than main.niv: its function __nivui_<n> is called (through the chain) by main.niv
+                    if not is_main_file and not ww.window and has_ui_block { ui_prev = text(len(src_list)) }
+                }
+            }
+            first = style_scan(ftoks, &aliases, &structs)
+        }
+        src_list.add(src)
+        pre_list.add(pre)
+        tok_list.add(ftoks)
+        first_list.add(first)
+    }
+    for sn in structs {
+        if sn.starts_with("!") {
+            drv_say(drv_render("error", "31", "", 0, "two structs are called '" + slice(sn, 1, len(sn)) + "' (the name after => must belong to one struct)", "give each struct its own name", ""))
+            bad = true
+        }
+    }
+    if bad { return false }
+    # S29: the same function name in two files: each file's own (see drv_dup_fns)
+    tok_list = drv_dup_fns(tok_list, paths)
+    # pass 2: the parser
+    for k in 0..len(src_list) {
+        let p = paths[k]
+        let src = src_list[k]
+        let pr = parse_styled(pre_list[k], tok_list[k], aliases, structs, first_list[k])
+        if pr.err_line > 0 {
+            drv_error(p, pr.err_line, pr.err, src)
+            bad = true
+            continue
+        }
+        # only the main file may have lines outside functions; in a file run on its own the others give only their definitions
+        let kept = pr.stmts
+        if k != main_at and len(paths) > 1 {
+            let loose = drv_first_loose_line(pr.stmts)
+            if loose > 0 and not defs_only[k] {
+                let shown = loose
+                if shown > 0 and shown <= len(pr.map) { shown = pr.map[shown - 1] + 1 }
+                drv_error(p, shown, "top-level code can only be written in the main file (src/main.niv) - put it inside a function (fn name() " + lb() + " ... " + rb() + ")", src)
+                bad = true
+                continue
+            }
+            if loose > 0 {
+                let pruned: List of Stmt = []
+                for s in pr.stmts {
+                    if drv_is_def(s) { pruned.add(s) }
+                    if s is TestDef(tn, tb, tl) { pruned.add(s) }
+                }
+                kept = pruned
+            }
+        }
+        srcs.add(src)
+        drv_bar(on, 3 + 12 * len(srcs) / len(paths), "reading " + p)
+        file_stmts.add(kept)
+        file_maps.add(pr.map)
+        let no_sigs: List of Stmt = []
+        all_stmts.add(TraitDef("__file_" + text(len(file_maps) - 1) + "_" + drv_stem(p), no_sigs, 0))
+        all_stmts.extend(kept)
+        all_toks.extend(lex(src))
+        for nm in pr.names {
+            if not (nm in names) { names.add(nm) }
+        }
+        map = pr.map
+    }
+    if bad { return false }
+    drv_bar(on, 16, "reading the standard library")
+    if mode == "test" { all_stmts = drv_test_stmts(all_stmts) }
+    # what follows (packages by name, the standard library) is not a file of the program: no file number for the checker (nivc migrate-let)
+    let no_marks: List of Stmt = []
+    all_stmts.add(TraitDef("__file_99999_std", no_marks, 0))
+    # packages by name: only the items whose names (or trigger words) the program writes
+    let lroot = drv_find("libs")
+    let libs_use = ""
+    if lroot != "" {
+        let lidx = files.read(slice(lroot, 0, len(lroot) - 4) + "libs.idx").otherwise("")
+        libs_use = drv_libs_pick(lroot, lidx, drv_count_words(all_toks), full)
+    }
+    let word_toks = all_toks
+    if libs_use != "" {
+        let lp = parse_source(libs_use)
+        if lp.err_line > 0 {
+            drv_say(drv_render("error", "31", "libs", lp.err_line, "a package of the library has a mistake: " + lp.err, "", ""))
+            return false
+        }
+        word_toks.extend(lex(libs_use))
+        all_stmts.extend(drv_merge_std(all_stmts, lp.stmts))
+    }
+    let std_src = files.read(std_path).otherwise("")
+    let std_use = std_src
+    let idx_text = ""
+    if not full {
+        idx_text = files.read(slice(std_path, 0, len(std_path) - 3) + "idx").otherwise("")
+        let std_counts = drv_count_words(word_toks)
+        if learned != "" {
+            for ln in learned.split(",") { std_counts[ln] = 1 }
+        }
+        let std_pick = drv_std_pick(std_src, idx_text, std_counts)
+        if std_pick != "" { std_use = std_pick }
+    }
+    let partial = std_use != std_src or (libs_use != "" and not full)
+    let sp = parse_source(std_use)
+    all_stmts.extend(drv_merge_std(all_stmts, sp.stmts))
+    let gstmts = expand_generics(all_stmts)
+    drv_bar(on, 22, "checking the kinds of the values")
+    let t = check_types_files(gstmts, names, map, file_maps)
+    # nivc letlist (made for nivc migrate-let, with NIV_LEGACY_LET): the places where an old program made a new variable without let
+    if mode == "letlist" {
+        for k in 0..len(paths) { print("FILE|" + text(k) + "|" + paths[k]) }
+        for ln in t.letlist { print("LET|" + ln) }
+        for er in t.errors { print("ERR|" + er) }
+        return true
+    }
+    if len(t.errors) > 0 {
+        if partial {
+            let why = t.errors.join("\n")
+            let more = drv_std_learn(why, idx_text, learned)
+            if more != "" {
+                drv_std_note("type check, learned " + more)
+                return drv_build3(raw_paths, out_path, keep_ll, quiet, mode, false, nowarn, more)
+            }
+            drv_std_note("type check")
+            return drv_build3(raw_paths, out_path, keep_ll, quiet, mode, true, nowarn, "")
+        }
+        drv_show_errors(paths, srcs, t.errors, t.efiles)
+        return false
+    }
+    # the language server only wants the mistakes and warnings of the checker: no program text is made for it
+    if drv_diag() {
+        if not quiet and not nowarn and mode != "test" { drv_warn_all(paths, srcs, file_stmts, file_maps, all_toks, pre_list, tok_list, defs_only) }
+        return true
+    }
+    drv_bar(on, 32, "making the LLVM text")
+    let runtime = files.read(runtime_path).otherwise("")
+    let b = build_ir(gstmts, t, runtime)
+    if b.err != "" {
+        if partial {
+            more = drv_std_learn(b.err, idx_text, learned)
+            if more != "" {
+                drv_std_note("making the LLVM text, learned " + more)
+                return drv_build3(raw_paths, out_path, keep_ll, quiet, mode, false, nowarn, more)
+            }
+            drv_std_note("making the LLVM text: " + b.err)
+            return drv_build3(raw_paths, out_path, keep_ll, quiet, mode, true, nowarn, "")
+        }
+        drv_say(drv_render("error", "31", paths[0], 0, "this program cannot be made yet: " + b.err, "", ""))
+        return false
+    }
+    if not quiet and not nowarn and mode != "test" { drv_warn_all(paths, srcs, file_stmts, file_maps, all_toks, pre_list, tok_list, defs_only) }
+    if mode == "check" {
+        drv_bar_end(on)
+        return true
+    }
+    drv_bar(on, 52, "writing the program text")
+    let ll = out_path + ".ll"
+    let w = files.write(ll, b.ir)
+    if w.is_fail() {
+        drv_say(drv_render("error", "31", ll, 0, "cannot write the program text here (" + w.message() + ")", "choose another place with  -o", ""))
+        return false
+    }
+    drv_bar(on, 55, "clang makes the program (the slow part)")
+    # the C part of the runtime (nvrt.a: built by the clang of this machine, tools/build_rt.sh) is linked with every program
+    let rt = drv_find("nvrt.a")
+    if rt == "" {
+        drv_bar_end(on)
+        if not keep_ll { files.delete(ll) }
+        drv_say(drv_render("error", "31", "nivc", 0, "cannot find nvrt.a (the C part of the Niv runtime)", "make it:  bash selfhost/pkg/tools/build_rt.sh   (nivc update does it too); it is kept in ~/.niv or in NIV_HOME", ""))
+        return false
+    }
+    let pp = drv_find("progress.sh")
+    let opt = "-O1"
+    # a program that is used once (nivc run, or niv run on a single file: its program is called niv-run-NUMBER) gets the quick way
+    if mode == "run" or out_path.find("niv-run-") >= 0 { opt = "-O0" }
+    # a program with  window { }  is also linked with the OS layer (nvos.a, made by tools/build_os.sh); the others are not
+    let os_args: List of String = []
+    if uses_window {
+        let os_lib = drv_find("nvos.a")
+        if os_lib == "" {
+            drv_bar_end(on)
+            if not keep_ll { files.delete(ll) }
+            drv_say(drv_render("error", "31", "nivc", 0, "this program has a window, but the OS layer for windows (nvos.a) was not found", "make it:  bash selfhost/pkg/tools/build_os.sh   (upgrade.sh does it too); it is kept in the pkg folder or in ~/.niv", ""))
+            return false
+        }
+        os_args.add(os_lib)
+        for w in files.read(os_lib + ".link").otherwise("").split(" ") {
+            let w2 = w.trim()
+            if w2 != "" { os_args.add(w2) }
+        }
+    }
+    let r = drv_run_clang(on, pp, len(b.ir), ll, rt, os_args, out_path, opt)
+    drv_bar_end(on)
+    if not keep_ll { files.delete(ll) }
+    if r.is_fail() {
+        if partial {
+            why = r.message()
+            more = drv_std_learn(why, idx_text, learned)
+            if more != "" {
+                drv_std_note("clang, learned " + more)
+                return drv_build3(raw_paths, out_path, keep_ll, quiet, mode, false, true, more)
+            }
+            if len(why) > 300 { why = slice(why, 0, 300) }
+            drv_std_note("clang: " + why)
+            return drv_build3(raw_paths, out_path, keep_ll, quiet, mode, true, true, "")
+        }
+        drv_clang_failed(r.message())
+        return false
+    }
+    true
+}
+
+# clang; with colours and a progress.sh the bar keeps moving while clang works
+# opt = "-O1" (build) or "-O0" (run: the program is used once, so the quick way is better)
+fn drv_run_clang(on: Bool, pp: String, size: Int, ll: String, rt: String, more: List of String, out_path: String, opt: String) -> Result of String {
+    if on and pp != "" {
+        let pargs: List of String = [pp, text(size), "clang", opt, "-w", ll, rt]
+        pargs.extend(more)
+        pargs.extend(["-o", out_path, "-lm"])
+        return process.run("bash", pargs)
+    }
+    let cargs: List of String = [opt, "-w", ll, rt]
+    cargs.extend(more)
+    cargs.extend(["-o", out_path, "-lm"])
+    process.run("clang", cargs)
+}
+
+# take the bar away (the line is cleared)
+fn drv_bar_end(on: Bool) {
+    if on { drv_tty("\r" + text(from_code(27)) + "[2K") }
+}
+
+# the words after the command, as a list
+fn drv_args(all: List of String, from: Int) -> List of String {
+    let out: List of String = []
+    for i in from..len(all) { out.add(all[i]) }
+    out
+}
+
+fn drv_usage() {
+    print("niv (also called nivc) - the Niv compiler, written in Niv")
+    print("niv run | build | check | test       with no folder: the package in this folder (--release is accepted)")
+    print("nivc build file.niv [-o program]     make a program from one file")
+    print("nivc build folder [-o program]       make a program from a package (folder with src/main.niv)")
+    print("nivc run file.niv words...           build and run it")
+    print("nivc run folder words...             build a package and run it")
+    print("nivc fmt [file|folder]            tidy the layout of .niv files (old file kept as .old)")
+    print("nivc fix [file|folder]            change old files (with : blocks, or fn without { ) into the { } form (old file kept as .old)")
+    print("nivc check file|folder               find mistakes, build nothing")
+    print("nivc test file|folder                run the  test \"..\" { assert .. }  blocks")
+    print("nivc new NAME | init                 make a package in a new folder | in this folder")
+    print("nivc clean                           remove the target folder of the package")
+    print("nivc add FOLDER-or-git-address       add a library package  (nivc remove NAME | nivc libs)")
+    print("nivc doc [--html]                    help page from the # notes above fn/struct/enum")
+    print("nivc update                          nivc upgrades itself (same as bash selfhost/pkg/upgrade.sh)")
+    print("nivc repl                            write Niv line by line and see the result (up/down = history, exit)")
+    print("nivc bench [file|folder] [--fn NAME --args \"2, 3\"] [-n N]   time the program (many runs) or one function (many calls): min / average / median / max")
+    print("nivc profile [file|folder] [--hz N] [--top N]    which function takes how much time (self / total)")
+    print("nivc trace [file|folder] [--limit N] [--depth D] [--all]   the order in which the functions are called, and how many times")
+    print("nivc lsp                             the language server for editors (mistakes, hover, completion, definition, rename)")
+}
+
+# what a path means: the list of files, and the default name of the program
+fn drv_name_of(target: String) -> String {
+    if files.is_folder(target) {
+        let kn = tl_kind_get(target, "name")
+        if kn != "" { return kn }
+        let parts = target.split("/")
+        let nm = ""
+        for p in parts { if p != "" and p != "." { nm = p } }
+        if nm == "" { nm = "program" }
+        return nm
+    }
+    drv_stem(target)
+}
+
+# target/: the program of a package lives in  <package>/target/<name>  with a stamp next to it (<name>.stamp).  The stamp is a hash of everything the
+# program is made from (the .niv files, pack.kind, the Niv parts of this nivc); same stamp = the program is still good, nothing is compiled again.
+fn drv_stamp(inputs: List of String, root: String) -> String {
+    let all = "nivc 0.4.0\n"
+    for p in inputs { all = all + p + "\n" + files.read(p).otherwise("") + "\n" }
+    all = all + files.read(drv_kind_path(root)).otherwise("")
+    for f in ["libs.idx"] {
+        let at = drv_find(f)
+        if at != "" { all = all + files.read(at).otherwise("") }
+    }
+    for f in ["stdlib.niv", "runtime.ll"] {
+        let at = drv_find(f)
+        if at != "" { all = all + text(len(files.read(at).otherwise(""))) + ";" }
+    }
+    hash_md5(all)
+}
+
+fn drv_target_exe(root: String) -> String {
+    let base = root
+    if base == "." or base == "" { base = "." }
+    files.make_folder(base + "/target")
+    base + "/target/" + drv_name_of(root)
+}
+
+fn drv_target_fresh(inputs: List of String, root: String, exe: String) -> Bool {
+    if not files.exists(exe) { return false }
+    files.read(exe + ".stamp").otherwise("") == drv_stamp(inputs, root)
+}
+
+fn drv_target_mark(inputs: List of String, root: String, exe: String) -> Bool {
+    files.write(exe + ".stamp", drv_stamp(inputs, root))
+    true
+}
+
+fn drv_main(given: List of String) {
+    let all: List of String = given
+    let cmd = all[0]
+    if cmd in tl_commands() {
+        tl_main(all)
+        return
+    }
+    if cmd == "release" or cmd == "emit" {
+        rl_main(all)
+        return
+    }
+    if cmd == "stdindex" {
+        if len(all) < 2 {
+            drv_usage()
+            exit(1)
+        }
+        print!(drv_std_index(files.read(all[1]).otherwise("")))
+        return
+    }
+    if cmd == "libindex" {
+        if len(all) < 2 {
+            drv_usage()
+            exit(1)
+        }
+        print!(drv_libs_index(all[1]))
+        return
+    }
+    if cmd == "lsp" {
+        lsp_main()
+        return
+    }
+    if cmd == "repl" {
+        rpl_main(all)
+        return
+    }
+    if cmd == "bench" {
+        bn_main(all)
+        return
+    }
+    if cmd == "profile" {
+        pf_main(all)
+        return
+    }
+    if cmd == "trace" {
+        tr_main(all)
+        return
+    }
+    if cmd == "updater-ok" {
+        print("updater ok main")
+        exit(0)
+    }
+    if cmd == "fix" {
+        let start = "."
+        if len(all) > 1 { start = all[1] }
+        drv_fix_main(start)
+        return
+    }
+    if cmd == "fmt" {
+        start = "."
+        if len(all) > 1 { start = all[1] }
+        drv_fmt_main(start)
+        return
+    }
+    # niv run / build / check / test with no folder = the package in this folder; --release and --debug are accepted (one kind of build)
+    if cmd == "run" or cmd == "build" or cmd == "check" or cmd == "test" {
+        let skip = 1
+        while skip < len(all) and (all[skip] == "--release" or all[skip] == "--debug" or all[skip] == "--llvm") { skip += 1 }
+        let norm: List of String = [cmd]
+        if skip >= len(all) { norm.add(".") }
+        for i in skip..len(all) { norm.add(all[i]) }
+        all = norm
+    }
+    if len(all) < 2 {
+        drv_usage()
+        exit(1)
+    }
+    let target = all[1]
+    if not files.exists(target) {
+        drv_say(drv_render("error", "31", "nivc", 0, "there is no file or folder called '" + target + "'", "check the name, or write the full path", ""))
+        exit(1)
+    }
+    let inputs = drv_inputs(target)
+    if cmd == "test" or cmd == "letlist" { inputs = drv_inputs_plain(target) }
+    # a mistake in  detach { }  of main.niv (a name with nothing behind it ...)
+    let proot = ""
+    if files.is_folder(target) { proot = target } else { proot = drv_pkg_root(target) }
+    if proot != "" and drv_entry_path(proot) != "" {
+        let dmsg = drv_detach_check(proot)
+        if dmsg != "" {
+            drv_say(drv_render("error", "31", drv_entry_path(proot), 0, dmsg, "", ""))
+            exit(1)
+        }
+    }
+    if len(inputs) == 0 {
+        drv_say(drv_render("error", "31", "nivc", 0, "'" + target + "' has no src folder with .niv files", "a package is a folder with src/main.niv inside", ""))
+        exit(1)
+    }
+    if cmd == "build" {
+        let out_path = drv_name_of(target)
+        let keep = false
+        let i = 2
+        while i < len(all) {
+            if all[i] == "-o" and i + 1 < len(all) {
+                out_path = all[i + 1]
+                i += 1
+            } else if all[i] == "--keep-ll" {
+                keep = true
+            } else if all[i] == "--release" or all[i] == "--debug" or all[i] == "--llvm" {
+                keep = keep
+            } else {
+                drv_say(drv_render("error", "31", "nivc", 0, "I do not know '" + all[i] + "'", "use  -o name  to choose the program name", ""))
+                exit(1)
+            }
+            i += 1
+        }
+        let t0 = time.now()
+        let in_target = files.is_folder(target) and drv_kind_path(target) != "" and out_path == drv_name_of(target)
+        if in_target { out_path = drv_target_exe(target) }
+        if in_target and drv_target_fresh(inputs, target, out_path) {
+            print("up to date " + out_path + " (nothing changed, not compiled again)")
+            return
+        }
+        if not drv_build(inputs, out_path, keep, false) { exit(1) }
+        if in_target { drv_target_mark(inputs, target, out_path) }
+        let tenths = int(round((time.now() - t0) * 10))
+        let secs = text(tenths / 10) + "." + text(tenths % 10)
+        if drv_color() {
+            print(drv_paint(true, "1;32", "Finished") + " " + out_path + " in " + secs + "s")
+        } else {
+            print("built " + out_path)
+        }
+        return
+    }
+    if cmd == "letlist" {
+        if not drv_build2(inputs, "", false, true, "letlist") { exit(1) }
+        return
+    }
+    if cmd == "check" {
+        if not drv_build2(inputs, "", false, false, "check") { exit(1) }
+        print("ok: 1 program(s) checked, no mistakes found (nothing was built)")
+        return
+    }
+    if cmd == "test" {
+        drv_test_main(inputs)
+        return
+    }
+    # run: build in a place of its own, run, clean up, give back the program's own code
+    let tmp = "/tmp/niv_run_" + text(process.id())
+    let keep_exe = files.is_folder(target) and drv_kind_path(target) != ""
+    if keep_exe { tmp = drv_target_exe(target) }
+    if not (keep_exe and drv_target_fresh(inputs, target, tmp)) {
+        let ok = drv_build2(inputs, tmp, false, false, "run")
+        if not ok { exit(1) }
+        if keep_exe { drv_target_mark(inputs, target, tmp) }
+    }
+    let status = process.show(tmp, drv_args(all, 2))
+    if not keep_exe { files.delete(tmp) }
+    if status.is_fail() {
+        drv_say(drv_render("error", "31", "nivc", 0, "cannot start the program (" + status.message() + ")", "", ""))
+        exit(1)
+    }
+    exit(status.otherwise(1))
+}
+
+# nivc test: build once, run every test block in a program of its own (one failing test cannot stop the others)
+fn drv_test_main(inputs: List of String) {
+    let names: List of String = []
+    for p in inputs {
+        let pr = parse_source(files.read(p).otherwise(""))
+        if pr.err_line == 0 { names.extend(drv_test_names(pr.stmts)) }
+    }
+    let tmp = "/tmp/niv_test_" + text(process.id())
+    if not drv_build2(inputs, tmp, false, true, "test") { exit(1) }
+    let bad = 0
+    for i in 0..len(names) {
+        let r = process.run(tmp, [text(i)])
+        if r.is_fail() {
+            bad += 1
+            print("  FAILED  " + names[i])
+            print("            " + drv_test_why(r.message()))
+        } else {
+            print("  ok      " + names[i])
+        }
+    }
+    files.delete(tmp)
+    let n = len(names)
+    if n == 0 {
+        print("no tests found - write  test " + text(from_code(34)) + "what it checks" + text(from_code(34)) + " " + lbr() + " assert ... " + rbr() + "  in your files")
+    } else if bad == 0 {
+        print("")
+        print("all " + text(n) + " test(s) passed")
+    } else {
+        print("")
+        print(text(bad) + " of " + text(n) + " test(s) FAILED")
+        exit(1)
+    }
+}
+
+# the first useful line of what a stopped test said
+fn drv_test_why(msg: String) -> String {
+    for l in msg.split("\n") {
+        let t = l.trim()
+        if t != "" { return t.replace("error: ", "").replace("The program stopped: ", "") }
+    }
+    "the test stopped"
+}
+
+# all .niv files under a place (target folders and hidden folders are skipped)
+fn drv_fmt_walk(path: String) -> List of String {
+    let out: List of String = []
+    if not files.is_folder(path) {
+        out.add(path)
+        return out
+    }
+    let parts = path.split("/")
+    let last = parts[len(parts) - 1]
+    if last == "target" or (last.starts_with(".") and last != "." and last != "..") { return out }
+    for n in files.list(path).otherwise([]).sorted() {
+        let full = path + "/" + n
+        if files.is_folder(full) {
+            out.extend(drv_fmt_walk(full))
+        } else if n.ends_with(".niv") {
+            out.add(full)
+        }
+    }
+    out
+}
+
+fn drv_fmt_main(start: String) {
+    if not files.exists(start) {
+        drv_say(drv_render("error", "31", "nivc", 0, "there is no file or folder called '" + start + "'", "check the name, or write the full path", ""))
+        exit(1)
+    }
+    let fl = drv_fmt_walk(start)
+    if len(fl) == 0 {
+        print("error: no .niv files found in " + start)
+        exit(1)
+    }
+    let changed = 0
+    for f in fl {
+        let rf = files.read(f)
+        if rf.is_fail() {
+            print("error: cannot read " + f + ": " + rf.message())
+            exit(1)
+        }
+        let src = rf.otherwise("")
+        let bad = check(src)
+        if bad.line > 0 {
+            print("skipped " + f + " (line " + text(bad.line) + ": " + bad.msg + ") - run  niv fix  first")
+            continue
+        }
+        let new = fmt_source(src)
+        if new == src { continue }
+        files.write(f + ".old", src)
+        files.write(f, new)
+        changed += 1
+        print("tidied " + f + "   (the old file is kept as " + f + ".old)")
+    }
+    print(text(changed) + " file(s) tidied, " + text(len(fl) - changed) + " already tidy.")
+}
+
+# nivc fix [file or folder]: old files written with ':' (or a fn head without { ) become the { } form
+fn drv_fix_main(start: String) {
+    if not files.exists(start) {
+        drv_say(drv_render("error", "31", "nivc", 0, "there is no file or folder called '" + start + "'", "check the name, or write the full path", ""))
+        exit(1)
+    }
+    let fl = drv_fmt_walk(start)
+    if len(fl) == 0 {
+        print("error: no .niv files found in " + start)
+        exit(1)
+    }
+    let changed = 0
+    let manual = 0
+    for f in fl {
+        let rf = files.read(f)
+        if rf.is_fail() {
+            print("error: cannot read " + f + ": " + rf.message())
+            exit(1)
+        }
+        let src = rf.otherwise("")
+        let r = fix_source(src)
+        manual += r.left
+        if r.text == src { continue }
+        files.write(f + ".old", src)
+        files.write(f, r.text)
+        changed += 1
+        print("changed " + f + "   (the old file is kept as " + f + ".old)")
+    }
+    print(text(changed) + " file(s) changed, " + text(len(fl) - changed) + " already in the { } form.")
+    if manual > 0 { print(text(manual) + " place(s) still have a ':' that needs a hand - run  nivc check  to see them.") }
+}

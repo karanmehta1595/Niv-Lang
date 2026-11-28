@@ -1,0 +1,5 @@
+fail("cannot write '/tmp/cg/s.txt': it does not exist") fail("cannot read '/tmp/cg/s.txt': it does not exist")
+fail("cannot write '/no/such/dir/s.txt': it does not exist")
+fail("boom") true
+bad: boom
+exit 0

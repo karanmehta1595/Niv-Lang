@@ -1,0 +1,50 @@
+# ui package (Niv): the shapes  Circle(..) Ellipse(..) Line(..) Triangle(..) Star(..)  (B8, BOARD dq: for icons, window buttons of NivOS, small drawings - no PNG / SVG needed).
+# They are written like Rect(..): the same record of the frame (kind 3), the same words where they fit (size, width, height, color, opacity, stroke, stroke color, hover(..),
+# angle, place words).  nivc (src/uiwords.niv) writes the chain; the drawing is the OS layer (runtime_os/nvbtn_mac.m: Core Graphics paths).
+#
+#   Circle(size 24, color default)                   radius 12 is the same;  blur / stroke per side / radius corners are Rect words and work on Circle too (it is a round Rect)
+#   Ellipse(size (60, 30), color ..)                 width and height that differ;  a true ellipse path (no blur)
+#   Line(from (0, 0) to (40, 20), thickness 3, round ends, color ..)    or   Line(length 40, angle 45, thickness 2)    (angle 0 = right, 90 = down)
+#   Triangle(size 30, angle 90, color ..)            corner up in the middle of the top, base at the bottom; angle turns it
+#   Star(size 32, points 5, inner 40, color ..)      points N (3 and more, default 5), inner N = how deep the notches go, in percent of the outer radius (0..100, default 40)
+# Without color a shape is drawn in the text colour (light 121213, dark FFFFFF), so an icon is seen at once.  Without size 40 x 40 (a Line: 40 long to the right).
+# stroke N = a line round the shape (colour: stroke color ..).  Shapes are NOT the window buttons of the Mac (close / minimise / maximise stay the system's).
+
+# Circle(radius 12): the size is twice the radius
+fn shp_radius(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 0, pnl_x100(pnl_pos(v * 2.0)), pnl_x100(pnl_pos(v * 2.0)))
+}
+
+# Line: thickness N (px, default 2), round ends (flat is the default)
+fn shp_thickness(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 302, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn shp_round_ends(b: Int) -> Int {
+    __c_btn_num(b, 303, 1, 0)
+}
+
+# Line: from (x, y) to (x, y): only the difference of the two points counts (the box of the line is the box round them); the Line is put like any other widget
+fn shp_from(b: Int, x: Float, y: Float) -> Int {
+    __c_btn_num(b, 304, pnl_x100(x), pnl_x100(y))
+}
+
+fn shp_to(b: Int, x: Float, y: Float) -> Int {
+    __c_btn_num(b, 305, pnl_x100(x), pnl_x100(y))
+}
+
+# Line: length N (px) with angle A
+fn shp_length(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 306, pnl_x100(pnl_pos(v)), 0)
+}
+
+# Star: points N (3 and more) / inner N (0..100 percent)
+fn shp_points(b: Int, v: Float) -> Int {
+    let n = v
+    if n < 3.0 { n = 3.0 }
+    __c_btn_num(b, 307, pnl_x100(n), 0)
+}
+
+fn shp_inner(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 308, pnl_x100(pnl_pct(v)), 0)
+}

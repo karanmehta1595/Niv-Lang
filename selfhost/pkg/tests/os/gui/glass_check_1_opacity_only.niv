@@ -1,0 +1,14 @@
+# glass_check 1/5: sirf opacity 20 (blur likha hi nahi)
+#
+# Kya dikhna chahiye: Piche ka desktop BILKUL SAAF (blur nahi), us par theme ka rang sirf 20% dhakna. Piche likha text seedha padh sakte ho.
+#
+# Paanchon ko saath dekhne ke liye:  bash glass_check.sh   (paanch alag window, ek ke upar ek aate hain: title bar pakad ke alag kar do)
+# Piche koi text wali window (Safari / Notes / Terminal) rakho, tabhi blur ka farq dikhta hai.
+# (Ek program mein ek hi window block ho sakta hai, isliye paanch variant paanch files mein hain.)
+# NIV_DEBUG=1 nivc run glass_check_1_opacity_only.niv   -> terminal mein likha aata hai kaun sa blur laga (gaussian ya fallback).
+window {
+    title "1/5  opacity 20"
+    size 420 300
+    theme "#3060C0"
+    opacity 20
+}

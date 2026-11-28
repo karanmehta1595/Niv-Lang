@@ -1,0 +1,5 @@
+struct Counter {
+    n: Int
+}
+fn sq(x: Int) -> Int { x * x }
+fn bump(c: Counter) -> Int { c.n + sq(2) }

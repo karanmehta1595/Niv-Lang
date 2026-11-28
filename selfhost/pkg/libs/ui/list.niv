@@ -1,0 +1,590 @@
+# ui package (Niv): List(..), Row(..), Section(..), Grid(..), Cell(..)  (B12, UI_GAPS B1 B2 B3 B7 B8 B9 B10).
+# nivc (src/uiwords.niv) turns the words into calls of this file:
+#
+#   List("files", row height 28, selection many, reorder, menu "Delete").show {         ==>   if lst_begin(lst_menu(lst_reorder(lst_sel_many(lst_row_height(lst_new("files", 0), 28.0))), "Delete")) {
+#       Section("Today", badge 3)                                                              lst_section_end(sec_badge(sec_new("Today"), 3))
+#       for f in files {                                                                        for f in files {
+#           let r = Row(f.name, icon "file.svg", extra "3 KB", badge 2)                             let r = lst_row_end(row_badge(row_extra(row_icon(row_new(f.name), "file.svg"), "3 KB"), 2))
+#           if r.double_clicked { open(f) }                                                      ..
+#       }                                                                                        }
+#   }                                                                                           lst_end() }
+#
+# A List is a Scroll (B6) with rows in it.  A Row is ONE Button of the show (so its drawing, hover, click, image and text are the Mac code that is there already; this file needs
+# no Obj-C).  Only the rows that are in view are made (a virtual list: 100 000 rows are fine); the rows before and after them are one empty box each, so the Scroll has the
+# right length.  What must stay from frame to frame (selection, rename, sort, open folders, column widths) is kept by runtime_os/nvlist.c under the id of the list.
+# SHORTCUT: List("id").show { Row("name") }     LONGCUT: every word below, and Row is a Button: the program may write its own Buttons / Rects / Texts between the rows.
+
+struct RowSpec {
+    name: String
+    icon: String
+    extra: String
+    badge: Int
+    indent: Int
+    bold: Bool
+    chev: Int
+    cells: List of String
+    section: Bool
+    height: Int
+}
+
+# what a Row tells the program (the frame before for the mouse, as for every widget):  index is its number from 0 (also in a Tree, only the rows that are shown count)
+struct UiRow {
+    index: Int
+    clicked: Bool
+    double_clicked: Bool
+    right_clicked: Bool
+    hovered: Bool
+    selected: Bool
+    dragged: Bool
+    renamed: Bool
+    new_name: String
+    made: Bool
+}
+
+fn lst_no_cells() -> List of String {
+    let c: List of String = []
+    c
+}
+
+fn row_new(name: String) -> RowSpec {
+    RowSpec(name, "", "", -1, 0, false, 0, lst_no_cells(), false, -1)
+}
+
+# a second, third .. text in a Row = the cells of a Table row; in a List the first one is the extra text on the right
+fn row_cell(r: RowSpec, s: String) -> RowSpec {
+    let c = r.cells
+    c.add(s)
+    RowSpec(r.name, r.icon, r.extra, r.badge, r.indent, r.bold, r.chev, c, r.section, r.height)
+}
+
+fn row_icon(r: RowSpec, path: String) -> RowSpec {
+    RowSpec(r.name, path, r.extra, r.badge, r.indent, r.bold, r.chev, r.cells, r.section, r.height)
+}
+
+fn row_extra(r: RowSpec, s: String) -> RowSpec {
+    RowSpec(r.name, r.icon, s, r.badge, r.indent, r.bold, r.chev, r.cells, r.section, r.height)
+}
+
+fn row_badge(r: RowSpec, n: Float) -> RowSpec {
+    RowSpec(r.name, r.icon, r.extra, round(n), r.indent, r.bold, r.chev, r.cells, r.section, r.height)
+}
+
+# indent 2: two steps (18 px each) more to the right, on top of the depth of the folders around it
+fn row_indent(r: RowSpec, n: Float) -> RowSpec {
+    RowSpec(r.name, r.icon, r.extra, r.badge, round(n), r.bold, r.chev, r.cells, r.section, r.height)
+}
+
+fn row_bold(r: RowSpec) -> RowSpec {
+    RowSpec(r.name, r.icon, r.extra, r.badge, r.indent, true, r.chev, r.cells, r.section, r.height)
+}
+
+# Section("Today", badge 3): a title line between rows (not selectable, not clickable)
+fn sec_new(name: String) -> RowSpec {
+    RowSpec(name, "", "", -1, 0, true, 0, lst_no_cells(), true, -1)
+}
+
+# ---------------------------------------------------------------- List / Tree / Table / Grid: begin and end
+# kind: 0 List, 1 Tree, 2 Table, 3 Grid
+struct LstHead {
+    scr: Int
+    id: String
+    kind: Int
+    row_h: Int
+    sel: Int
+    reorder: Bool
+    renamable: Bool
+    cols: Int
+    cell_w: Int
+    cell_h: Int
+    gap: Int
+    sort: Bool
+    resize: Bool
+    menu: List of String
+    colt: List of String
+    colw: List of Int
+    cola: List of Int
+    colm: List of Int
+}
+
+fn lst_head(id: String, kind: Int) -> LstHead {
+    let m: List of String = []
+    let ct: List of String = []
+    let cw: List of Int = []
+    let ca: List of Int = []
+    let cm: List of Int = []
+    LstHead(0, id, kind, 28, 1, false, false, 1, 100, 100, 8, false, false, m, ct, cw, ca, cm)
+}
+
+fn lst_row_height(h: LstHead, v: Float) -> LstHead {
+    let n = round(v)
+    if n < 8 { n = 8 }
+    LstHead(h.scr, h.id, h.kind, n, h.sel, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+# selection: 0 none, 1 one (default), 2 many
+fn lst_selection(h: LstHead, mode: Int) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, mode, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_reorder(h: LstHead) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, true, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_renamable(h: LstHead) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, true, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_menu(h: LstHead, item: String) -> LstHead {
+    let m = h.menu
+    m.add(item)
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, h.resize, m, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_grid_cols(h: LstHead, n: Float) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, round(n), h.cell_w, h.cell_h, h.gap, h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_grid_cell(h: LstHead, w: Float, hh: Float) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, h.cols, round(w), round(hh), h.gap, h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_gap(h: LstHead, v: Float) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, round(v), h.sort, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_sort(h: LstHead) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, true, h.resize, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+fn lst_resize(h: LstHead) -> LstHead {
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, true, h.menu, h.colt, h.colw, h.cola, h.colm)
+}
+
+# column "Name" width 200 right min 60   (align: 0 left, 1 center, 2 right)
+fn lst_column(h: LstHead, title: String, width: Float, align: Int, minw: Float) -> LstHead {
+    let ct = h.colt
+    let cw = h.colw
+    let ca = h.cola
+    let cm = h.colm
+    ct.add(title)
+    cw.add(round(width))
+    ca.add(align)
+    cm.add(round(minw))
+    LstHead(h.scr, h.id, h.kind, h.row_h, h.sel, h.reorder, h.renamable, h.cols, h.cell_w, h.cell_h, h.gap, h.sort, h.resize, h.menu, ct, cw, ca, cm)
+}
+
+fn lst_bool(v: Bool) -> Int {
+    if v { return 1 }
+    0
+}
+
+# the head of a List / Tree / Table / Grid: a Scroll that starts, and the list that is kept under its id
+fn lst_begin(h: LstHead) -> Bool {
+    let s = __c_scr_new()
+    __c_scr_flag(s, 0, 1)
+    if __c_scr_begin(s) != 1 { return false }
+    let l = __c_lst_open(h.id, h.kind)
+    __c_lst_cfg(l, 0, h.row_h)
+    __c_lst_cfg(l, 1, h.sel)
+    if h.reorder { __c_lst_cfg(l, 2, 1) }
+    if h.renamable { __c_lst_cfg(l, 3, 1) }
+    __c_lst_cfg(l, 4, h.cols)
+    __c_lst_cfg(l, 5, h.cell_w)
+    __c_lst_cfg(l, 6, h.cell_h)
+    __c_lst_cfg(l, 7, h.gap)
+    if h.sort { __c_lst_cfg(l, 8, 1) }
+    if h.resize { __c_lst_cfg(l, 9, 1) }
+    for m in h.menu { __c_lst_text(l, 0, m, 0, 0, 0) }
+    for q in 0..len(h.colt) { __c_lst_text(l, 1, h.colt[q], h.colw[q], h.cola[q], h.colm[q]) }
+    # the room: ONE Layout that holds the row Layouts; every row is put in it by its own left / top (so a row that is not made takes no room and the rows are where they belong)
+    let room = lay_new()
+    lay_dir(room, 2)
+    lay_begin(room)
+    if h.kind == 2 { tbl_header(l) }
+    true
+}
+
+# the end of the List: one box at the very end (so the Scroll is as long as ALL the rows), the keys, the Scroll ends, then the right-click menu (it is not scrolled)
+fn lst_end() -> Int {
+    let l = __c_lst_cur()
+    if l >= 0 {
+        let total = __c_lst_content(l)
+        lst_sentinel(total)
+        lay_end()
+        __c_lst_close(l)
+    }
+    __c_scr_end()
+    if l >= 0 { lst_popup(l) }
+    0
+}
+
+# a row Layout of one 1 px box at the end of the content: the length of the Scroll
+fn lst_sentinel(total: Int) -> Int {
+    if total < 2 { return 0 }
+    lst_row_open(0.0, float(total - 1))
+    let b = shp_new(0)
+    btn_size(b, 1.0, 1.0)
+    lay_end()
+    0
+}
+
+# a Layout for one row, put in the room by left / top (px from the room's top left)
+fn lst_row_open(left: Float, top: Float) -> Int {
+    lst_row_open_gap(left, top, 0.0)
+}
+
+fn lst_row_open_gap(left: Float, top: Float, gap: Float) -> Int {
+    let r = lay_new()
+    lay_dir(r, 0)
+    lay_gap(r, gap)
+    lay_side(r, 0, left)
+    lay_side(r, 2, top)
+    lay_begin(r)
+    r
+}
+
+fn lst_outside(what: String) {
+    eprint("nivui: " + what + " is used outside List(..).show { } / Tree(..).show { } / Table(..).show { } / Grid(..).show { } - rows live in a list\n")
+    exit(1)
+}
+
+# ---------------------------------------------------------------- one Row / Section / Cell
+fn lst_unmade(idx: Int, sel: Bool) -> UiRow {
+    UiRow(idx, false, false, false, false, sel, false, false, "", false)
+}
+
+fn lst_pad_x(depth: Int, indent: Int) -> Float {
+    10.0 + float((depth + indent) * 18)
+}
+
+# the Button of a plain row: size, selected / hovered look, the texts and the image.  Rows are made only when they are in view; the others give a UiRow with made = false.
+fn lst_row_end(r: RowSpec) -> UiRow {
+    let l = __c_lst_cur()
+    if l < 0 { lst_outside("Row(..)") }
+    let kind = __c_lst_info(l, 10)
+    if kind == 2 { return tbl_row_end(l, r) }
+    if kind == 3 { return grid_cell_end(l, r) }
+    let n = __c_lst_next(l)
+    if n < 0 { return lst_unmade(-1 - n, __c_lst_is_sel(l, -1 - n) == 1) }
+    let rh = __c_lst_rowpx(l)
+    lst_row_open(0.0, float(n * rh))
+    if r.section { return sec_make(l, n, r) }
+    let sel = __c_lst_is_sel(l, n) == 1
+    let w = frame_width()
+    let depth = __c_lst_depth(l)
+    let x0 = lst_pad_x(depth, r.indent)
+    # rename: the name becomes a TextBox
+    if __c_lst_renaming(l, n, r.name) == 1 { return lst_rename_row(l, n, r, w, rh, x0) }
+    let hasbadge = r.badge >= 0
+    let wmain = w
+    if hasbadge { wmain = w - 44.0 }
+    let b = btn_new()
+    btn_size(b, wmain, float(rh))
+    let ex = x0
+    # the chevron of a folder (Tree) and the icon
+    if r.chev > 0 {
+        btn_text(b, lst_chevron(r.chev))
+        btn_text_place(b, 0, 1, ex)
+        btn_text_place_center(b, 1)
+    }
+    if kind == 1 { ex = ex + 18.0 }
+    if r.icon != "" {
+        btn_image_new(b)
+        btn_image_both(b, r.icon)
+        btn_image_size_sq(b, float(rh) - 12.0)
+        btn_image_place(b, 0, 1, ex)
+        btn_image_place_center(b, 1)
+        ex = ex + float(rh) - 6.0
+    }
+    btn_text(b, r.name)
+    btn_text_place(b, 0, 1, ex)
+    btn_text_place_center(b, 1)
+    if r.bold { btn_text_bold(b, 3) }
+    let ext = r.extra
+    if ext == "" and len(r.cells) > 0 { ext = r.cells[0] }
+    if ext != "" {
+        btn_text(b, ext)
+        btn_text_place(b, 0, 2, 12.0)
+        btn_text_place_center(b, 1)
+        btn_text_size(b, 12.0)
+    }
+    let ev = btn_end(b)
+    let pill = UiBtn(-1, false, false, false, false, false, false, false, false)
+    if hasbadge { pill = lst_badge_pill(r.badge, float(rh)) }
+    lay_end()
+    lst_look(b, sel, ev.hovered or pill.hovered, __c_lst_dragging(l) == n)
+    lst_events(l, n, ev, pill, sel, rh)
+}
+
+# the badge: a small round box with a number, at the right end of a row
+fn lst_badge_pill(n: Int, rh: Float) -> UiBtn {
+    let p = btn_new()
+    btn_size(p, 44.0, rh)
+    btn_text(p, text(n))
+    btn_text_size(p, 11.0)
+    btn_text_bold(p, 2)
+    btn_end(p)
+}
+
+fn lst_chevron(state: Int) -> String {
+    if state == 2 { return "v" }
+    ">"
+}
+
+# the colour of a row: selected = the text colour at 14 %, hovered = 7 %, the one that is dragged = 22 %
+fn lst_look(b: Int, sel: Bool, hov: Bool, drag: Bool) -> Int {
+    if drag {
+        btn_col_invert(b, 0)
+        return btn_opacity(b, 22.0)
+    }
+    if sel {
+        btn_col_invert(b, 0)
+        return btn_opacity(b, 14.0)
+    }
+    if hov {
+        btn_col_invert(b, 0)
+        return btn_opacity(b, 7.0)
+    }
+    b
+}
+
+# the events of a row -> UiRow, and what they do to the list (select, menu, drag, rename)
+fn lst_events(l: Int, n: Int, ev: UiBtn, pill: UiBtn, sel0: Bool, rh: Int) -> UiRow {
+    let clicked = ev.clicked or pill.clicked
+    let dbl = ev.double_clicked or pill.double_clicked
+    let rcl = ev.right_clicked or pill.right_clicked
+    let sel = sel0
+    if clicked {
+        __c_lst_clicked(l, n, lst_bool(dbl))
+        sel = __c_lst_is_sel(l, n) == 1
+    }
+    if rcl {
+        __c_lst_rclicked(l, n)
+        sel = __c_lst_is_sel(l, n) == 1
+    }
+    if ev.dragged {
+        __c_lst_drag_step(l, n, __c_mouse_delta(1))
+    }
+    UiRow(n, clicked, dbl, rcl, ev.hovered or pill.hovered, sel, ev.dragged, false, "", true)
+}
+
+# ---------------------------------------------------------------- a title line between rows
+fn sec_make(l: Int, n: Int, r: RowSpec) -> UiRow {
+    let w = frame_width()
+    let rh = __c_lst_rowpx(l)
+    let hasbadge = r.badge >= 0
+    let wmain = w
+    if hasbadge { wmain = w - 44.0 }
+    let b = btn_kind_text(btn_new())
+    btn_size(b, wmain, float(rh))
+    btn_text(b, r.name)
+    btn_text_place(b, 0, 1, 10.0)
+    btn_text_place_center(b, 1)
+    btn_text_size(b, 12.0)
+    btn_text_bold(b, 3)
+    let ev = btn_end(b)
+    if hasbadge { lst_badge_pill(r.badge, float(rh)) }
+    lay_end()
+    UiRow(n, false, false, false, ev.hovered, false, false, false, "", true)
+}
+
+# ---------------------------------------------------------------- rename: the name is a TextBox until Enter (keeps) or Esc (leaves it)
+fn lst_rename_row(l: Int, n: Int, r: RowSpec, w: Float, rh: Int, x0: Float) -> UiRow {
+    let ex = x0
+    let pad = btn_new()
+    btn_size(pad, ex + 4.0, float(rh))
+    btn_end(pad)
+    let nm = __c_lst_str(l, 0)
+    let tb = tbx_end(&nm, tbx_focus(tbx_frame(tbx_height(tbx_width(tbx_id(tbx_new(), "rename:" + text(l) + ":" + text(n)), w - ex - 8.0), float(rh) - 4.0), true)))
+    lay_end()
+    if tb.changed { __c_lst_rename_text(l, nm) }
+    let done = false
+    let newname = ""
+    if tb.entered {
+        __c_lst_rename_text(l, nm)
+        __c_lst_rename_end(l, 1)
+        done = true
+        newname = nm
+    } else if __c_lst_esc() == 1 {
+        __c_lst_rename_end(l, 0)
+    }
+    UiRow(n, false, false, false, false, true, false, done, newname, true)
+}
+
+# ---------------------------------------------------------------- the right-click menu (not scrolled; at the pointer)
+fn lst_popup(l: Int) -> Int {
+    if __c_lst_menu_state(l, 0) != 1 { return 0 }
+    let items: List of String = []
+    if __c_lst_info(l, 1) == 1 { items.add("Rename") }
+    for q in 0..__c_lst_info(l, 11) { items.add(__c_lst_menu_text(l, q)) }
+    # a room (a Layout that holds a Layout) is outside the flow of the panel: the widgets written after the list do not move when the menu opens
+    let room = lay_new()
+    lay_dir(room, 2)
+    lay_begin(room)
+    let pop = lay_new()
+    lay_dir(pop, 2)
+    lay_gap(pop, 0.0)
+    lay_side(pop, 0, float(__c_lst_menu_state(l, 2)))
+    lay_side(pop, 2, float(__c_lst_menu_state(l, 3)))
+    lay_begin(pop)
+    for q in 0..len(items) {
+        let b = btn_new()
+        btn_size(b, 150.0, 28.0)
+        btn_col_default(b, 0)
+        btn_stroke_all(b, 1.0)
+        btn_text(b, items[q])
+        btn_text_place(b, 0, 1, 12.0)
+        btn_text_place_center(b, 1)
+        let ev = btn_end(b)
+        if ev.hovered { btn_col_invert(b, 0)
+            btn_opacity(b, 8.0) }
+        if ev.clicked {
+            if __c_lst_info(l, 1) == 1 and q == 0 { __c_lst_menu_pick(l, -2) } else {
+                let k = q
+                if __c_lst_info(l, 1) == 1 { k = q - 1 }
+                __c_lst_menu_pick(l, k)
+            }
+        }
+    }
+    lay_end()
+    lay_end()
+    0
+}
+
+# ---------------------------------------------------------------- Grid: Cell(..) in rows of `columns` cells (each cell is put by its own left / top)
+fn grid_cell_end(l: Int, r: RowSpec) -> UiRow {
+    let n = __c_lst_next(l)
+    if n < 0 { return lst_unmade(-1 - n, __c_lst_is_sel(l, -1 - n) == 1) }
+    let cols = __c_lst_info(l, 3)
+    let cw = __c_lst_info(l, 4)
+    let ch = __c_lst_info(l, 5)
+    let gap = __c_lst_info(l, 6)
+    lst_row_open(float((n % cols) * (cw + gap)), float((n / cols) * (ch + gap)))
+    let sel = __c_lst_is_sel(l, n) == 1
+    let b = btn_new()
+    btn_size(b, float(cw), float(ch))
+    if r.icon != "" {
+        btn_image_new(b)
+        btn_image_both(b, r.icon)
+        btn_image_size_sq(b, float(ch) - 34.0)
+        btn_image_place_center(b, 0)
+        btn_image_place(b, 1, 1, 8.0)
+    }
+    btn_text(b, r.name)
+    btn_text_place_center(b, 0)
+    btn_text_place(b, 1, 2, 8.0)
+    btn_text_size(b, 12.0)
+    if r.badge >= 0 {
+        btn_text(b, text(r.badge))
+        btn_text_place(b, 0, 2, 8.0)
+        btn_text_place(b, 1, 1, 6.0)
+        btn_text_size(b, 11.0)
+    }
+    let ev = btn_end(b)
+    lay_end()
+    lst_look(b, sel, ev.hovered, false)
+    lst_events(l, n, ev, UiBtn(-1, false, false, false, false, false, false, false, false), sel, ch)
+}
+
+# ---------------------------------------------------------------- what the program asks (by the id of the list)
+# the first selected row (-1 = none)
+fn list_selected(id: String) -> Int {
+    __c_lst_ask(id, 0, 0)
+}
+
+fn list_selected_count(id: String) -> Int {
+    __c_lst_ask(id, 1, 0)
+}
+
+fn list_is_selected(id: String, i: Int) -> Bool {
+    __c_lst_ask(id, 11, i) == 1
+}
+
+# all selected rows, from the first
+fn list_selected_all(id: String, total: Int) -> List of Int {
+    let out: List of Int = []
+    for i in 0..total { if __c_lst_ask(id, 11, i) == 1 { out.add(i) } }
+    out
+}
+
+fn list_select(id: String, i: Int) -> Int {
+    __c_lst_select(id, i, 1)
+}
+
+fn list_deselect(id: String, i: Int) -> Int {
+    __c_lst_select(id, i, 0)
+}
+
+fn list_select_none(id: String) -> Int {
+    __c_lst_select_none(id)
+}
+
+# how many rows the list had in the last frame
+fn list_count(id: String) -> Int {
+    __c_lst_ask(id, 3, 0)
+}
+
+# the row of the menu that is open (-1 = no menu)
+fn list_menu_row(id: String) -> Int {
+    __c_lst_ask(id, 4, 0)
+}
+
+# the item of the right-click menu that was picked in this frame ("" = none) and the row it was for (-1)
+fn list_menu_choice(id: String) -> String {
+    __c_lst_ask_str(id, 0)
+}
+
+fn list_menu_choice_row(id: String) -> Int {
+    __c_lst_ask(id, 10, 0)
+}
+
+# the row that was renamed in this frame (-1) and its new name
+fn list_renamed_row(id: String) -> Int {
+    __c_lst_ask(id, 5, 0)
+}
+
+fn list_new_name(id: String) -> String {
+    __c_lst_ask_str(id, 1)
+}
+
+# a row was dragged to another place (reorder): from and to are the numbers before the move (-1 = nothing moved).  list_move(items, from, to) does it on a List.
+fn list_moved_from(id: String) -> Int {
+    __c_lst_ask(id, 6, 0)
+}
+
+fn list_moved_to(id: String) -> Int {
+    __c_lst_ask(id, 7, 0)
+}
+
+# the new order of a List of Int / String ..: the item `from` goes before the item that was at `to` (the program owns its data)
+fn list_move_ints(items: List of Int, from: Int, to: Int) -> List of Int {
+    let out: List of Int = []
+    if from < 0 or from >= len(items) or to < 0 or to >= len(items) or from == to { return items }
+    let moved = items[from]
+    for i in 0..len(items) { if i != from { out.add(items[i]) } }
+    let at = to
+    if at > len(out) { at = len(out) }
+    let res: List of Int = []
+    for i in 0..len(out) {
+        if i == at { res.add(moved) }
+        res.add(out[i])
+    }
+    if at >= len(out) { res.add(moved) }
+    res
+}
+
+fn list_move_texts(items: List of String, from: Int, to: Int) -> List of String {
+    let out: List of String = []
+    if from < 0 or from >= len(items) or to < 0 or to >= len(items) or from == to { return items }
+    let moved = items[from]
+    for i in 0..len(items) { if i != from { out.add(items[i]) } }
+    let at = to
+    if at > len(out) { at = len(out) }
+    let res: List of String = []
+    for i in 0..len(out) {
+        if i == at { res.add(moved) }
+        res.add(out[i])
+    }
+    if at >= len(out) { res.add(moved) }
+    res
+}

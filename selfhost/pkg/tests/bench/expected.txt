@@ -1,0 +1,175 @@
+== bench program
+bench  fib.niv
+  per run   min T   avg T   median T   max T
+            N runs after N warm-up; each run also includes starting the program
+            building took T (not counted)
+== bench program, no -n
+bench  fib.niv
+  per run   min T   avg T   median T   max T
+            N runs after N warm-up; each run also includes starting the program
+            building took T (not counted)
+== bench fn with args
+bench  fib.niv  fib(N)
+  per call  min T   avg T   median T   max T
+            N samples x N calls each
+            building took T (not counted)
+== bench fn two args
+bench  fib.niv  add(N, N)
+  per call  min T   avg T   median T   max T
+            N samples x N calls each
+            building took T (not counted)
+== bench fn gives nothing
+bench  fib.niv  say_hi()
+  per call  min T   avg T   median T   max T
+            N samples x N calls each
+            building took T (not counted)
+== bench errors
+-- no such file
+error: cannot find 'nofile.niv'
+  = help: give a .niv file or a package folder:  nivc bench main.niv
+
+-- compile error
+error: 'nothing_here' is not defined (a variable lives only inside the block where it was created)
+ --> bad.niv:1
+  |
+-- program stops with 3
+about to stop
+error: the program stopped with an error (exit code N) - bench needs a program that ends well
+  = help: the output of the program is above
+
+-- -n abc
+error: -n needs a whole number, 1 or more (you wrote 'abc')
+  = help: see  nivc help
+-- -n 0
+error: -n needs a whole number, 1 or more (you wrote '0')
+  = help: see  nivc help
+-- unknown option
+error: unknown option '--nope' for nivc bench  (see  nivc help)
+  = help: see  nivc help
+-- args without fn
+error: --args only goes with --fn NAME
+  = help: nivc bench file.niv --fn add --args "2, 3"
+-- no such fn
+error: there is no function called 'nothing' in fib.niv
+  = help: write  fn nothing(...) { }  in the file, or check the name
+-- two files
+error: only one file or folder can be given (you wrote 'fib.niv' and 'tree.niv')
+  = help: see  nivc help
+== package folder
+bench  pkg1  sq(N)
+  per call  min T   avg T   median T   max T
+            N samples x N calls each
+            building took T (not counted)
+bench  pkg1
+  per run   min T   avg T   median T   max T
+            N runs after N warm-up; each run also includes starting the program
+            building took T (not counted)
+9
+49
+
+trace  pkg1
+  main
+    bump
+      sq
+    sq
+
+      calls   function
+          2   sq
+          1   bump
+          1   main
+-- tiny function is not dropped
+0
+== profile
+N
+
+profile  heavy.niv  N samples, one every T of CPU time (about T in all)
+     self   total   function
+-- profile top function
+1
+-- profile errors
+error: cannot find 'nofile.niv'
+  = help: give a .niv file or a package folder:  nivc profile main.niv
+about to stop
+
+profile  stops.niv  N samples, one every T of CPU time (about T in all)
+error: --hz needs a number from 10 to 20000 (you wrote '5')
+  = help: see  nivc help
+== trace tree
+5
+5
+
+trace  tree.niv
+  main
+    top
+      mid
+        leaf
+        leaf
+    top
+      mid
+        leaf
+        leaf
+
+      calls   function
+          4   leaf
+          2   mid
+          2   top
+          1   main
+== trace depth 0
+5
+5
+
+trace  tree.niv
+  main
+    top
+    top
+  ... 9 calls in all, 3 shown (--limit N shows more, --depth D hides the inner calls)
+
+      calls   function
+          4   leaf
+          2   mid
+          2   top
+          1   main
+== trace depth 1
+5
+5
+
+trace  tree.niv
+  main
+    top
+      mid
+    top
+      mid
+  ... 9 calls in all, 5 shown (--limit N shows more, --depth D hides the inner calls)
+
+      calls   function
+          4   leaf
+          2   mid
+          2   top
+          1   main
+== trace limit 3
+5
+5
+
+trace  tree.niv
+  main
+    top
+      mid
+  ... 9 calls in all, 3 shown (--limit N shows more, --depth D hides the inner calls)
+
+      calls   function
+          4   leaf
+          2   mid
+          2   top
+          1   main
+== trace all has more
+15
+-- trace errors
+error: cannot find 'nofile.niv'
+  = help: give a .niv file or a package folder:  nivc trace main.niv
+error: --limit needs a whole number, 1 or more (you wrote '0')
+  = help: see  nivc help
+about to stop
+
+trace  stops.niv
+== old commands still there
+3

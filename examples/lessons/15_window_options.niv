@@ -1,0 +1,17 @@
+# Lesson 15 - window settings. Each setting is one line inside window { }.
+# Try:  theme "#3060C0"  opacity 20  -> a glass window: the desktop behind shows through, tinted blue.
+
+window {
+    title "Glass"
+    size 420 300
+    theme "#3060C0"
+    opacity 20
+}
+
+nivui {
+    let count = 0
+    Panel(center).show {
+        let add = Button(size (160, 36), text(Text("Add one")))
+        if add.clicked { count += 1 }
+    }
+}

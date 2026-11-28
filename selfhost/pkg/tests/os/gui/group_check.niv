@@ -1,0 +1,44 @@
+# B3 group_check (BOARD cj, ck): by hand on the Mac, best on macOS 26 or newer (SGroup = Liquid Glass).
+#   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run group_check.niv
+# The window is see-through with a blur, so there is something to show behind the glass: put a busy window behind it.  What to see (one window, three capsules):
+#   1  GroupButtons(left 10, top 10, selected 1)             a pill with 3 round buttons in one line (Finder / Scout toolbar look): glass (blur 40) + a faint fill;
+#                                                            button 1 has a light round fill (selected); with the mouse on another button a round highlight (pill) lies behind it
+#   2  GroupButtons(.., blur 80, color "#2060FF", opacity 30, radius 14, stroke 1)    a bluer, square-ish capsule, selected 3
+#   3  SGroup(left 10, top 120, selected 2)                  the system's Liquid Glass capsule (macOS 26+; older macOS: a plain faint pill) with 3 SButtons
+# A click on a button prints "group X button N clicked" in the Terminal.  If a capsule shows no blur / glass: run again with  NIV_DEBUG=1  and send the Terminal text.
+# Close the window with Cmd+Q.
+window {
+    title "group_check"
+    size 420 260
+    blur 60
+    opacity 40
+}
+nivui {
+    Panel(left, fixed size 400).show {
+        GroupButtons(left to right, left 10, top 10, gap 2, selected 1).show {
+            let a1 = Button(size (44, 36), text(Text("A")), radius 18)
+            let a2 = Button(size (44, 36), text(Text("B")), radius 18)
+            let a3 = Button(size (44, 36), image(Image("dot.svg", size (18))), radius 18)
+            if a1.clicked { print("group 1 button 1 clicked") }
+            if a2.clicked { print("group 1 button 2 clicked") }
+            if a3.clicked { print("group 1 button 3 clicked") }
+        }
+        GroupButtons(left to right, left 10, top 65, selected 3, padding 6, radius 14, blur 80, color "#2060FF", opacity 30, stroke 1).show {
+            let b1 = Button(size (44, 36), text(Text("A")))
+            let b2 = Button(size (44, 36), text(Text("B")))
+            let b3 = Button(size (44, 36), text(Text("C")))
+            if b1.clicked { print("group 2 button 1 clicked") }
+            if b2.clicked { print("group 2 button 2 clicked") }
+            if b3.clicked { print("group 2 button 3 clicked") }
+        }
+        SGroup(left to right, left 10, top 120, selected 2, gap 2).show {
+            let c1 = SButton(size (44, 36), text(Text("A")))
+            let c2 = SButton(size (44, 36), text(Text("B")))
+            let c3 = SButton(size (44, 36), image(Image("dot.svg", size (18))))
+            if c1.clicked { print("group 3 button 1 clicked") }
+            if c2.clicked { print("group 3 button 2 clicked") }
+            if c3.clicked { print("group 3 button 3 clicked") }
+        }
+    }
+    Panel(center)
+}

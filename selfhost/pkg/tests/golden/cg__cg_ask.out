@@ -1,0 +1,16 @@
+Your name? Your age? That is not a whole number, try again.
+Your age? Hello Asha, next year you will be 13
+Float: That is not a number, try again.
+Float: Char: Type exactly one character, try again.
+Char: Yes? Type yes or no, try again.
+Yes? Unsigned: That is not a whole number that is 0 or more, try again.
+Unsigned: 2.5 z true 7
+number (stop = quit): running 5
+number (stop = quit): running 15
+number (stop = quit): That is not a whole number, try again.
+number (stop = quit): running 35
+number (stop = quit): total 35
+word: after word hello
+x: x 1.5
+x: unreachable?
+exit 0

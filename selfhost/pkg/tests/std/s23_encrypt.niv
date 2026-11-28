@@ -1,0 +1,35 @@
+import { encrypt }
+
+fn check(name: String, ok: Bool) {
+    if ok { print("ok   " + name) } else { print("FAIL " + name) }
+}
+
+# RFC 4231 test case 2
+check("hmac rfc4231", encrypt.hmac("Jefe", "what do ya want for nothing?") == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+check("hmac empty", encrypt.hmac("", "") == "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad")
+
+let secret = "my secret नमस्ते message"
+let s1 = encrypt.seal(secret, "pass word 1")
+let s2 = encrypt.seal(secret, "pass word 1")
+check("open gives the text back", encrypt.open(s1, "pass word 1").otherwise("BAD") == secret)
+check("every seal is different", s1 != s2)
+check("both open", encrypt.open(s2, "pass word 1").otherwise("BAD") == secret)
+check("secret is not visible", not s1.contains("secret"))
+
+let w = encrypt.open(s1, "wrong password")
+check("wrong password fails", w.is_fail())
+print(w.message())
+
+# sealed by an earlier build (and checked with openssl + python hashlib): must still open
+let old = "ARd1V0elHt++3VpCoTMKSPMO0xJ4HmViEUlGmCXOfTBAgXhLfOm0EwljmB5xp9u6PYSWVBzsZI/TDvjKRiopr23Ok9X+XqkB9wgQg9gz5OQtnpyTZJ7YTbWByW2pvWU="
+check("old sealed text opens", encrypt.open(old, "pw-1").otherwise("BAD") == "vector text नमस्ते")
+
+let flipped = "B" + old.slice(1, len(old))
+check("changed text fails", encrypt.open(flipped, "pw-1").is_fail())
+check("short text fails", encrypt.open("AAAA", "pw-1").is_fail())
+check("not base64 fails", encrypt.open("@@@", "pw-1").is_fail())
+print(encrypt.open("AAAA", "pw-1").message())
+
+let long = "x".repeat(100000)
+check("100 KB round trip", encrypt.open(encrypt.seal(long, "p"), "p").otherwise("BAD") == long)
+check("empty text", encrypt.open(encrypt.seal("", "p"), "p").otherwise("BAD") == "")

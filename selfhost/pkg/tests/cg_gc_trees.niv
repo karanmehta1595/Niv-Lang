@@ -1,0 +1,55 @@
+struct Node {
+    name: String
+    kids: List of Node
+    tags: Map of String to List of Int
+}
+
+fn build(depth: Int, label: String) -> Node {
+    let kids: List of Node = []
+    if depth > 0 {
+        for i in 0..3 { kids.add(build(depth - 1, label + "." + text(i))) }
+    }
+    let tags: Map of String to List of Int = {}
+    tags[label] = [depth, len(label), depth * 2]
+    Node(label, kids, tags)
+}
+
+fn count(n: Node) -> Int {
+    let total = 1 + len(n.tags[n.name])
+    for k in n.kids { total += count(k) }
+    total
+}
+
+fn find_long(n: Node, best: String) -> String {
+    let b = best
+    if len(n.name) > len(b) { b = n.name }
+    for k in n.kids { b = find_long(k, b) }
+    b
+}
+
+fn parse(s: String) -> Result of Int {
+    if len(s) % 7 == 0 { return fail("bad " + s) }
+    ok(len(s))
+}
+
+let root = build(6, "r")
+print(count(root))
+print(find_long(root, ""))
+let junk = 0
+for i in 0..40000 {
+    let s = "x" * (i % 50) + text(i)
+    let r = parse(s)
+    if r.is_fail() { junk += 1 } else { junk += r.otherwise(0) }
+}
+print(junk)
+let words: List of String = []
+for i in 0..20000 { words.add("w" + text(i % 300)) }
+let seen: Set of String = set()
+for w in words { seen.add(w) }
+print(len(seen))
+print(count(root))
+let q: Heap of Int = heap()
+for i in 0..5000 { q.add((i * 7919) % 10007) }
+let t = 0
+for i in 0..5 { t += q.take().otherwise(0) }
+print(t)

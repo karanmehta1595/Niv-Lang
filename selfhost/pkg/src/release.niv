@@ -1,0 +1,463 @@
+# release.niv - the release tools of nivc, written in Niv (no Rust, only clang and the tools of the computer):
+#   nivc release [mac|linux] [folder] [--no-dmg] [--no-sign] [--no-archive]
+#   nivc emit [file|folder] [-o out.ll]
+#
+# nivc release mac builds the package (clang) and makes  target/release/App/Mac/<name>.app  (the same idea as CodeMe's bundle.sh):
+#   Contents/MacOS/<name>      the program
+#   Contents/Resources/assets     the assets folder of the package
+#   Contents/Resources/AppIcon.icns, DocType_<ext>.icns   the icons
+#   Contents/Info.plist           name, version, identifier, icon, the file types the app opens
+# then (only on a real Mac) it clears quarantine flags, signs it ad hoc (codesign) and makes <name>-<version>.dmg (hdiutil).
+# The old .app/.dmg are moved into App/Mac/old/<date> first (so nothing is lost), unless  archive = "no"  or  --no-archive.
+#
+# Extra settings live in an optional file  release.kind  in the package folder (pack.kind stays as it is):
+#   bundle_id = "com.nivos.cal"            (default: niv.<name in small letters>)
+#   display_name = "Cal"                   (default: the name)
+#   icon = "assets/appicon/icon.png"       (a .png of 16/32/64/128/256/512/1024 pixels, or a ready .icns; default: look in assets/appicon, assets)
+#   filetype = "niv | Niv file | assets/doctypes/niv.png | editor | com.nivos.niv.source"   (ext | name | icon (may be empty) | editor/viewer | uti (may be left out)) - as many lines as you like
+#   opens_any = "yes"                      (also offer to open text, source code and any other file)
+#   opens_folders = "yes"                  (also offer to open folders)
+#   category = "public.app-category.developer-tools"   min_macos = "11.0"   copyright = "..."
+#   sign = "no"   dmg = "no"   archive = "no"
+# Tests can pretend to be another computer with  NIV_RELEASE_HOST=mac  (tools that only a real Mac has are then skipped).
+
+fn rl_keys() -> List of String {
+    ["bundle_id", "display_name", "icon", "filetype", "opens_any", "opens_folders", "category", "min_macos", "copyright", "sign", "dmg", "archive"]
+}
+
+fn rl_usage() {
+    print("nivc release [mac|linux] [folder]    release build + target/release/App/<Platform>/  (mac: a .app and a .dmg)")
+    print("    --no-dmg  --no-sign  --no-archive    leave out the .dmg, the signing, or keeping the old .app")
+    print("    settings (bundle id, icon, file types) go into release.kind in the package")
+    print("nivc emit [file|folder] [-o out.ll]  print (or save) the program text (LLVM) that nivc makes")
+}
+
+# ---------------------------------------------------------------- small helpers
+
+fn rl_have(tool: String) -> Bool {
+    let r = process.run("sh", ["-c", "command -v " + tool])
+    not r.is_fail()
+}
+
+fn rl_uname() -> String {
+    process.run("uname", ["-s"]).otherwise("").trim()
+}
+
+# the computer we run on: mac | linux | other (NIV_RELEASE_HOST pretends, for tests)
+fn rl_host() -> String {
+    if env.has("NIV_RELEASE_HOST") { return env.get("NIV_RELEASE_HOST").otherwise("") }
+    let u = rl_uname()
+    if u == "Darwin" { return "mac" }
+    if u == "Linux" { return "linux" }
+    "other"
+}
+
+fn rl_warn(msg: String) {
+    eprint("warning: " + msg)
+}
+
+fn rl_xml(s: String) -> String {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace(dq(), "&quot;")
+}
+
+fn rl_kv(k: String, v: String) -> String {
+    "<key>" + k + "</key><string>" + rl_xml(v) + "</string>"
+}
+
+# the file release.kind as "key=value" lines (mistakes in it are stopped here)
+fn rl_conf(root: String) -> List of String {
+    let out: List of String = []
+    let path = root + "/release.kind"
+    if not files.exists(path) { return out }
+    let n = 0
+    for l in files.read(path).otherwise("").lines() {
+        n += 1
+        let t = l.trim()
+        if t == "" or t.starts_with("#") { continue }
+        let at = t.find("=")
+        if at <= 0 { tl_fail("release.kind line " + text(n) + ": write it like   key = " + dq() + "value" + dq(), "") }
+        let key = slice(t, 0, at).trim()
+        let value = slice(t, at + 1, len(t)).trim()
+        if len(value) >= 2 and value.starts_with(dq()) and value.ends_with(dq()) { value = slice(value, 1, len(value) - 1) }
+        if not (key in rl_keys()) {
+            tl_fail("release.kind line " + text(n) + ": I do not know '" + key + "'", "known keys: " + rl_keys().join(", "))
+        }
+        out.add(key + "=" + value)
+    }
+    out
+}
+
+fn rl_get(conf: List of String, key: String, dflt: String) -> String {
+    for c in conf {
+        if c.starts_with(key + "=") { return slice(c, len(key) + 1, len(c)) }
+    }
+    dflt
+}
+
+fn rl_all(conf: List of String, key: String) -> List of String {
+    let out: List of String = []
+    for c in conf {
+        if c.starts_with(key + "=") { out.add(slice(c, len(key) + 1, len(c))) }
+    }
+    out
+}
+
+# field i (from 0) of a filetype line:  ext | name | icon | role | uti
+fn rl_field(line: String, i: Int) -> String {
+    let parts = line.split("|")
+    if i < len(parts) { return parts[i].trim() }
+    ""
+}
+
+fn rl_yes(conf: List of String, key: String) -> Bool {
+    rl_get(conf, key, "") == "yes"
+}
+
+fn rl_no(conf: List of String, key: String) -> Bool {
+    rl_get(conf, key, "") == "no"
+}
+
+# ---------------------------------------------------------------- icons
+
+# a png or icns file -> an .icns file.  "" = made, else the reason it was not.
+fn rl_make_icns(src: String, out: String, tmp: String) -> String {
+    if not files.exists(src) { return "the icon file " + src + " does not exist" }
+    if src.ends_with(".icns") {
+        let r = process.run("cp", [src, out])
+        if r.is_fail() { return "cannot copy " + src }
+        return ""
+    }
+    if not src.ends_with(".png") { return "the icon must be a .png or an .icns file (got " + src + ")" }
+    if not env.has("NIV_RELEASE_NOSIPS") and rl_have("sips") and rl_have("iconutil") {
+        # the Mac way (like doctypes.sh): an iconset with 10 sizes, then iconutil
+        let set = tmp + "/icon.iconset"
+        process.run("rm", ["-rf", set])
+        process.run("mkdir", ["-p", set])
+        for s in [16, 32, 128, 256, 512] {
+            let a = process.run("sips", ["-z", text(s), text(s), src, "--out", set + "/icon_" + text(s) + "x" + text(s) + ".png"])
+            let b = process.run("sips", ["-z", text(s * 2), text(s * 2), src, "--out", set + "/icon_" + text(s) + "x" + text(s) + "@2x.png"])
+            if a.is_fail() or b.is_fail() { return "sips could not resize " + src }
+        }
+        r = process.run("iconutil", ["-c", "icns", set, "-o", out])
+        process.run("rm", ["-rf", set])
+        if r.is_fail() { return "iconutil failed for " + src }
+        return ""
+    }
+    # no sips: wrap the png as it is into an icns file (od, printf, cat only). The size must be one that icns knows.
+    let q = dq()
+    let bs = text(from_code(92))
+    let fmt = "'" + bs + bs + "%03o" + bs + bs + "%03o" + bs + bs + "%03o" + bs + bs + "%03o'"
+    let sh = "a=$(od -An -tu1 -j18 -N1 " + q + "$1" + q + ")\n"
+    sh = sh + "b=$(od -An -tu1 -j19 -N1 " + q + "$1" + q + ")\n"
+    sh = sh + "w=$((a*256+b))\n"
+    sh = sh + "case $w in 16) t=icp4;; 32) t=icp5;; 64) t=icp6;; 128) t=ic07;; 256) t=ic08;; 512) t=ic09;; 1024) t=ic10;; *) exit 3;; esac\n"
+    sh = sh + "n=$(wc -c < " + q + "$1" + q + ")\n"
+    sh = sh + "tot=$((n+16)); c=$((n+8))\n"
+    sh = sh + "o1=$(printf " + fmt + " $((tot>>24&255)) $((tot>>16&255)) $((tot>>8&255)) $((tot&255)))\n"
+    sh = sh + "o2=$(printf " + fmt + " $((c>>24&255)) $((c>>16&255)) $((c>>8&255)) $((c&255)))\n"
+    sh = sh + "printf icns > " + q + "$2" + q + "\n"
+    sh = sh + "printf " + q + "$o1" + q + " >> " + q + "$2" + q + "\n"
+    sh = sh + "printf $t >> " + q + "$2" + q + "\n"
+    sh = sh + "printf " + q + "$o2" + q + " >> " + q + "$2" + q + "\n"
+    sh = sh + "cat " + q + "$1" + q + " >> " + q + "$2" + q + "\n"
+    r = process.run("sh", ["-c", sh, "sh", src, out])
+    if r.is_fail() {
+        process.run("rm", ["-f", out])
+        return "this Mac-less way needs a square .png of 16, 32, 64, 128, 256, 512 or 1024 pixels (" + src + ")"
+    }
+    ""
+}
+
+# the icon of the app: icon = in release.kind, else the first file found in the usual places ("" = none)
+fn rl_icon_find(root: String, conf: List of String) -> String {
+    let want = rl_get(conf, "icon", "")
+    if want != "" {
+        if want.starts_with("/") { return want }
+        return root + "/" + want
+    }
+    for c in ["assets/appicon/AppIcon.icns", "assets/AppIcon.icns", "assets/appicon/icon.png", "assets/appicon/AppIcon.png", "assets/appicon/light.png", "assets/icon.png", "assets/AppIcon.png"] {
+        if files.exists(root + "/" + c) { return root + "/" + c }
+    }
+    ""
+}
+
+# ---------------------------------------------------------------- Info.plist
+
+fn rl_doc_type(name: String, role: String, icon: String, uti: String) -> String {
+    let d = "<dict>" + rl_kv("CFBundleTypeName", name) + rl_kv("CFBundleTypeRole", role) + rl_kv("LSHandlerRank", "Owner")
+    if icon != "" { d = d + rl_kv("CFBundleTypeIconFile", icon) }
+    d + "<key>LSItemContentTypes</key><array><string>" + rl_xml(uti) + "</string></array></dict>"
+}
+
+fn rl_uti(id: String, line: String) -> String {
+    let u = rl_field(line, 4)
+    if u != "" { return u }
+    id + "." + rl_field(line, 0)
+}
+
+fn rl_role(line: String) -> String {
+    if rl_field(line, 3).lower() == "viewer" { return "Viewer" }
+    "Editor"
+}
+
+fn rl_plist(name: String, version: String, id: String, conf: List of String, has_icon: Bool) -> String {
+    let display = rl_get(conf, "display_name", name)
+    let fts = rl_all(conf, "filetype")
+    let p = "<?xml version=" + dq() + "1.0" + dq() + " encoding=" + dq() + "UTF-8" + dq() + "?>\n"
+    p = p + "<!DOCTYPE plist PUBLIC " + dq() + "-//Apple//DTD PLIST 1.0//EN" + dq() + " " + dq() + "http://www.apple.com/DTDs/PropertyList-1.0.dtd" + dq() + ">\n"
+    p = p + "<plist version=" + dq() + "1.0" + dq() + ">\n<dict>\n"
+    p = p + "  " + rl_kv("CFBundleName", name) + "\n"
+    p = p + "  " + rl_kv("CFBundleDisplayName", display) + "\n"
+    p = p + "  " + rl_kv("CFBundleIdentifier", id) + "\n"
+    p = p + "  " + rl_kv("CFBundleExecutable", name) + "\n"
+    p = p + "  " + rl_kv("CFBundleVersion", version) + "\n"
+    p = p + "  " + rl_kv("CFBundleShortVersionString", version) + "\n"
+    p = p + "  " + rl_kv("CFBundlePackageType", "APPL") + "\n"
+    if has_icon { p = p + "  " + rl_kv("CFBundleIconFile", "AppIcon") + "\n" }
+    p = p + "  <key>NSHighResolutionCapable</key><true/>\n"
+    if rl_get(conf, "min_macos", "") != "" { p = p + "  " + rl_kv("LSMinimumSystemVersion", rl_get(conf, "min_macos", "")) + "\n" }
+    if rl_get(conf, "category", "") != "" { p = p + "  " + rl_kv("LSApplicationCategoryType", rl_get(conf, "category", "")) + "\n" }
+    if rl_get(conf, "copyright", "") != "" { p = p + "  " + rl_kv("NSHumanReadableCopyright", rl_get(conf, "copyright", "")) + "\n" }
+    let any = rl_yes(conf, "opens_any")
+    let folders = rl_yes(conf, "opens_folders")
+    if len(fts) > 0 or any or folders {
+        let docs = ""
+        for f in fts {
+            let icon = ""
+            if rl_field(f, 2) != "" { icon = "DocType_" + rl_field(f, 0) }
+            docs = docs + "\n    " + rl_doc_type(rl_field(f, 1), rl_role(f), icon, rl_uti(id, f))
+        }
+        if any {
+            let text_types = ["public.text", "public.plain-text", "public.source-code", "public.script", "public.shell-script", "public.json", "public.xml", "public.yaml", "public.data", "public.item"]
+            let tt = ""
+            for t in text_types { tt = tt + "<string>" + t + "</string>" }
+            docs = docs + "\n    <dict>" + rl_kv("CFBundleTypeName", "Text and source code") + rl_kv("CFBundleTypeRole", "Editor") + rl_kv("LSHandlerRank", "Alternate") + "<key>LSItemContentTypes</key><array>" + tt + "</array></dict>"
+            docs = docs + "\n    <dict>" + rl_kv("CFBundleTypeName", "Any file") + rl_kv("CFBundleTypeRole", "Editor") + rl_kv("LSHandlerRank", "Alternate") + "<key>CFBundleTypeExtensions</key><array><string>*</string></array></dict>"
+        }
+        if folders {
+            docs = docs + "\n    <dict>" + rl_kv("CFBundleTypeName", "Folder") + rl_kv("CFBundleTypeRole", "Viewer") + rl_kv("LSHandlerRank", "Alternate") + "<key>LSItemContentTypes</key><array><string>public.folder</string></array></dict>"
+        }
+        p = p + "  <key>CFBundleDocumentTypes</key><array>" + docs + "\n  </array>\n"
+    }
+    if len(fts) > 0 {
+        let ex = ""
+        for f in fts {
+            let icon = ""
+            if rl_field(f, 2) != "" { icon = "<key>UTTypeIconFile</key><string>DocType_" + rl_field(f, 0) + "</string>" }
+            ex = ex + "\n    <dict>" + rl_kv("UTTypeIdentifier", rl_uti(id, f)) + rl_kv("UTTypeDescription", rl_field(f, 1))
+            ex = ex + "<key>UTTypeConformsTo</key><array><string>public.data</string></array>" + icon
+            ex = ex + "<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>" + rl_xml(rl_field(f, 0)) + "</string></array></dict></dict>"
+        }
+        p = p + "  <key>UTExportedTypeDeclarations</key><array>" + ex + "\n  </array>\n"
+    }
+    p + "</dict>\n</plist>\n"
+}
+
+# ---------------------------------------------------------------- the .app
+
+# moves the old .app / .dmg of the Mac folder into old/<date>
+fn rl_archive(dir: String) {
+    let olds: List of String = []
+    for n in files.list(dir).otherwise([]).sorted() {
+        if n.ends_with(".app") or n.ends_with(".dmg") { olds.add(n) }
+    }
+    if len(olds) == 0 { return }
+    let stamp = process.run("date", ["+%d-%m-%Y(%H.%M.%S)"]).otherwise("").trim()
+    if stamp == "" { stamp = time.format(time.now(), "DD-MM-YYYY(HH.mm.ss)") }
+    let dest = dir + "/old/" + stamp
+    process.run("mkdir", ["-p", dest])
+    for n in olds { process.run("mv", [dir + "/" + n, dest + "/"]) }
+}
+
+# makes the .app (and the .dmg); gives back the made paths
+fn rl_mac(root: String, name: String, version: String, bin: String, conf: List of String, no_dmg: Bool, no_sign: Bool, no_archive: Bool) -> List of String {
+    let made: List of String = []
+    let real = rl_uname() == "Darwin"
+    let dir = root + "/target/release/App/Mac"
+    let app = dir + "/" + name + ".app"
+    let res = app + "/Contents/Resources"
+    let tmp = root + "/target/release/.release-tmp"
+    process.run("mkdir", ["-p", dir])
+    if no_archive or rl_no(conf, "archive") {
+        process.run("rm", ["-rf", app])
+    } else {
+        rl_archive(dir)
+    }
+    process.run("rm", ["-rf", tmp])
+    process.run("mkdir", ["-p", tmp])
+    let m1 = process.run("mkdir", ["-p", app + "/Contents/MacOS", res])
+    if m1.is_fail() { tl_fail("cannot make " + app, m1.message()) }
+    let c1 = process.run("cp", [bin, app + "/Contents/MacOS/" + name])
+    if c1.is_fail() { tl_fail("cannot copy the program into the .app", c1.message()) }
+    if files.is_folder(root + "/assets") {
+        let c2 = process.run("cp", ["-R", root + "/assets", res + "/assets"])
+        if c2.is_fail() { tl_fail("cannot copy the assets", c2.message()) }
+    }
+    let has_icon = false
+    let icon = rl_icon_find(root, conf)
+    if icon != "" {
+        let why = rl_make_icns(icon, res + "/AppIcon.icns", tmp)
+        if why == "" {
+            has_icon = true
+        } else {
+            rl_warn("no app icon: " + why)
+        }
+    } else {
+        rl_warn("no app icon found (put assets/appicon/icon.png in the package, or write  icon = " + dq() + "path.png" + dq() + "  in release.kind)")
+    }
+    for f in rl_all(conf, "filetype") {
+        let ext = rl_field(f, 0)
+        if ext == "" or rl_field(f, 1) == "" { tl_fail("release.kind: a filetype line needs  ext | name | icon | role", "like   filetype = " + dq() + "niv | Niv file | assets/doctypes/niv.png | editor" + dq()) }
+        let pic = rl_field(f, 2)
+        if pic != "" {
+            let src = pic
+            if not pic.starts_with("/") { src = root + "/" + pic }
+            let why2 = rl_make_icns(src, res + "/DocType_" + ext + ".icns", tmp)
+            if why2 != "" { rl_warn("no icon for ." + ext + " files: " + why2) }
+        }
+    }
+    let id = rl_get(conf, "bundle_id", "niv." + name.lower().replace("_", "-"))
+    let w = files.write(app + "/Contents/Info.plist", rl_plist(name, version, id, conf, has_icon))
+    if w.is_fail() { tl_fail("cannot write Info.plist", w.message()) }
+    process.run("rm", ["-rf", tmp])
+    if real {
+        if not no_sign and not rl_no(conf, "sign") {
+            process.run("xattr", ["-cr", app])
+            let s = process.run("codesign", ["--force", "--deep", "-s", "-", app])
+            if s.is_fail() { rl_warn("codesign did not work: " + s.message()) }
+        }
+    }
+    made.add(app)
+    if real and not no_dmg and not rl_no(conf, "dmg") {
+        let stage = dir + "/.dmg-stage"
+        let dmg = dir + "/" + name + "-" + version + ".dmg"
+        process.run("rm", ["-rf", stage])
+        process.run("mkdir", ["-p", stage])
+        process.run("cp", ["-R", app, stage + "/"])
+        process.run("ln", ["-s", "/Applications", stage + "/Applications"])
+        let d = process.run("hdiutil", ["create", "-volname", name, "-srcfolder", stage, "-ov", "-format", "UDZO", dmg])
+        process.run("rm", ["-rf", stage])
+        if d.is_fail() {
+            rl_warn("the .app is ready, but the .dmg could not be made (hdiutil failed)")
+        } else {
+            made.add(dmg)
+        }
+    }
+    made
+}
+
+# ---------------------------------------------------------------- nivc release
+
+fn rl_release(all: List of String) {
+    let platform = ""
+    let folder = ""
+    let no_dmg = false
+    let no_sign = false
+    let no_archive = false
+    let i = 1
+    while i < len(all) {
+        let a = all[i]
+        if a == "--no-dmg" {
+            no_dmg = true
+        } else if a == "--no-sign" {
+            no_sign = true
+        } else if a == "--no-archive" {
+            no_archive = true
+        } else if a == "--help" or a == "-h" {
+            rl_usage()
+            return
+        } else if a.starts_with("--") {
+            tl_fail("I do not know '" + a + "'", "use --no-dmg, --no-sign or --no-archive")
+        } else if a in ["mac", "linux", "windows"] {
+            platform = a
+        } else {
+            folder = a
+        }
+        i += 1
+    }
+    let root = ""
+    if folder == "" {
+        root = tl_root()
+        if root == "" { tl_no_package() }
+    } else {
+        root = tl_full(folder)
+        if drv_kind_path(root) == "" { tl_fail(folder + " is not a package folder (it has no pack.kind)", "") }
+    }
+    let host = rl_host()
+    if platform == "" { platform = host }
+    if platform == "windows" { tl_fail("'windows' is not made by nivc yet", "available now: mac, linux") }
+    if platform != "mac" and platform != "linux" { tl_fail("I do not know the computer '" + platform + "'", "available now: mac, linux") }
+    let name = tl_kind_get(root, "name")
+    let version = tl_kind_get(root, "version")
+    if version == "" { version = "0.1.0" }
+    let kind = tl_kind_get(root, "type")   # old, optional: main.niv present = app, nothing to write
+    if name == "" { tl_fail("name is missing in pack.kind", "add a line like:  name = " + dq() + "abc" + dq()) }
+    if kind != "" and kind != "app" and kind != "tool" { tl_fail("type must be " + dq() + "app" + dq() + " or " + dq() + "tool" + dq() + " (got " + dq() + kind + dq() + ")", "") }
+    if kind != "tool" and platform != host {
+        tl_fail("a " + platform + " release has to be built on a " + platform + " computer (nivc cannot build for another system yet)", "run  nivc release " + platform + "  there")
+    }
+    let conf = rl_conf(root)
+    let inputs = drv_package_files(root)
+    if len(inputs) == 0 { tl_fail("this package has no src folder with .niv files", "a package is a folder with src/main.niv inside") }
+    process.run("mkdir", ["-p", root + "/target/release"])
+    let bin = root + "/target/release/" + name
+    if not drv_build(inputs, bin, false, false) { exit(1) }
+    if kind == "tool" {
+        eprint("built " + bin + " (type = " + dq() + "tool" + dq() + ", so there is no App folder)")
+        return
+    }
+    let made: List of String = []
+    if platform == "mac" {
+        made = rl_mac(root, name, version, bin, conf, no_dmg, no_sign, no_archive)
+    } else {
+        let dir = root + "/target/release/App/Linux"
+        process.run("mkdir", ["-p", dir])
+        process.run("cp", [bin, dir + "/" + name])
+        process.run("rm", ["-rf", dir + "/assets"])
+        if files.is_folder(root + "/assets") { process.run("cp", ["-R", root + "/assets", dir + "/assets"]) }
+        made.add(dir + "/" + name)
+    }
+    eprint("made " + made.join(" and "))
+}
+
+# ---------------------------------------------------------------- nivc emit
+
+fn rl_emit(all: List of String) {
+    let target = "."
+    let out = ""
+    let i = 1
+    while i < len(all) {
+        if all[i] == "-o" and i + 1 < len(all) {
+            out = all[i + 1]
+            i += 1
+        } else if all[i].starts_with("-") {
+            tl_fail("I do not know '" + all[i] + "'", "use  -o out.ll  to save the text in a file")
+        } else {
+            target = all[i]
+        }
+        i += 1
+    }
+    if not files.exists(target) { tl_fail("there is no file or folder called '" + target + "'", "check the name, or write the full path") }
+    let inputs = drv_inputs(target)
+    if len(inputs) == 0 { tl_fail("'" + target + "' has no src folder with .niv files", "a package is a folder with src/main.niv inside") }
+    let tmp = "/tmp/niv_emit_" + text(process.id())
+    if not drv_build2(inputs, tmp, true, false, "run") { exit(1) }
+    let ir = files.read(tmp + ".ll").otherwise("")
+    files.delete(tmp)
+    files.delete(tmp + ".ll")
+    if out == "" {
+        print!(ir)
+        return
+    }
+    let w = files.write(out, ir)
+    if w.is_fail() { tl_fail("cannot write " + out, w.message()) }
+    eprint("wrote " + out)
+}
+
+fn rl_main(all: List of String) {
+    if all[0] == "emit" {
+        rl_emit(all)
+        return
+    }
+    rl_release(all)
+}

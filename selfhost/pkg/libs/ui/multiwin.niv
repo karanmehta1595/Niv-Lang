@@ -1,0 +1,101 @@
+# ui package (Niv): MANY WINDOWS (B9).  A window is a KIND (the program wrote it once) and may be on the screen once or many times (instances).
+#   window { .. }                          the kind "main" (the first window)
+#   nivui {
+#       Window("settings", title "Settings", size (420, 300), modal, child of "main").show {      let __win_N = win_named("settings") + the words below
+#           Panel(center, color default).show { .. }                                              its panels (its own widgets, its own text boxes)
+#       }
+#   }
+#   open_window("settings")  close_window("settings")  window_is_open("settings")  focus_window("settings")  toggle_window("settings")
+#   close_this_window()   window_number()   window_count("main")
+# The state of the program (the lets of nivui { }, `self`) is ONE for all windows: a window that wants its own state writes its own `let` inside Window(..).show { }.
+# The OS layer (runtime_os/nvwin_core.c) keeps the panels / widgets / text boxes of every window apart.
+
+fn win_named(name: String) -> Int {
+    __c_win_named(name)
+}
+
+fn win_enter(h: Int) -> Int {
+    __c_win_enter(h)
+}
+
+# while win_next(kind) { .. }: the show bodies run once for every open window of that kind (the main window: kind = its own handle)
+fn win_next(kind: Int) -> Bool {
+    __c_win_next(kind) == 1
+}
+
+fn win_float(h: Int) -> Int {
+    __c_win_flag(h, 1, 1)
+}
+
+fn win_modal(h: Int) -> Int {
+    __c_win_flag(h, 2, 1)
+}
+
+fn win_closes_with_parent(h: Int) -> Int {
+    __c_win_flag(h, 3, 1)
+}
+
+fn win_quit_when_closed(h: Int) -> Int {
+    __c_win_flag(h, 4, 1)
+}
+
+fn win_starts_open(h: Int) -> Int {
+    __c_win_flag(h, 5, 1)
+}
+
+fn win_many_windows(h: Int) -> Int {
+    __c_win_flag(h, 6, 1)
+}
+
+fn win_only_one_window(h: Int) -> Int {
+    __c_win_flag(h, 6, 0)
+}
+
+fn win_on_screen(h: Int, n: Int) -> Int {
+    __c_win_flag(h, 7, n)
+}
+
+fn win_quit_when_last_window_closes(h: Int) -> Int {
+    __c_win_flag(h, 8, 1)
+}
+
+fn win_child_of(h: Int, parent: String) -> Int {
+    __c_win_child_of(h, parent)
+}
+
+# the number of the window it opened (a many-windows kind makes a new one each time)
+fn open_window(name: String) -> Int {
+    __c_win_open(name)
+}
+
+fn close_window(name: String) -> Int {
+    __c_win_close(name)
+}
+
+fn close_this_window() -> Int {
+    __c_win_close_this()
+}
+
+fn window_is_open(name: String) -> Bool {
+    __c_win_is_open(name) == 1
+}
+
+fn window_count(name: String) -> Int {
+    __c_win_count(name)
+}
+
+fn focus_window(name: String) -> Int {
+    __c_win_focus(name)
+}
+
+# the number of the window that runs the body: the "window N" of the dump (main = 1, then in the order the windows were made)
+fn window_number() -> Int {
+    __c_win_number()
+}
+
+fn toggle_window(name: String) -> Int {
+    if __c_win_is_open(name) == 1 {
+        return __c_win_close(name)
+    }
+    __c_win_open(name)
+}

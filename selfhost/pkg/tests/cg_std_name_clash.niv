@@ -1,0 +1,10 @@
+fn last_index(s: String, code: Int) -> Int {
+    let cs = chars(s)
+    let k = len(cs) - 1
+    while k >= 0 {
+        if char_code(cs[k]) == code { return k }
+        k -= 1
+    }
+    -1
+}
+print(last_index("hello", 108))

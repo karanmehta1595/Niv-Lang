@@ -1,0 +1,29 @@
+let items = [
+    10,
+    20,
+    30
+]
+sum(items)
+let word = "a{b"
+word
+let msg = "close } and ( inside"   # a note with { in it
+msg
+fn grade(m: Int) -> String {
+    if m >= 90 { return "A" }
+    if m >= 60 { return "B" }
+    "C"
+}
+grade(95)
+grade(70)
+grade(10)
+grade("x")
+grade(1, 2)
+let i = 0
+while i < 3 {
+    i += 1
+}
+i
+some(5)
+letters("नमस्ते")
+let again = grade(61)
+again

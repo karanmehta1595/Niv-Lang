@@ -1,0 +1,383 @@
+# ui package (Niv): the window of  window { ... }  in main.niv  (B1).
+# nivc turns the block into calls of these functions (src/windowwords.niv); they call the OS layer (runtime_os/nvwin*.c, .m):
+#   window {                          let __window = win_new()
+#       title "Calc"                  win_title(__window, "Calc")
+#       size 800 600          ==>     win_size(__window, 800.0, 600.0)
+#   }                                 win_run(__window)
+# Numbers go to C times 100 (so 12.5 is kept).  The OS layer is linked only into programs that have a window.
+
+# vec2 (two numbers in one value: let size = vec2(120, 400)  then  size size) is in the std library now (stdlib.niv, by name, no import).
+
+fn win_x100(v: Float) -> Int {
+    round(v * 100.0)
+}
+
+# 0..100: a number over 100 counts as 100 (no error), under 0 as 0
+fn win_pct(v: Float) -> Float {
+    if v > 100.0 { return 100.0 }
+    if v < 0.0 { return 0.0 }
+    v
+}
+
+fn win_pos(v: Float) -> Float {
+    if v < 0.0 { return 0.0 }
+    v
+}
+
+fn win_hex_ok(s: String) -> Bool {
+    let h = s
+    if h.starts_with("#") { h = slice(h, 1, len(h)) }
+    if len(h) != 3 and len(h) != 6 { return false }
+    for ch in letter_list(h) {
+        if not "0123456789abcdefABCDEF".contains(ch) { return false }
+    }
+    true
+}
+
+fn win_new() -> Int {
+    __c_win_new()
+}
+
+fn win_title(h: Int, t: String) -> Int {
+    __c_win_title(h, t)
+}
+
+fn win_titlebar(h: Int, on: Bool) -> Int {
+    if on { return __c_win_titlebar(h, 1) }
+    __c_win_titlebar(h, 0)
+}
+
+fn win_size(h: Int, w: Float, ht: Float) -> Int {
+    __c_win_size(h, win_x100(win_pos(w)), win_x100(win_pos(ht)))
+}
+
+fn win_size_v(h: Int, v: Vec2) -> Int {
+    win_size(h, v.x, v.y)
+}
+
+fn win_min_size(h: Int, w: Float, ht: Float) -> Int {
+    __c_win_min_size(h, win_x100(win_pos(w)), win_x100(win_pos(ht)))
+}
+
+fn win_min_size_v(h: Int, v: Vec2) -> Int {
+    win_min_size(h, v.x, v.y)
+}
+
+fn win_max_size(h: Int, w: Float, ht: Float) -> Int {
+    __c_win_max_size(h, win_x100(win_pos(w)), win_x100(win_pos(ht)))
+}
+
+fn win_max_size_v(h: Int, v: Vec2) -> Int {
+    win_max_size(h, v.x, v.y)
+}
+
+# top / left: the distance of the three window buttons from the window's edges (-1 = the system place)
+fn win_buttons(h: Int, top: Float, left: Float) -> Int {
+    let t = -100
+    let l = -100
+    if top >= 0.0 { t = win_x100(top) }
+    if left >= 0.0 { l = win_x100(left) }
+    __c_win_buttons(h, t, l)
+}
+
+fn win_buttons_off(h: Int) -> Int {
+    __c_win_buttons_off(h)
+}
+
+# !minimise_button / !maximise_button / !close_button: that button stays but is greyed out and does nothing (the Apple way)
+# !minimise_button_disappear / !maximise_button_disappear / !close_button_disappear: that button is not there at all (its place stays empty)
+fn win_minimise_button_off(h: Int) -> Int {
+    __c_win_button_off(h, 1)
+}
+
+fn win_maximise_button_off(h: Int) -> Int {
+    __c_win_button_off(h, 2)
+}
+
+fn win_close_button_off(h: Int) -> Int {
+    __c_win_button_off(h, 3)
+}
+
+fn win_minimise_button_disappear_off(h: Int) -> Int {
+    __c_win_button_off(h, 11)
+}
+
+fn win_maximise_button_disappear_off(h: Int) -> Int {
+    __c_win_button_off(h, 12)
+}
+
+fn win_close_button_disappear_off(h: Int) -> Int {
+    __c_win_button_off(h, 13)
+}
+
+fn win_opacity(h: Int, v: Float) -> Int {
+    __c_win_opacity(h, win_x100(win_pct(v)))
+}
+
+# blur (no number): the blur of the system (material); blur N: a gaussian blur, N 0..100 (radius N * 0.4 points on the Mac)
+fn win_blur_material(h: Int) -> Int {
+    __c_win_blur(h, -200)
+}
+
+fn win_blur(h: Int, v: Float) -> Int {
+    __c_win_blur(h, win_x100(win_pct(v)))
+}
+
+# ---- theme -------------------------------------------------------------------------------------------------------------
+#   theme "1C1C1E"   theme "#1C1C1E"   theme "rgb(28, 28, 30)"   theme "rgba(28, 28, 30, 50)"   theme rgb(28, 28, 30)   theme rgba(28, 28, 30, 50)
+#   theme default                  dark system 1C1C1E, light system FFFFFF (changes by itself with the system)
+#   theme invert                   the opposite of default (dark system: FFFFFF, light system: 1C1C1E)
+#   theme light("FFFFFF") dark(rgba(0, 0, 0, 40))     one colour for each mode; the window changes colour live when the system mode changes
+# A colour is a UiColor (color.niv): red green blue 0..255, alpha 0..100 (NOT 255).  Alpha is only in a written colour; default and invert
+# are always solid - transparency of the window is the word  opacity.  A colour that cannot be read has alpha -999 (the message was printed).
+fn win_bad_colour() -> UiColor {
+    UiColor(0, 0, 0, -999)
+}
+
+fn win_colour_range_ok(c: UiColor) -> Bool {
+    c.r >= 0 and c.r <= 255 and c.g >= 0 and c.g <= 255 and c.b >= 0 and c.b <= 255 and c.a >= 0 and c.a <= 100
+}
+
+# "1C1C1E", "#1C1C1E", "#fff", "rgb(1, 2, 3)", "rgba(1, 2, 3, 40)"  ->  colour;  alpha -999 = not a colour (nothing printed here)
+fn win_text_colour(s: String) -> UiColor {
+    let t = s.trim().lower()
+    let want = 0
+    if t.starts_with("rgba(") {
+        want = 4
+    } else if t.starts_with("rgb(") {
+        want = 3
+    }
+    if want == 0 {
+        if not win_hex_ok(t) { return win_bad_colour() }
+        let h = t.replace("#", "")
+        if len(h) == 3 {
+            h = slice(h, 0, 1) + slice(h, 0, 1) + slice(h, 1, 2) + slice(h, 1, 2) + slice(h, 2, 3) + slice(h, 2, 3)
+        }
+        return ui_hex(h)
+    }
+    if not t.ends_with(")") { return win_bad_colour() }
+    let open = t.find("(")
+    let inner = slice(t, open + 1, len(t) - 1)
+    let parts = inner.split(",")
+    if len(parts) != want { return win_bad_colour() }
+    let nums: List of Int = []
+    for part in parts {
+        let v = part.trim().parse_int()
+        if v.is_none() { return win_bad_colour() }
+        nums.add(v.otherwise(-1))
+    }
+    let c = UiColor(nums[0], nums[1], nums[2], 100)
+    if want == 4 { c = UiColor(nums[0], nums[1], nums[2], nums[3]) }
+    if not win_colour_range_ok(c) { return win_bad_colour() }
+    c
+}
+
+# the colour of a text, with the message when it is not one
+fn win_color(s: String) -> UiColor {
+    let c = win_text_colour(s)
+    if c.a == -999 {
+        eprint("window: theme colour '" + s + "' is not a colour (write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a): r g b are 0 to 255, a is 0 to 100)")
+    }
+    c
+}
+
+# a colour made with rgb(..) / rgba(..) from numbers that are only known when the program runs
+fn win_col_check(c: UiColor) -> UiColor {
+    if c.a == -999 { return c }
+    if win_colour_range_ok(c) { return c }
+    eprint("window: rgb(" + text(c.r) + ", " + text(c.g) + ", " + text(c.b) + ") alpha " + text(c.a) + " is not a colour (r g b are 0 to 255, alpha is 0 to 100, not 255)")
+    win_bad_colour()
+}
+
+# mode: 1 = one colour, 2 = default, 3 = invert, 4 = light + dark
+fn win_theme_set(h: Int, mode: Int, l: UiColor, d: UiColor) -> Int {
+    __c_win_theme(h, mode, l.r, l.g, l.b, l.a, d.r, d.g, d.b, d.a)
+}
+
+# theme "text" (any way of writing one colour in a text)
+fn win_theme(h: Int, s: String) -> Int {
+    let c = win_color(s)
+    if c.a == -999 { return 0 }
+    win_theme_set(h, 1, c, c)
+}
+
+# theme rgb(..) / rgba(..)
+fn win_theme_color(h: Int, c0: UiColor) -> Int {
+    let c = win_col_check(c0)
+    if c.a == -999 { return 0 }
+    win_theme_set(h, 1, c, c)
+}
+
+fn win_theme_default(h: Int) -> Int {
+    let none = UiColor(0, 0, 0, 100)
+    win_theme_set(h, 2, none, none)
+}
+
+fn win_theme_invert(h: Int) -> Int {
+    let none = UiColor(0, 0, 0, 100)
+    win_theme_set(h, 3, none, none)
+}
+
+# theme light(..) dark(..): the two sides in any order
+struct WinSide {
+    light: UiColor
+    dark: UiColor
+    has_light: Bool
+    has_dark: Bool
+}
+
+fn win_side_light(c: UiColor) -> WinSide {
+    WinSide(win_col_check(c), win_bad_colour(), true, false)
+}
+
+fn win_side_dark(c: UiColor) -> WinSide {
+    WinSide(win_bad_colour(), win_col_check(c), false, true)
+}
+
+fn win_sides(a: WinSide, b: WinSide) -> WinSide {
+    let l = a.light
+    let hl = a.has_light
+    if not hl {
+        l = b.light
+        hl = b.has_light
+    }
+    let d = a.dark
+    let hd = a.has_dark
+    if not hd {
+        d = b.dark
+        hd = b.has_dark
+    }
+    WinSide(l, d, hl, hd)
+}
+
+fn win_theme_pair(h: Int, p: WinSide) -> Int {
+    if not p.has_light or not p.has_dark {
+        eprint("window: theme needs both  light(..)  and  dark(..); the system colour is used")
+        return 0
+    }
+    if p.light.a == -999 or p.dark.a == -999 { return 0 }
+    win_theme_set(h, 4, p.light, p.dark)
+}
+
+fn win_radius(h: Int, r: Float) -> Int {
+    win_radius4(h, r, r, r, r)
+}
+
+# the four numbers are in Karan's order everywhere (BOARD ax/ay): top-left, top-right, bottom-left, bottom-right.  The C part keeps them clockwise.
+fn win_radius4(h: Int, tl: Float, tr: Float, bl: Float, br: Float) -> Int {
+    __c_win_radius(h, win_x100(win_pos(tl)), win_x100(win_pos(tr)), win_x100(win_pos(br)), win_x100(win_pos(bl)))
+}
+
+# drag (B1c): the zones of the window that move it.  top left right bottom = the width of the zone along that edge (-1 = not written), all = the whole window.
+# A window with a title bar is moved by the system; a window without one (!titlebar) moves only by these zones.  A double click on a zone zooms (Mac).
+fn win_drag(h: Int, top: Float, left: Float, right: Float, bottom: Float, whole: Bool) -> Int {
+    let t = -1
+    let l = -1
+    let r = -1
+    let b = -1
+    let a = 0
+    if top >= 0.0 { t = win_x100(top) }
+    if left >= 0.0 { l = win_x100(left) }
+    if right >= 0.0 { r = win_x100(right) }
+    if bottom >= 0.0 { b = win_x100(bottom) }
+    if whole { a = 1 }
+    __c_win_drag(h, t, l, r, b, a)
+}
+
+# remember size / remember position (B1c): kept between runs; a remembered position is pulled back only when the title bar can be grabbed on no screen
+fn win_remember_size(h: Int) -> Int {
+    __c_win_remember(h, 1)
+}
+
+fn win_remember_position(h: Int) -> Int {
+    __c_win_remember(h, 2)
+}
+
+fn win_border(h: Int, w: Float) -> Int {
+    __c_win_border(h, win_x100(win_pos(w)))
+}
+
+fn win_border_off(h: Int) -> Int {
+    __c_win_border_off(h)
+}
+
+fn win_border_color(h: Int, hex: String) -> Int {
+    if not win_hex_ok(hex) {
+        eprint("window: border color " + hex + " is not a colour (write # and 3 or 6 hex digits); the default is used")
+        return 0
+    }
+    __c_win_border_color(h, hex)
+}
+
+fn win_keep_running(h: Int, on: Bool) -> Int {
+    if on { return __c_win_keep_running(h, 1) }
+    __c_win_keep_running(h, 0)
+}
+
+# appicon (BOARD t/u): on a Mac a png becomes an .icns in the SAME folder with the SAME name (a.png -> a.icns, made again only when the png is newer);
+# when it cannot be made the png itself is used and one line says why.  Windows (.ico) comes later.
+fn win_icon_file(path: String) -> String {
+    if path == "" { return path }
+    if env.os() != "mac" or not path.ends_with(".png") { return path }
+    # NV_WIN_DUMP=1 only prints what the window would be told (tests): no .icns is made then
+    if env.get("NV_WIN_DUMP").otherwise("") != "" { return path }
+    let icns = slice(path, 0, len(path) - 4) + ".icns"
+    let pkg = files.read(env.get("HOME").otherwise("") + "/.niv/pkg_home").otherwise("").trim()
+    if pkg == "" or not files.exists(pkg + "/tools/mkicns.sh") { return path }
+    let r = process.run("bash", [pkg + "/tools/mkicns.sh", path, icns])
+    if r.is_fail() {
+        eprint("appicon: cannot make " + icns + " from " + path + " (" + r.message() + "); the png is used")
+        return path
+    }
+    icns
+}
+
+# the app icon (BOARD t/u), written inside window { }:
+#   let appicon = appicon(light("a.png"), dark("b.png"))      appicon(appicon)
+#   appicon("a.png")  = one picture for both themes;   appicon(light("a.png"))  or  appicon(dark("b.png"))  = that one for both themes
+struct AppIcon {
+    light: String
+    dark: String
+}
+
+fn icon_light(p: String) -> AppIcon {
+    AppIcon(p, "")
+}
+
+fn icon_dark(p: String) -> AppIcon {
+    AppIcon("", p)
+}
+
+fn icon_path(p: String) -> AppIcon {
+    AppIcon(p, p)
+}
+
+fn icon_one(a: AppIcon) -> AppIcon {
+    a
+}
+
+# light(..) and dark(..) in any order (the same side twice: the first one counts)
+fn icon_pair(a: AppIcon, b: AppIcon) -> AppIcon {
+    let l = a.light
+    if l == "" { l = b.light }
+    let d = a.dark
+    if d == "" { d = b.dark }
+    AppIcon(l, d)
+}
+
+# the side that was not written uses the other one
+fn win_appicon_v(h: Int, ic: AppIcon) -> Int {
+    let l = ic.light
+    let d = ic.dark
+    if l == "" { l = d }
+    if d == "" { d = l }
+    let fl = win_icon_file(l)
+    let fd = fl
+    if d != l { fd = win_icon_file(d) }
+    __c_win_appicon(h, fl, fd)
+}
+
+# opens the window and runs the app until the last window is closed (until Quit when  keep running )
+fn win_run(h: Int) -> Int {
+    __c_win_run(h)
+}

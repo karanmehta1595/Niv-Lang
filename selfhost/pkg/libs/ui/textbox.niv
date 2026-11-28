@@ -1,0 +1,269 @@
+# ui package (Niv): TextBox(..) inside  Panel(..).show { }  (B7).
+# nivc (src/uiwords.niv) turns one  TextBox(&text, ..)  into ONE call chain of these functions (the same way as Button(..)):
+#
+#   let note = TextBox(&self.body, hint "Note", lines fill, line numbers, mono)
+#   ==>
+#   let note = tbx_end(&self.body, tbx_mono(tbx_line_numbers(tbx_lines_fill(tbx_hint(tbx_new(), "Note")))))
+#
+# The first thing in TextBox( is the text to edit, written with & (the box changes it).  Every frame the box takes the text of the program (when the
+# program changed it) or gives the typed text back (when the user changed it).  .changed / .entered / .focused are what happened in the frame:
+#   .changed  the user changed the text (typing, paste, cut, undo ..)      .entered  Enter was pressed in a one-line box      .focused  the box has the keyboard now
+# A TextBox keeps its caret, selection, undo and scroll from one frame to the next; it is known by the ORDER it is written in the frame (the first TextBox
+# written is box 1 ..), so do not write a box only sometimes before another one (use  Panel(.., visible ..)  or keep them in order).
+# The editing itself (keys, mouse, undo, rows) is in runtime_os/nvtext.c; the drawing is the OS layer (Mac: nvtext_mac.m).
+
+# B11: the box also gives the calls of an editor (undo, find, copy ..).  slot = the place of the box in the engine (-1 = none).
+# Every call has a SHORTCUT (the key the user presses) and a LONGCUT (this call): see reports/B11.md.
+struct UiTextBox {
+    changed: Bool
+    entered: Bool
+    focused: Bool
+    slot: Int
+    fn undo() -> Bool { __c_txt_cmd(slot, 1, 0, 0) == 1 }
+    fn redo() -> Bool { __c_txt_cmd(slot, 2, 0, 0) == 1 }
+    fn can_undo() -> Bool { __c_txt_cmd(slot, 3, 0, 0) == 1 }
+    fn can_redo() -> Bool { __c_txt_cmd(slot, 4, 0, 0) == 1 }
+    fn clear_undo_history() -> Bool { __c_txt_cmd(slot, 5, 0, 0) == 1 }
+    fn select_all() -> Bool { __c_txt_cmd(slot, 6, 0, 0) == 1 }
+    fn copy() -> Bool { __c_txt_cmd(slot, 7, 0, 0) == 1 }
+    fn cut() -> Bool { __c_txt_cmd(slot, 8, 0, 0) == 1 }
+    fn paste() -> Bool { __c_txt_cmd(slot, 9, 0, 0) == 1 }
+    fn select_letters(from: Int, to: Int) -> Bool { __c_txt_cmd(slot, 10, from, to) == 1 }
+    fn put_caret_at(letter: Int) -> Bool { __c_txt_cmd(slot, 11, letter, 0) == 1 }
+    fn go_to_line(line: Int) -> Bool { __c_txt_cmd(slot, 32, line, 0) == 1 }
+    fn give_focus() -> Bool { __c_txt_cmd(slot, 12, 0, 0) == 1 }
+    fn take_focus_away() -> Bool { __c_txt_cmd(slot, 13, 0, 0) == 1 }
+    fn insert_text(s: String) -> Bool { __c_txt_cmds(slot, 1, s) == 1 }
+    fn find_next() -> Bool { __c_txt_cmd(slot, 14, 0, 0) == 1 }
+    fn find_previous() -> Bool { __c_txt_cmd(slot, 15, 0, 0) == 1 }
+    fn find_count() -> Int { __c_txt_cmd(slot, 16, 0, 0) }
+    fn find_current() -> Int { __c_txt_cmd(slot, 17, 0, 0) }
+    fn open_find_bar() -> Bool { __c_txt_cmd(slot, 18, 0, 0) == 1 }
+    fn open_find_and_replace_bar() -> Bool { __c_txt_cmd(slot, 18, 1, 0) == 1 }
+    fn close_find_bar() -> Bool { __c_txt_cmd(slot, 19, 0, 0) == 1 }
+    fn find_bar_is_open() -> Bool { __c_txt_cmd(slot, 36, 0, 0) == 1 }
+    fn find_for(s: String) -> Int {
+        __c_txt_cmds(slot, 2, s)
+        __c_txt_cmd(slot, 16, 0, 0)
+    }
+    fn replace_with(s: String) -> Bool { __c_txt_cmds(slot, 3, s) == 1 }
+    fn replace_one() -> Bool { __c_txt_cmd(slot, 20, 0, 0) == 1 }
+    fn replace_all() -> Int { __c_txt_cmd(slot, 21, 0, 0) }
+    fn set_find_case(on: Bool) -> Bool { __c_txt_cmd(slot, 34, tbx_flag(on), 0) == 1 }
+    fn set_find_whole_word(on: Bool) -> Bool { __c_txt_cmd(slot, 35, tbx_flag(on), 0) == 1 }
+    fn selected_text() -> String { __c_txt_get(slot, 1) }
+    fn selected_letters() -> Int { __c_txt_cmd(slot, 22, 0, 0) }
+    fn has_selection() -> Bool { __c_txt_cmd(slot, 28, 0, 0) == 1 }
+    fn caret_letter() -> Int { __c_txt_cmd(slot, 23, 0, 0) }
+    fn caret_line() -> Int { __c_txt_cmd(slot, 24, 0, 0) }
+    fn caret_column() -> Int { __c_txt_cmd(slot, 25, 0, 0) }
+    fn line_count() -> Int { __c_txt_cmd(slot, 26, 0, 0) }
+    fn letter_count() -> Int { __c_txt_cmd(slot, 27, 0, 0) }
+    fn current_line_text() -> String { __c_txt_get(slot, 4) }
+    fn current_word() -> String { __c_txt_get(slot, 5) }
+    fn find_text() -> String { __c_txt_get(slot, 2) }
+    fn replace_text() -> String { __c_txt_get(slot, 3) }
+    fn is_marked() -> Bool { __c_txt_cmd(slot, 31, 0, 0) == 1 }
+    fn show_secret(on: Bool) -> Bool { __c_txt_cmd(slot, 30, tbx_flag(on), 0) == 1 }
+}
+
+# the system clipboard (no box needed)
+fn clipboard_text() -> String { __c_txt_get(-1, 100) }
+fn clipboard_set(s: String) -> Bool { __c_txt_cmds(-1, 100, s) == 1 }
+fn clipboard_has_text() -> Bool { __c_txt_cmd(-1, 101, 0, 0) == 1 }
+fn clipboard_clear() -> Bool { __c_txt_cmd(-1, 102, 0, 0) == 1 }
+
+# a colour you give to a part of the text:  TextSpan(from, to, "keyword")  or  TextSpan(from, to, "#ff8800").  from / to count BYTES of the text.
+# kinds: plain keyword type string number comment function operator constant attribute error link heading emphasis code property
+struct TextSpan {
+    from: Int
+    to: Int
+    kind: String
+}
+
+# find a box by its id "name" (-1 = no such box in the last frame): for  UiTextBox(..)  calls from outside the TextBox line
+fn textbox_slot(id: String) -> Int {
+    __c_txt_slot_of(id)
+}
+
+# the box is a Button-like record of the frame: the same size / color / stroke / radius / opacity / blur words work (btn_size, btn_col_*, btn_stroke_*, btn_radius_*, ..)
+fn tbx_new() -> Int {
+    let b = __c_btn_new()
+    __c_btn_num(b, 200, 0, 0)
+}
+
+# hint "Your name": shown while the box is empty
+fn tbx_hint(b: Int, s: String) -> Int {
+    __c_btn_str(b, 4, s)
+}
+
+# id "note": the box is known by this name (its caret, selection, undo and scroll stay with the name), not by its place among the boxes (B16, B7 question 1)
+fn tbx_id(b: Int, s: String) -> Int {
+    __c_btn_str(b, 5, s)
+}
+
+# lines 12 = twelve rows high, many lines;  lines fill = the free height of the panel;  no lines word = one line
+fn tbx_lines(b: Int, n: Float) -> Int {
+    if n < 1.0 { return __c_btn_num(b, 201, 1, 0) }
+    __c_btn_num(b, 201, pnl_x100(pnl_pos(n)) / 100, 0)
+}
+
+fn tbx_lines_fill(b: Int) -> Int {
+    __c_btn_num(b, 201, -1, 0)
+}
+
+fn tbx_line_numbers(b: Int) -> Int {
+    __c_btn_num(b, 202, 1, 0)
+}
+
+fn tbx_mono(b: Int) -> Int {
+    __c_btn_num(b, 203, 1, 0)
+}
+
+fn tbx_password(b: Int) -> Int {
+    __c_btn_num(b, 204, 1, 0)
+}
+
+fn tbx_read_only(b: Int) -> Int {
+    __c_btn_num(b, 205, 1, 0)
+}
+
+# char limit 20: at most 20 letters
+fn tbx_char_limit(b: Int, n: Float) -> Int {
+    __c_btn_num(b, 206, pnl_x100(pnl_pos(n)) / 100, 0)
+}
+
+# frame(true) = the box has a thin border and round corners where you wrote nothing else (stroke, radius, color ..); frame(false) = none (the default)
+fn tbx_frame(b: Int, on: Bool) -> Int {
+    if on { return __c_btn_num(b, 207, 1, 0) }
+    __c_btn_num(b, 207, 0, 0)
+}
+
+# padding 8: the space between the border and the letters
+fn tbx_padding(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 208, pnl_x100(pnl_pos(v)), 0)
+}
+
+# wrap(true) / wrap(false): long lines break at the box's width (default: wrap when there are many lines and no line numbers)
+fn tbx_wrap(b: Int, on: Bool) -> Int {
+    if on { return __c_btn_num(b, 209, 1, 0) }
+    __c_btn_num(b, 209, 0, 0)
+}
+
+# focus: the box has the keyboard from the first frame
+fn tbx_focus(b: Int) -> Int {
+    __c_btn_num(b, 210, 1, 0)
+}
+
+# font size 14 (px)
+fn tbx_font_size(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 50, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn tbx_flag(v: Bool) -> Int {
+    if v { return 1 }
+    0
+}
+
+# the end of TextBox(..): the box of this frame meets the program's text.  s is the text variable (&): the user's typing is written into it.
+fn tbx_end(&s: String, b: Int) -> UiTextBox {
+    if b < 0 { return UiTextBox(false, false, false, -1) }
+    let slot = __c_txt_cfg(b)
+    let changed = __c_txt_pending(b) == 1
+    if changed {
+        s = __c_txt_text(b)
+    } else {
+        __c_txt_put(b, s)
+    }
+    let entered = __c_txt_entered(b) == 1
+    __c_txt_note(b, tbx_flag(changed), tbx_flag(entered))
+    UiTextBox(changed, entered, __c_txt_focused(b) == 1, slot)
+}
+
+# width 300 / height 120: one side of the box (a number, a variable or an expression like  min(available_width - 40, 700) ); size (w, h) sets both
+fn tbx_width(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 211, pnl_x100(pnl_pos(v)), 0)
+}
+
+fn tbx_height(b: Int, v: Float) -> Int {
+    __c_btn_num(b, 212, pnl_x100(pnl_pos(v)), 0)
+}
+
+# ---- B11 editor words ----
+fn tbx_secret(b: Int) -> Int {
+    __c_btn_num(b, 700, 1, 0)
+}
+
+fn tbx_eye(b: Int) -> Int {
+    __c_btn_num(b, 701, 1, 0)
+}
+
+fn tbx_search(b: Int) -> Int {
+    __c_btn_num(b, 702, 1, 0)
+}
+
+# syntax niv / rust / c / python / json / markdown ; any other name = false (checked by nivc)
+fn tbx_syntax(b: Int, name: String) -> Int {
+    if name == "niv" { return __c_btn_num(b, 703, 1, 0) }
+    if name == "rust" { return __c_btn_num(b, 703, 2, 0) }
+    if name == "c" { return __c_btn_num(b, 703, 3, 0) }
+    if name == "python" { return __c_btn_num(b, 703, 4, 0) }
+    if name == "json" { return __c_btn_num(b, 703, 5, 0) }
+    if name == "markdown" { return __c_btn_num(b, 703, 6, 0) }
+    b
+}
+
+fn tbx_find_bar(b: Int) -> Int {
+    __c_btn_num(b, 704, 1, 0)
+}
+
+fn tbx_find_case(b: Int) -> Int {
+    __c_btn_num(b, 705, 1, 0)
+}
+
+fn tbx_find_word(b: Int) -> Int {
+    __c_btn_num(b, 706, 1, 0)
+}
+
+# undo limit 50 = the box remembers 50 steps (0 = no undo at all)
+fn tbx_undo_limit(b: Int, n: Float) -> Int {
+    __c_btn_num(b, 707, pnl_x100(pnl_pos(n)) / 100, 0)
+}
+
+fn tbx_tab_width(b: Int, n: Float) -> Int {
+    __c_btn_num(b, 708, pnl_x100(pnl_pos(n)) / 100, 0)
+}
+
+# find "text" / replace with "text": what the find bar shows first
+fn tbx_find_text(b: Int, s: String) -> Int {
+    __c_btn_str(b, 20, s)
+}
+
+fn tbx_replace_text(b: Int, s: String) -> Int {
+    __c_btn_str(b, 21, s)
+}
+
+# colors list_of_spans: the program's own colours on top of the syntax colours
+fn tbx_spans(b: Int, spans: List of TextSpan) -> Int {
+    for sp in spans {
+        __c_btn_str(b, 22, text(sp.from) + " " + text(sp.to) + " " + sp.kind)
+    }
+    b
+}
+
+# ---- Text(..) styles and Link(..) (B11) ----
+fn txt_style_bits(b: Int, bits: Int) -> Int {
+    __c_btn_num(b, 710, bits, 0)
+}
+
+fn txt_align(b: Int, mode: Int) -> Int {
+    __c_btn_num(b, 711, mode, 0)
+}
+
+fn txt_selectable(b: Int) -> Int {
+    __c_btn_num(b, 713, 0, 0)
+}
+
+fn btn_url(b: Int, s: String) -> Int {
+    __c_btn_str(b, 23, s)
+}

@@ -1,0 +1,19 @@
+let x = 12345.678
+print("{x:.2e}")
+print("{x:e}")
+print("{x:10.3e}|")
+print("{x:<12.1e}|")
+let n = 1500
+print("{n:e}")
+let z = 0.0
+print("{z:.2e}")
+let neg = -0.00042
+print("{neg:.3e}")
+let big = 1000000000000.0
+print("{big:e}")
+let t1 = 2.675
+print("{t1:.2e} {t1:.0e} {t1:E}")
+let t2 = 0.125
+print("{t2:.1e}")
+let i1 = 1234567
+print("{i1:.2e}|{i1:12.3E}|")

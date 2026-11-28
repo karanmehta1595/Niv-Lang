@@ -1,0 +1,335 @@
+== build good
+warning: function `helper` is never used
+ --> good.niv:1
+  |
+1 | fn helper() { print("hi") }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: remove it, or call it somewhere
+
+warning: variable `unused` is never used
+ --> good.niv:4
+  |
+3 | fn used(n: Int) {
+4 |     let unused = 5
+  |     ^^^^^^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _unused
+
+warning: this line can never run
+ --> good.niv:8
+  |
+7 |         break
+8 |         print("dead")
+  |         ^^^^^^^^^^^^^
+  |
+  = help: the line before it ends the block (break / return / continue) - move this line before it, or after the loop
+
+niv: 3 warnings (the program still runs)
+
+built TMP/good
+exit 0
+== build bad_type
+error: cannot use '+' between String and Int (use text(x) to turn a value into String)
+ --> bad_type.niv:2
+  |
+1 | let x = 5
+2 | let y = "a" + x
+  | ^^^^^^^^^^^^^^^
+
+exit 1
+== build bad_parse
+error: expression ends too early
+ --> bad_parse.niv:2
+  |
+1 | print("a")
+2 | if x == {
+  | ^^^^^^^^^
+
+exit 1
+== build bad_name
+error: 'zzz' is not defined (a variable lives only inside the block where it was created)
+ --> bad_name.niv:1
+  |
+1 | print(zzz)
+  | ^^^^^^^^^^
+
+exit 1
+== run good
+1
+exit 0
+== run exit_code
+a
+stopping
+exit 5
+== check good
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+exit 0
+== check bad_decl
+error: this value is String but you wrote Int
+ --> bad_decl.niv:1
+  |
+1 | let x: Int = "hello"
+  | ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== check bad_type
+exit 1
+error: cannot use '+' between String and Int (use text(x) to turn a value into String)
+== test mixed
+  ok      add works
+  FAILED  add wrong
+            assert failed (line 7): y == 3 - one plus one
+  ok      list
+
+1 of 3 test(s) FAILED
+exit 1
+== test crash
+  FAILED  crash index
+            l has 2 item(s), but you asked for item 5 (counting from 0, and -1 is the last)
+  ok      ok one
+
+1 of 2 test(s) FAILED
+exit 1
+== test none
+no tests found - write  test "what it checks" { assert ... }  in your files
+exit 0
+== fmt
+tidied TMP/m.niv   (the old file is kept as TMP/m.niv.old)
+1 file(s) tidied, 0 already tidy.
+fn add(a: Int,b: Int) -> Int {
+    a+b
+}
+
+struct P { x: Int, y: Int }
+enum C { A B }
+# a comment
+for i in 0..3 {
+    print(i)
+    if i == 1 {
+        print("one")
+    }
+}
+let s = "multi
+   line   text
+ here"
+print(s)
+let m = {"a": 1}
+test "t" {
+    assert add(1,2)==3
+}
+0 file(s) tidied, 1 already tidy.
+exit 0
+== many in thread
+error: this program cannot be made yet: a Many belongs to one thread only, so it cannot go into threads.spawn(). Use Sha
+exit 1
+== package errors
+error: this value is String but you wrote Int
+ --> pkg_err/src/a.niv:4
+  |
+3 | fn one() -> Int {
+4 |     let n: Int = "x"
+  |     ^^^^^^^^^^^^^^^^
+
+error: this value is String but you wrote Int
+ --> pkg_err/src/b.niv:5
+  |
+4 |     let x = 2
+5 |     let y: Int = "hello"
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+error: 'undefined_name' is not defined (a variable lives only inside the block where it was created)
+ --> pkg_err/src/b.niv:5
+  |
+4 |     let x = 2
+5 |     let y: Int = "hello"
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== ui package by name (no import)
+window "Calc" 300.0x400.0
+  button "7" at 10.0,10.0 rgba(60, 60, 60, 100)
+  button "8" at 70.0,10.0 rgba(60, 60, 60, 100)
+1
+-1
+rgba(28, 28, 30, 100)
+rgba(0, 0, 0, 100)
+exit 0
+== fix old colon style
+changed /fx/old_colon.niv   (the old file is kept as TMP/fx/old_colon.niv.old)
+changed /fx/old_fn_nobrace.niv   (the old file is kept as TMP/fx/old_fn_nobrace.niv.old)
+2 file(s) changed, 0 already in the { } form.
+struct Shape {
+    name: String
+}
+
+fn area(s: Shape) -> Float {
+    match s.name {
+        "sq" { return 1.0 }
+        "ci" { return 3.0 }
+1.0
+2.5
+0 file(s) changed, 2 already in the { } form.
+== update without an installed nivc
+error: no nivc in TMP/nohome/.niv yet
+  = help: run once:  bash PKG/install.sh
+
+exit 1
+== struct style
+result 3.5 name cal items [3]
+1.5
+21.5
+7
+changed
+exit 0
+== struct style same alias twice
+error: two structs are called 'one' (the name after => must belong to one struct)
+  = help: give each struct its own name
+
+exit 1
+== self without struct
+error: this program cannot be made yet: 'self' is not known here   [in main, near line 1]
+
+== format {x:~.N}
+3.14 10 2.5 0.3 12
+[   3.142] [      10] [2.5     ] [***3.1****]
+0 1.2e1
+123456789.12 123456789
+[+2.5] [0] [-0.001] [1234] [    1234.5] [1234.5    ]|
+[2.5] [2] [0]
+1234.5  4  1.2345e3
+error: this program cannot be made yet: {x:~.2} works on a Float, but this is Int   [in main, near line 2]
+
+error: this program cannot be made yet: {x:~.2} cannot be mixed with a letter or '0'   [in main, near line 2]
+
+error: this program cannot be made yet: after '~' write the digits like {x:~.2} (at most 2 digits after the point, zeros at the end dropped)   [in main, near line 2]
+
+== program without library words
+1
+== warnings by scope (GAPS 103): a name used in another function does not count, imports never used
+warning: `time` is imported but never used
+ --> warn_scope.niv:1
+  |
+1 | import { time, json, math }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: remove this import, or use it
+
+warning: `json` is imported but never used
+ --> warn_scope.niv:1
+  |
+1 | import { time, json, math }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: remove this import, or use it
+
+warning: `math` is imported but never used
+ --> warn_scope.niv:1
+  |
+1 | import { time, json, math }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: remove this import, or use it
+
+warning: variable `x` is never used
+ --> warn_scope.niv:4
+  |
+3 | fn twice(a: Int) -> Int {
+4 |     let x = 1
+  |     ^^^^^^^^^
+  |
+  = help: if this is on purpose, start the name with an underscore: _x
+
+warning: variable `z` is never used
+  --> warn_scope.niv:11
+   |
+10 |     let _skip = 5
+11 |     let z = 3
+   |     ^^^^^^^^^
+   |
+   = help: if this is on purpose, start the name with an underscore: _z
+
+warning: variable `q` is never used
+  --> warn_scope.niv:26
+   |
+25 | fn dtest() {
+26 |     let (p, q) = pair()
+   |     ^^^^^^^^^^^^^^^^^^^
+   |
+   = help: if this is on purpose, start the name with an underscore: _q
+
+warning: variable `unused_main` is never used
+  --> warn_scope.niv:31
+   |
+30 | let t = 5
+31 | let unused_main = 9
+   | ^^^^^^^^^^^^^^^^^^^
+   |
+   = help: if this is on purpose, start the name with an underscore: _unused_main
+
+niv: 7 warnings (the program still runs)
+
+ok: 1 program(s) checked, no mistakes found (nothing was built)
+exit 0
+== new / init / clean / add / remove / libs / doc
+made demo
+next:  nivc run demo
+error: demo already exists
+  = help: choose another name
+
+exit 1
+error: 'bad name' is not a good name
+  = help: use letters, numbers, '-' and '_'
+
+exit 1
+Hello from demo!
+no libraries added yet.  Add one with:  nivc add ../mylib
+added mylib 0.1.0 (1 file(s)) into src/libs/mylib
+mylib 0.1.0   (from TMP/pk/mylib)
+Hello from demo!
+hi from mylib
+error: ../nothing is not a package folder (it has no pack.kind)
+  = help: give the folder of the package, like  nivc add ../mylib
+
+exit 1
+error: a package cannot add itself
+
+exit 1
+error: no library called 'nope' here
+  = help: you have: mylib
+
+exit 1
+removed mylib
+removed TMP/pk/demo/target
+nothing to clean (there is no target folder)
+made package ini here
+next:  nivc run .
+error: this folder is already a package (it has pack.kind)
+
+exit 1
+error: no pack.kind found here
+  = help: run this inside a package (nivc new NAME makes one)
+
+exit 1
+# Help page
+
+## mylib/src/hi.niv
+
+### `fn hi_lib()`
+
+_no note yet - write a  # note  line above it_
+
+== no file
+error: there is no file or folder called 'nothing.niv'
+  = help: check the name, or write the full path
+
+exit 1
+== no words
+niv (also called nivc) - the Niv compiler, written in Niv
+exit 0
+== run here, no package
+error: '.' has no src folder with .niv files
+exit 0
+== no clang
+error: 'zzz' is not defined (a variable lives only inside the block where it was created)
+error: the C compiler (clang) was not found

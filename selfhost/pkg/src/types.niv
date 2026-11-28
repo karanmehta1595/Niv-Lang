@@ -1,0 +1,1938 @@
+# Niv compiler written in Niv - part 4: types.
+# It learns the names of a program (functions, structs, enums, consts), finds the kind of every value
+# (Int, Float, String, List_of_Int ...) and reports clear mistakes. A kind it cannot know yet is "?" and never gives an error.
+
+struct FnInfo {
+    name: String
+    owner: String
+    pnames: List of String
+    ptypes: List of String
+    ret: String
+    declared: Bool
+}
+
+struct StructInfo {
+    name: String
+    fnames: List of String
+    ftypes: List of String
+    mnames: List of String
+    finits: List of List of Expr
+}
+
+struct EnumInfo {
+    name: String
+    variants: List of VariantDef
+}
+
+struct Tbl {
+    fns: Map of String to FnInfo
+    structs: Map of String to StructInfo
+    enums: Map of String to EnumInfo
+    vmap: Map of String to String
+    consts: Map of String to String
+    traits: List of String
+    libs: List of String
+    errors: List of String
+    cur_line: Int
+    final: Bool
+    map: List of Int
+    fmaps: List of List of Int
+    efiles: List of Int
+    cur_file: Int
+    ffns: Map of String to Int
+    letlist: List of String
+    learned: Map of String to Int
+    tsigs: Map of String to List of String
+}
+
+struct Env {
+    vars: Map of String to String
+    ret: String
+    rets: List of String
+    owner: String
+    bare: Map of String to String
+}
+
+# ------------------------------------------------------------------------------------------- kind words
+
+fn ty_norm(w: String) -> String {
+    if w in ["int", "Int", "i64"] { return "Int" }
+    if w in ["float", "Float", "f64"] { return "Float" }
+    if w in ["text", "Text", "string", "String"] { return "String" }
+    if w in ["uint", "UInt"] { return "u64" }
+    if w in ["bool", "Bool"] { return "Bool" }
+    if w in ["char", "Char"] { return "Char" }
+    w
+}
+
+fn ty_num(t: String) -> Bool {
+    t in ["Int", "Float", "i8", "i16", "i32", "i128", "u8", "u16", "u32", "u64", "u128", "f32", "UInt", "isize", "usize"]
+}
+
+fn ty_known(t: String) -> Bool { t != "?" and not t.contains("?") }
+
+fn ty_elem(t: String) -> String {
+    if t.starts_with("List_of_") { return slice(t, 8, len(t)) }
+    if t.starts_with("Deque_of_") { return slice(t, 9, len(t)) }
+    if t.starts_with("Heap_of_") { return slice(t, 8, len(t)) }
+    if t.starts_with("Set_of_") { return slice(t, 7, len(t)) }
+    "?"
+}
+
+fn ty_join(a: String, b: String) -> String {
+    if a == "?" { return b }
+    a
+}
+
+# ------------------------------------------------------------------------------------------- tables
+
+fn tbl_new(libs: List of String, map: List of Int) -> Tbl {
+    let f: Map of String to FnInfo = {}
+    let s: Map of String to StructInfo = {}
+    let e: Map of String to EnumInfo = {}
+    let v: Map of String to String = {}
+    let c: Map of String to String = {}
+    let tr: List of String = []
+    let er: List of String = []
+    let fm: List of List of Int = []
+    let ef: List of Int = []
+    let ff: Map of String to Int = {}
+    let dl: List of String = []
+    let lm: Map of String to Int = {}
+    let ts: Map of String to List of String = {}
+    Tbl(f, s, e, v, c, tr, libs, er, 0, false, map, fm, ef, -1, ff, dl, lm, ts)
+}
+
+fn env_new(owner: String) -> Env {
+    let v: Map of String to String = {}
+    let r: List of String = []
+    let b: Map of String to String = {}
+    Env(v, "?", r, owner, b)
+}
+
+fn t_err(&t: Tbl, msg: String) {
+    if t.final {
+        let shown = t.cur_line
+        if shown > 0 and shown <= len(t.map) { shown = t.map[shown - 1] + 1 }
+        t.errors.add(text(shown) + ": " + msg)
+        t.efiles.add(t.cur_file)
+    }
+}
+
+# nivc migrate-let: a place where an old program made a NEW variable without let (only in the final pass, only when NIV_LEGACY_LET is set)
+#  entry:  file|line|name|kind     kind: "" (bare x = 1), val, var, shadow, typed, again (same name, other kind), destr
+fn t_decl(&t: Tbl, name: String, kind: String) {
+    if not t.final or not let_legacy() { return }
+    if t.cur_file < 0 or t.cur_file >= len(t.fmaps) { return }
+    let shown = t.cur_line
+    if shown > 0 and shown <= len(t.map) { shown = t.map[shown - 1] + 1 }
+    t.letlist.add(text(t.cur_file) + "|" + text(shown) + "|" + name + "|" + kind)
+}
+
+fn fn_key(owner: String, name: String) -> String {
+    if owner == "" { return name }
+    owner + "." + name
+}
+
+fn make_fn(def: Stmt, owner: String) -> FnInfo {
+    let names: List of String = []
+    let types: List of String = []
+    let fname = ""
+    let ret = "?"
+    let declared = false
+    if def is FnDef(name, params, r, body, kw, line) {
+        fname = name
+        for p in params {
+            names.add(p.name)
+            let pt = "?"
+            if p.ty != "" { pt = ty_norm(p.ty) }
+            types.add(pt)
+        }
+        if r != "" {
+            ret = ty_norm(r)
+            declared = true
+        }
+    }
+    FnInfo(fname, owner, names, types, ret, declared)
+}
+
+# first look: every name written at the top of the program
+fn collect(&t: Tbl, stmts: List of Stmt) {
+    # the marks  __file_N_stem  tell which file the next functions are from: math.square() means the function square of the file math
+    let cur_stem = ""
+    for s in stmts {
+        if s is FnDef(name, _, _, _, _, _) {
+            t.fns[name] = make_fn(s, "")
+            if cur_stem != "" { t.ffns[cur_stem + ":" + name] = 1 }
+        }
+        if s is StructDef(name, fields, methods, _, _) {
+            let fnames: List of String = []
+            let ftypes: List of String = []
+            let mnames: List of String = []
+            let finits: List of List of Expr = []
+            for f in fields {
+                fnames.add(f.name)
+                finits.add(f.init)
+                let ft = "?"
+                if f.ty != "" { ft = ty_norm(f.ty) }
+                ftypes.add(ft)
+            }
+            for m in methods {
+                let info = make_fn(m, name)
+                mnames.add(info.name)
+                t.fns[fn_key(name, info.name)] = info
+            }
+            t.structs[name] = StructInfo(name, fnames, ftypes, mnames, finits)
+            if name.contains("_of_") {
+                let pieces = name.split("_of_")
+                t.structs[pieces[0]] = StructInfo(pieces[0], fnames, ftypes, mnames, finits)
+            }
+        }
+        if s is EnumDef(name, variants, _) {
+            t.enums[name] = EnumInfo(name, variants)
+            for v in variants { t.vmap[v.name] = name }
+        }
+        if s is ConstDef(name, ty, _, _, _) {
+            let ct = "?"
+            if ty != "" { ct = ty_norm(ty) }
+            t.consts[name] = ct
+        }
+        if s is TraitDef(name, tsg, _) {
+            t.traits.add(name)
+            # S29: the function names a trait asks for (a struct given in where the trait is written must have all of them)
+            if not name.starts_with("__") {
+                let tfn: List of String = []
+                for sg in tsg {
+                    if sg is FnSig(sgn, _, _, _) { tfn.add(sgn) }
+                }
+                t.tsigs[name] = tfn
+            }
+            if name.starts_with("__file_") {
+                let rest = slice(name, 7, len(name))
+                let us = rest.find("_")
+                cur_stem = ""
+                if us >= 0 { cur_stem = slice(rest, us + 1, len(rest)) }
+            }
+        }
+    }
+}
+
+# ------------------------------------------------------------------------------------------- builtin calls and methods
+
+# what a library call gives back, when it is always the same kind (so a function that ends with it needs no arrow)
+fn lib_ret(m: String, name: String) -> String {
+    if m == "time" and name == "sleep" { return "Nothing" }
+    if m == "process" {
+        if name == "id" { return "Int" }
+        if name in ["run", "shell"] { return "Result_of_String" }
+        if name == "show" { return "Result_of_Int" }
+    }
+    if m == "threads" and name == "cpus" { return "Int" }
+    if m == "regex" {
+        if name == "matches" { return "Bool" }
+        if name == "find" { return "Option_of_String" }
+        if name in ["find_all", "split"] { return "List_of_String" }
+        if name == "replace" { return "String" }
+    }
+    if m == "url" and name in ["encode"] { return "String" }
+    if m == "http" and name in ["get", "post"] { return "Result_of_String" }
+    if m == "db" {
+        if name in ["set", "remove", "clear"] { return "Result_of_Nothing" }
+        if name == "get" { return "Option_of_String" }
+        if name == "has" { return "Bool" }
+        if name == "keys" { return "List_of_String" }
+        if name == "count" { return "Int" }
+        if name == "all" { return "Map_of_String_to_String" }
+    }
+    "?"
+}
+
+# the C helpers of the runtime (nvnet.c), called from stdlib.niv as __c_<name>(..): what they give back
+fn c_ret(name: String) -> String {
+    if name in ["__c_net_err", "__c_net_read_text", "__c_net_read_some", "__c_http_loc", "__c_http_stat", "__c_http_body", "__c_proc_out", "__c_proc_err", "__c_proc_why", "__c_txt_text", "__c_txt_get", "__c_key_typed", "__c_term_title", "__c_term_text"] { return "String" }
+    # B14 (Mac mel, nvmac.c): the C functions that give a text back
+    if name in ["__c_mac_recent_menu", "__c_mac_recent_list", "__c_mac_open_panel", "__c_mac_save_panel", "__c_mac_dropped_files", "__c_mac_dropped_text", "__c_mac_doc_text", "__c_mac_doc_path", "__c_mac_doc_title"] { return "String" }
+    # B12 (nvlist.c): the C functions of the data widgets that give a text back
+    if name in ["__c_lst_str", "__c_lst_menu_text", "__c_lst_col_text", "__c_lst_ask_str"] { return "String" }
+    if name in ["__c_net_shutdown_write", "__c_net_close", "__c_net_reply"] { return "Nothing" }
+    "Int"
+}
+
+# sum / product / average only work on a List of numbers (GAPS 130) - the same words as the Rust compiler
+fn check_num_list(&t: Tbl, name: String, k: String) {
+    if not ty_known(k) { return }
+    let ok = k.starts_with("List_of_") and ty_num(ty_elem(k))
+    if not ok { t_err(&t, name + "() needs a List of numbers, but this is " + k.replace("_of_", " of ").replace("_AND_", " and ")) }
+}
+
+fn builtin_call(name: String, args: List of String) -> String {
+    if name.starts_with("__c_") { return c_ret(name) }
+    if name == "exit" { return "Nothing" }
+    let a0 = "?"
+    if len(args) > 0 { a0 = args[0] }
+    if name in ["bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right"] and ty_num(a0) and a0 != "Int" and a0 != "Float" and a0 != "f32" { return a0 }
+    if name in ["len", "int", "char_code", "byte_len", "bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right"] { return "Int" }
+    if name in ["text", "hex", "binary", "commas", "center", "__fmt"] { return "String" }
+    if name == "letters" { return "Int" }
+    if name == "letter_list" { return "List_of_String" }
+    if name in ["i8", "i16", "i32", "i128", "u8", "u16", "u32", "u64", "u128", "f32"] { return name }
+    if name in ["float", "sqrt", "pow", "__as_float"] { return "Float" }
+    if name == "uint" { return "u64" }
+    if name == "string" { return "String" }
+    if name in ["print", "print!", "eprint", "eprint!", "print?", "panic", "__panic_plain"] { return "Nothing" }
+    if name in ["from_code", "__as_char"] { return "Char" }
+    if name in ["slice", "abs", "min", "max", "reversed", "sorted", "sorted_desc", "unique", "take", "skip"] { return a0 }
+    if name in ["floor", "ceil", "round"] { return "Int" }
+    if name == "sum" { return ty_elem(a0) }
+    if name == "set" {
+        if a0.starts_with("List_of_") { return "Set_of_" + ty_elem(a0) }
+        return "Set_of_?"
+    }
+    if name == "chunks" { return "List_of_" + a0 }
+    if name == "flatten" and a0.starts_with("List_of_") { return ty_elem(a0) }
+    if name == "product" { return ty_elem(a0) }
+    if name == "average" { return "Float" }
+    if name == "enumerate" and a0.starts_with("List_of_") { return "List_of_Tuple_of_Int_AND_" + ty_elem(a0) }
+    if name == "zip" and len(args) == 2 and a0.starts_with("List_of_") { return "List_of_Tuple_of_" + ty_elem(a0) + "_AND_" + ty_elem(args[1]) }
+    if name == "__readall" { return "String" }
+    if name == "deque" and a0.starts_with("List_of_") { return "Deque_of_" + ty_elem(a0) }
+    if name == "heap" and a0.starts_with("List_of_") { return "Heap_of_" + ty_elem(a0) }
+    if name == "new_box" { return "Box_of_" + a0 }
+    if name == "new_many" { return "Many_of_" + a0 }
+    if name in ["some", "Some"] { return "Option_of_" + a0 }
+    if name in ["ok", "Ok"] { return "Result_of_" + a0 }
+    if name in ["fail", "Err"] { return "Result_of_?" }
+    if name == "__readline" { return "Option_of_String" }
+    if name == "__flush" { return "Nothing" }
+    if name in ["ask", "ask_int", "ask_float", "ask_char", "ask_bool", "ask_u", "said", "said_int", "said_float", "said_char", "said_bool", "said_u"] {
+        if name in ["ask_int", "said_int", "ask_u", "said_u"] { return "Int" }
+        if name in ["ask_float", "said_float"] { return "Float" }
+        if name in ["ask_char", "said_char"] { return "Char" }
+        if name in ["ask_bool", "said_bool"] { return "Bool" }
+        return "String"
+    }
+    "?"
+}
+
+fn is_builtin_fn(name: String) -> Bool {
+    if name.starts_with("__c_") { return true }
+    name in ["exit", "center", "hex", "binary", "commas", "char_code", "from_code", "set", "deque", "heap", "__as_float", "__as_char", "__if", "__range", "__guard", "print", "print!", "eprint", "eprint!", "print?", "__fmt", "len", "text", "int", "float", "uint", "string", "ask", "ask_int", "ask_float", "ask_char", "ask_bool", "ask_u", "sorted", "sorted_desc", "unique", "flatten", "zip", "enumerate", "take", "skip", "chunks", "reversed", "product", "average", "said", "said_int", "said_float", "said_char", "said_bool", "said_u", "i8", "i16", "i32", "i128", "u8", "u16", "u32", "u64", "u128", "f32", "char", "slice", "abs", "min", "max", "sum", "sqrt", "pow", "floor", "ceil", "round", "panic", "__panic_plain", "__readline", "__readall", "__flush", "assert", "some", "ok", "fail", "none", "bit_and", "bit_or", "bit_xor", "bit_not", "shift_left", "shift_right", "byte_len", "letters", "letter_list", "lines", "join", "new_box", "new_many", "Some", "Ok", "Err"]
+}
+
+fn text_tool(name: String) -> Bool { name in ["upper", "lower", "trim", "words", "split", "replace", "starts_with", "ends_with", "contains", "find", "count", "repeat", "reverse", "chars", "first", "last", "join", "is_empty", "lines", "keys", "values", "get", "has", "trim_start", "trim_end"] }
+
+fn map_kind_key(k: String) -> String {
+    let rest = slice(k, 7, len(k))
+    if k.starts_with("Set_of_") { return rest }
+    let at = rest.find("_to_")
+    if at < 0 { return "?" }
+    slice(rest, 0, at)
+}
+
+fn map_kind_val(k: String) -> String {
+    if k.starts_with("Set_of_") { return "Bool" }
+    let rest = slice(k, 7, len(k))
+    let at = rest.find("_to_")
+    if at < 0 { return "?" }
+    slice(rest, at + 4, len(rest))
+}
+
+fn builtin_method(recv: String, name: String) -> String {
+    if recv == "Char" and name in ["is_digit", "is_letter", "is_upper", "is_lower", "is_space"] { return "Bool" }
+    if recv.starts_with("Set_of_") and name == "remove" { return "Bool" }
+    if recv.starts_with("Map_of_") or recv.starts_with("Set_of_") {
+        if name in ["get", "remove"] and recv.starts_with("Map_of_") { return "Option_of_" + map_kind_val(recv) }
+        if name in ["keys", "to_list"] { return "List_of_" + map_kind_key(recv) }
+        if name == "values" and recv.starts_with("Map_of_") { return "List_of_" + map_kind_val(recv) }
+        if name == "len" { return "Int" }
+        if name in ["has", "is_empty", "is_subset"] { return "Bool" }
+        if name in ["add", "remove"] { return "Nothing" }
+    }
+    if recv.starts_with("Set_of_") {
+        if name == "remove" { return "Bool" }
+        if name in ["union", "both", "minus"] { return recv }
+        if name in ["first", "last"] { return "Option_of_" + ty_elem(recv) }
+    }
+    if recv.starts_with("Deque_of_") or recv.starts_with("Heap_of_") {
+        if name in ["take_front", "take_back", "front", "back", "take", "peek"] { return "Option_of_" + ty_elem(recv) }
+        if name == "to_list" { return "List_of_" + ty_elem(recv) }
+        if name in ["add_back", "add_front", "add", "clear"] { return "Nothing" }
+        if name == "len" { return "Int" }
+        if name == "is_empty" { return "Bool" }
+    }
+    if recv.starts_with("Box_of_") or recv.starts_with("Many_of_") {
+        let inner = slice(recv, 7, len(recv))
+        if recv.starts_with("Many_of_") { inner = slice(recv, 8, len(recv)) }
+        if name == "get" { return inner }
+        if name == "set" { return "Nothing" }
+        if name == "share" { return recv }
+        if name == "owners" { return "Int" }
+        if name == "same" { return "Bool" }
+    }
+    if name == "int" { return "Int" }
+    if name == "float" { return "Float" }
+    if name == "uint" { return "u64" }
+    if name == "string" { return "String" }
+    if name in ["i8", "i16", "i32", "i128", "u8", "u16", "u32", "u64", "u128", "f32"] { return name }
+    if name == "parse_int" { return "Result_of_Int" }
+    if name == "parse_float" { return "Result_of_Float" }
+    if recv.starts_with("Option_of_") or recv.starts_with("Result_of_") {
+        if name == "otherwise" { return slice(recv, 10, len(recv)) }
+        if name in ["is_some", "is_none", "is_ok", "is_fail"] { return "Bool" }
+    }
+    if recv.starts_with("List_of_") and name == "pop" { return "Option_of_" + ty_elem(recv) }
+    if recv.starts_with("List_of_") and name in ["first", "last"] { return ty_elem(recv) }
+    if recv == "String" and name in ["first", "last"] { return "Char" }
+    if name in ["len", "count", "find", "byte_len"] { return "Int" }
+    if name in ["upper", "lower", "trim", "replace", "repeat", "reverse", "join", "to_string", "first_letter"] {
+        if recv.starts_with("List_of_") and name == "reverse" { return recv }
+        return "String"
+    }
+    if name in ["starts_with", "ends_with", "contains", "is_empty", "has", "is_subset"] { return "Bool" }
+    if name in ["words", "split", "lines"] { return "List_of_String" }
+    if name == "chars" { return "List_of_Char" }
+    if name in ["add", "insert", "sort", "sort_desc", "clear", "set"] { return "Nothing" }
+    if name in ["sorted", "unique", "reversed", "take", "skip"] { return recv }
+    if name == "chunks" and recv.starts_with("List_of_") { return "List_of_" + recv }
+    if name == "flatten" and recv.starts_with("List_of_") { return ty_elem(recv) }
+    if name == "product" and recv.starts_with("List_of_") { return ty_elem(recv) }
+    if name == "average" { return "Float" }
+    if name == "enumerate" and recv.starts_with("List_of_") { return "List_of_Tuple_of_Int_AND_" + ty_elem(recv) }
+    if name == "swap" or name == "truncate" { return "Nothing" }
+    "?"
+}
+
+# ------------------------------------------------------------------------------------------- expressions
+
+fn ty_args(&t: Tbl, &env: Env, args: List of Expr) -> List of String {
+    let out: List of String = []
+    for a in args { out.add(ty_expr(&t, &env, a)) }
+    out
+}
+
+fn arith_ty(&t: Tbl, op: String, a: String, b: String) -> String {
+    if a in t.structs { return a }
+    if not ty_known(a) or not ty_known(b) {
+        if op == "+" and (a == "String" or b == "String") { return "String" }
+        if ty_known(a) and ty_num(a) { return a }
+        if ty_known(b) and ty_num(b) { return b }
+        return "?"
+    }
+    if op == "+" and a == "String" and (b == "String" or b == "Char") { return "String" }
+    if op == "*" and a == "String" and ty_num(b) { return "String" }
+    if a in t.structs and a == b { return a }
+    if op == "+" and a.starts_with("List_of_") and b.starts_with("List_of_") { return a }
+    if ty_num(a) and ty_num(b) {
+        if a == "f32" or b == "f32" { return "f32" }
+        if a == "Float" or b == "Float" { return "Float" }
+        if a == "Int" and b != "Int" { return b }
+        return a
+    }
+    if a == "Char" and ty_num(b) { return "Char" }
+    let hint = ""
+    if op == "+" and (a == "String" or b == "String") { hint = " (use text(x) to turn a value into String)" }
+    t_err(&t, "cannot use '" + op + "' between " + a + " and " + b + hint)
+    "?"
+}
+
+# ------------------------------------------------------------------------------------------- S29 safety helpers
+
+# "v", "p.score", "grid[1]" written after an & ("" when the place cannot be told from the text)
+fn path_text(e: Expr) -> String {
+    if e is Name(n) { return n }
+    if e is Field(b, n) {
+        let bp = path_text(b)
+        if bp == "" { return "" }
+        return bp + "." + n
+    }
+    if e is Index(b, i) {
+        let bp = path_text(b)
+        if bp == "" { return "" }
+        if i is Num(k) { return bp + "[" + text(k) + "]" }
+        if i is Name(x) { return bp + "[" + x + "]" }
+    }
+    ""
+}
+
+fn amp_path(e: Expr) -> String {
+    if e is Un(op, x) {
+        if op == "&" { return path_text(x) }
+    }
+    ""
+}
+
+# one place is the other, or a part of it (v and v.x, grid and grid[1])
+fn amp_overlap(a: String, b: String) -> Bool {
+    if a == b { return true }
+    a.starts_with(b + ".") or a.starts_with(b + "[") or b.starts_with(a + ".") or b.starts_with(a + "[")
+}
+
+# S29 rule: two & inputs of one call must not be the same place
+fn check_amp_twice(&t: Tbl, args: List of Expr, shown: String) {
+    let seen: List of String = []
+    let fname = shown
+    if not fname.ends_with(")") { fname = fname + "()" }
+    for a in args {
+        let ap = amp_path(a)
+        if ap == "" { continue }
+        for sp in seen {
+            if sp == ap {
+                t_err(&t, fname + " gets '" + ap + "' with & twice - the function could change the same value through both inputs. Give each & a different variable, or pass one of them without & (that one is a copy)")
+                return
+            }
+            if amp_overlap(sp, ap) {
+                t_err(&t, fname + " gets '" + sp + "' and '" + ap + "' with & - one is a part of the other, so the function could change the same value through both. Give & to only one of them, or use a copy")
+                return
+            }
+        }
+        seen.add(ap)
+    }
+}
+
+# S29 rule: a struct given where a trait is written must have every function of the trait
+fn check_trait_arg(&t: Tbl, pt: String, at: String) {
+    if not (pt in t.tsigs) { return }
+    if not (at in t.structs) { return }
+    let missing: List of String = []
+    for sn in t.tsigs[pt] {
+        if not (fn_key(at, sn) in t.fns) { missing.add(sn + "()") }
+    }
+    if len(missing) == 1 {
+        t_err(&t, at + " cannot be used as " + pt + ": it has no " + missing[0] + " (write it inside " + at + ")")
+    } else if len(missing) > 1 {
+        t_err(&t, at + " cannot be used as " + pt + ": it has no " + missing.join(", ") + " (write them inside " + at + ")")
+    }
+}
+
+fn call_user(&t: Tbl, &env: Env, key: String, args: List of Expr, shown: String) -> String {
+    let info = t.fns[key]
+    let ats = ty_args(&t, &env, args)
+    if len(ats) != len(info.pnames) {
+        t_err(&t, shown + " needs " + text(len(info.pnames)) + " input(s) but gets " + text(len(ats)))
+        return info.ret
+    }
+    check_amp_twice(&t, args, shown)
+    for k in 0..len(ats) { check_trait_arg(&t, info.ptypes[k], ats[k]) }
+    # a number input given a String or Bool (vec2("a", 2)): said clearly (the checker did not look at written input kinds before)
+    for k in 0..len(ats) {
+        if info.ptypes[k] in ["Int", "Float"] and ats[k] in ["String", "Bool"] and not ((key + "#" + text(k)) in t.learned) {
+            t_err(&t, "input " + info.pnames[k] + " of " + shown + " is " + info.ptypes[k] + ", but this is " + ats[k])
+        }
+    }
+    # learn the kind of inputs that have none written (the first call decides)
+    let learned = info
+    for k in 0..len(ats) {
+        if learned.ptypes[k] == "?" and ats[k] != "?" and ats[k] != "Nothing" {
+            learned.ptypes[k] = ats[k]
+            t.learned[key + "#" + text(k)] = 1
+        }
+    }
+    t.fns[key] = learned
+    info.ret
+}
+
+# a choice written without kinds (Circle(r)) learns them from its first use
+fn learn_variant(&t: Tbl, en: String, vname: String, ats: List of String) {
+    let ei = t.enums[en]
+    let out: List of VariantDef = []
+    let changed = false
+    for v in ei.variants {
+        if v.name != vname {
+            out.add(v)
+            continue
+        }
+        let fs: List of Param = []
+        for k in 0..len(v.fields) {
+            let p = v.fields[k]
+            if p.ty == "" and k < len(ats) and ty_known(ats[k]) {
+                fs.add(Param(p.name, ats[k], p.byref, p.init))
+                changed = true
+                continue
+            }
+            fs.add(p)
+        }
+        out.add(VariantDef(v.name, fs))
+    }
+    if changed { t.enums[en] = EnumInfo(en, out) }
+}
+
+fn ty_expr(&t: Tbl, &env: Env, e: Expr) -> String {
+    if e is Num(n) { return "Int" }
+    if e is Real(f) { return "Float" }
+    if e is Txt(s) { return "String" }
+    if e is Ch(c) { return "Char" }
+    if e is Truth(b) { return "Bool" }
+    if e is Name(n) {
+        if n in env.vars { return env.vars[n] }
+        if n == "self" {
+            if env.owner != "" { return env.owner }
+            return "?"
+        }
+        if n in t.consts { return t.consts[n] }
+        if n in t.fns { return "Fn" }
+        if n in t.vmap { return t.vmap[n] }
+        if n == "none" { return "Option_of_?" }
+        if n == "said" { return "String" }
+        if n in ["said_int", "said_u"] { return "Int" }
+        if n == "said_float" { return "Float" }
+        if n == "said_char" { return "Char" }
+        if n == "said_bool" { return "Bool" }
+        if ("__single:" + n) in t.traits { return n }
+        if n in t.libs or n in t.structs or n in t.enums or is_builtin_fn(n) { return "?" }
+        t_err(&t, "'" + n + "' is not defined (a variable lives only inside the block where it was created)")
+        return "?"
+    }
+    if e is Field(base, name) {
+        if base is Name(bn) {
+            if bn in t.enums and not (bn in env.vars) { return bn }
+        }
+        let bt = ty_expr(&t, &env, base)
+        if bt in t.structs {
+            let si = t.structs[bt]
+            for k in 0..len(si.fnames) {
+                if si.fnames[k] == name { return si.ftypes[k] }
+            }
+            t_err(&t, bt + " has no field '" + name + "'")
+            return "?"
+        }
+        if bt.starts_with("Tuple_of_") and p_all_digits(name) {
+            let parts = slice(bt, 9, len(bt)).split("_AND_")
+            let at = name.parse_int().otherwise(0)
+            if at < len(parts) { return parts[at] }
+        }
+        return "?"
+    }
+    if e is Index(base, idx) {
+        let bt = ty_expr(&t, &env, base)
+        let it = ty_expr(&t, &env, idx)
+        if bt.starts_with("List_of_") {
+            if ty_known(it) and not ty_num(it) { t_err(&t, "a list is indexed with a number, not " + it) }
+            return ty_elem(bt)
+        }
+        if bt == "String" { return "Char" }
+        if bt.starts_with("Map_of_") {
+            let parts = slice(bt, 7, len(bt)).split("_to_")
+            if len(parts) == 2 { return parts[1] }
+        }
+        return "?"
+    }
+    if e is Call(m, name, args) {
+        if m != "" {
+            # Shape.Circle(2.5): a choice written with its enum learns its kinds from this first use too (GAPS 47/49)
+            if m in t.enums and name in t.vmap and not (m in env.vars) {
+                if t.vmap[name] == m {
+                    let vats0 = ty_args(&t, &env, args)
+                    learn_variant(&t, m, name, vats0)
+                    return m
+                }
+            }
+            # math.square(7): the function square written in the file math (a file word first, then a library word)
+            if (m + ":" + name) in t.ffns and not (m in env.vars) { return call_user(&t, &env, name, args, m + "." + name) }
+            ty_args(&t, &env, args)
+            # self.name(..) inside a struct: the function of that struct (its result kind, so a function that ends with this call needs no arrow)
+            if m == "self" and env.owner != "" and not (m in env.vars) {
+                let skey = fn_key(env.owner, name)
+                if skey in t.fns { return call_user(&t, &env, skey, args, env.owner + "." + name + "()") }
+            }
+            # a call into a library or a method-style call on a variable
+            if m in env.vars {
+                let vk0 = env.vars[m]
+                if vk0 in t.structs and fn_key(vk0, name) in t.fns {
+                    return call_user(&t, &env, fn_key(vk0, name), args, vk0 + "." + name + "()")
+                }
+                if name in ["sum", "product", "average"] and len(args) == 0 {
+                    let vk = env.vars[m]
+                    let coll = vk.starts_with("Set_of_") or vk.starts_with("Deque_of_") or vk.starts_with("Heap_of_")
+                    if not coll and not (vk in t.structs) { check_num_list(&t, name, vk) }
+                }
+                return builtin_method(env.vars[m], name)
+            }
+            return lib_ret(m, name)
+        }
+        if name in t.fns { return call_user(&t, &env, name, args, name) }
+        if name in t.structs {
+            let si = t.structs[name]
+            let ats = ty_args(&t, &env, args)
+            if len(ats) > len(si.fnames) {
+                t_err(&t, name + " has " + text(len(si.fnames)) + " field(s) but gets " + text(len(ats)) + " value(s)")
+            }
+            let learned: List of String = []
+            let changed = false
+            for k in 0..len(si.ftypes) {
+                let ft = si.ftypes[k]
+                if ft == "?" and k < len(ats) and ty_known(ats[k]) {
+                    ft = ats[k]
+                    changed = true
+                }
+                learned.add(ft)
+            }
+            if changed { t.structs[name] = StructInfo(si.name, si.fnames, learned, si.mnames, si.finits) }
+            return name
+        }
+        if name in t.vmap {
+            let vats = ty_args(&t, &env, args)
+            let ven = t.vmap[name]
+            learn_variant(&t, ven, name, vats)
+            return ven
+        }
+        if name in env.vars { return "?" }
+        if name.contains("_of_") {
+            let pieces = name.split("_of_")
+            let head = pieces[0]
+            if head in t.structs or head in t.enums {
+                ty_args(&t, &env, args)
+                return name
+            }
+        }
+        if text_tool(name) and len(args) >= 1 {
+            ats = ty_args(&t, &env, args)
+            return builtin_method(ats[0], name)
+        }
+        if is_builtin_fn(name) {
+            ats = ty_args(&t, &env, args)
+            if name in ["sum", "product", "average"] and len(ats) == 1 { check_num_list(&t, name, ats[0]) }
+            if name in ["set", "heap"] and len(ats) == 1 and ats[0] == "List_of_Float" {
+                let word = "Set"
+                if name == "heap" { word = "Heap" }
+                t_err(&t, "a " + word + " can hold Int, String, Char, Bool or tuples of them (they can be put in order), but this List holds Float")
+            }
+            return builtin_call(name, ats)
+        }
+        ty_args(&t, &env, args)
+        if env.owner != "" and fn_key(env.owner, name) in t.fns {
+            t_err(&t, "'" + name + "' is a function of " + env.owner + " - inside " + env.owner + " write  self." + name + "()  to call it (only the fields can be written without self.)")
+            return t.fns[fn_key(env.owner, name)].ret
+        }
+        t_err(&t, "unknown function '" + name + "'")
+        return "?"
+    }
+    if e is Method(recv, name, args) {
+        let rt = ty_expr(&t, &env, recv)
+        if rt in t.structs {
+            let key = fn_key(rt, name)
+            if key in t.fns { return call_user(&t, &env, key, args, rt + "." + name + "()") }
+            ty_args(&t, &env, args)
+            if name == "string" and len(args) == 0 { return "String" }
+            t_err(&t, rt + " has no function '" + name + "'")
+            return "?"
+        }
+        ty_args(&t, &env, args)
+        if name in ["sum", "product", "average"] and len(args) == 0 {
+            let coll = rt.starts_with("Set_of_") or rt.starts_with("Deque_of_") or rt.starts_with("Heap_of_")
+            if not coll { check_num_list(&t, name, rt) }
+        }
+        return builtin_method(rt, name)
+    }
+    if e is Bin(op, l, r) {
+        let lt = ty_expr(&t, &env, l)
+        let rt = ty_expr(&t, &env, r)
+        if l is Call(lm, lname, largs) {
+            if op == "or" and (lname.starts_with("ask") or lname.starts_with("said")) { return lt }
+        }
+        if op in ["and", "or"] {
+            if ty_known(lt) and lt != "Bool" { t_err(&t, "'" + op + "' needs Bool on the left, not " + lt) }
+            if ty_known(rt) and rt != "Bool" { t_err(&t, "'" + op + "' needs Bool on the right, not " + rt) }
+            return "Bool"
+        }
+        if op in ["in", "not in", "==", "!=", "<", ">", "<=", ">="] {
+            if op in ["<", ">", "<=", ">="] and ty_known(lt) and ty_known(rt) and ty_num(lt) != ty_num(rt) and lt != "Char" and rt != "Char" and not (lt in t.structs) {
+                t_err(&t, "cannot compare " + lt + " with " + rt)
+            }
+            return "Bool"
+        }
+        return arith_ty(&t, op, lt, rt)
+    }
+    if e is Un(op, x) {
+        let xt = ty_expr(&t, &env, x)
+        if op in ["not", "!"] { return "Bool" }
+        return xt
+    }
+    if e is Try(x) {
+        let tx = ty_expr(&t, &env, x)
+        if tx.starts_with("Option_of_") or tx.starts_with("Result_of_") { return slice(tx, 10, len(tx)) }
+        return "?"
+    }
+    if e is As(x, name) {
+        ty_expr(&t, &env, x)
+        return ty_norm(name)
+    }
+    if e is Lambda(names, body) {
+        let inner = env
+        for n in names { inner.vars[n] = "?" }
+        ty_expr(&t, &inner, body)
+        return "Fn"
+    }
+    if e is Tup(items) {
+        let parts: List of String = []
+        for it in items { parts.add(ty_expr(&t, &env, it)) }
+        return "Tuple_of_" + parts.join("_AND_")
+    }
+    if e is Lst(items) {
+        let first = "?"
+        for it in items {
+            let one = ty_expr(&t, &env, it)
+            first = ty_join(first, one)
+        }
+        return "List_of_" + first
+    }
+    if e is Dict(ks, vs) {
+        let kt = "?"
+        let vt = "?"
+        for k in ks { kt = ty_join(kt, ty_expr(&t, &env, k)) }
+        for v in vs { vt = ty_join(vt, ty_expr(&t, &env, v)) }
+        return "Map_of_" + kt + "_to_" + vt
+    }
+    if e is Blk(s) { return ty_value(&t, &env, s[0]) }
+    "?"
+}
+
+# the kind a statement gives when it is used as a value (last line of a block, if, match)
+fn ty_value(&t: Tbl, &env: Env, s: Stmt) -> String {
+    if s is Do(e, line) { return ty_stmt_expr(&t, &env, e) }
+    if s is If(conds, bodies, els, line) {
+        let res = "?"
+        for c in conds { ty_cond(&t, &env, c) }
+        for b in bodies { res = ty_join(res, ty_block(&t, &env, b)) }
+        if len(els) > 0 { res = ty_join(res, ty_block(&t, &env, els[0])) }
+        return res
+    }
+    if s is Match(subject, arms, els, line) {
+        let st = ty_expr(&t, &env, subject)
+        let res = "?"
+        for a in arms {
+            if a is Arm(pats, guard, body, aline) { res = ty_join(res, ty_arm(&t, &env, st, pats, guard, body)) }
+        }
+        if len(els) > 0 { res = ty_join(res, ty_block(&t, &env, els[0])) }
+        if len(els) == 0 { check_cover(&t, st, arms, line) }
+        return res
+    }
+    ty_stmt(&t, &env, s)
+    "Nothing"
+}
+
+# the choice of the enum that a case names ("" if the case is not a plain choice of that enum)
+fn pat_choice(&t: Tbl, st: String, pt: Expr) -> String {
+    if pt is Name(n) {
+        if n in t.vmap and t.vmap[n] == st { return n }
+        return ""
+    }
+    if pt is Call(m, cname, cargs) {
+        if cname in t.vmap and t.vmap[cname] == st { return cname }
+        return ""
+    }
+    if pt is Field(fb, fname) {
+        if fb is Name(en) {
+            if en == st and fname in t.vmap { return fname }
+        }
+    }
+    ""
+}
+
+# a match on an enum with no  err { }  must name every choice (a case with 'if' does not count) - GAPS 42, same words as the Rust compiler
+fn check_cover(&t: Tbl, st: String, arms: List of Stmt, line: Int) {
+    # S29: an Option must name both some and none, a Result both ok and fail (or the match has  err { }  / a bare name)
+    let want: List of String = []
+    if st.starts_with("Option_of_") { want = ["some", "none"] }
+    if st.starts_with("Result_of_") { want = ["ok", "fail"] }
+    if len(want) > 0 {
+        let got: List of String = []
+        for a in arms {
+            if a is Arm(pats, guard, body, aline) {
+                if len(guard) > 0 { continue }
+                for pt in pats {
+                    let h = pat_head(pt)
+                    if h in want { got.add(h) } else { return }
+                }
+            }
+        }
+        let lack: List of String = []
+        for w in want {
+            if not (w in got) { lack.add(w) }
+        }
+        if len(lack) > 0 {
+            set_line(&t, line)
+            t_err(&t, "match must cover every value: this match has no case for " + lack.join(", ") + " - add it, or add 'err { ... }'")
+        }
+        return
+    }
+    if not (st in t.enums) { return }
+    let seen: List of String = []
+    let open_arm = false
+    for a in arms {
+        if a is Arm(pats, guard, body, aline) {
+            for pt in pats {
+                let cn = pat_choice(&t, st, pt)
+                if len(guard) == 0 {
+                    if cn == "" { open_arm = true } else { seen.add(cn) }
+                }
+            }
+        }
+    }
+    if open_arm { return }
+    let missing: List of String = []
+    for v in t.enums[st].variants {
+        if not (v.name in seen) { missing.add(v.name) }
+    }
+    if len(missing) > 0 {
+        set_line(&t, line)
+        t_err(&t, "match must cover every value: these choices are missing: " + missing.join(", ") + " - add them, or add 'err { ... }'")
+    }
+}
+
+fn ty_stmt_expr(&t: Tbl, &env: Env, e: Expr) -> String { ty_expr(&t, &env, e) }
+
+fn ty_cond(&t: Tbl, &env: Env, c: Expr) {
+    let ct = ty_expr(&t, &env, c)
+    if ty_known(ct) and ct != "Bool" and ct != "Fn" { t_err(&t, "a condition must be true or false (Bool), not " + ct) }
+}
+
+# names written in a pattern get a kind: Circle(r), (0, y), some v, a bare name
+fn bind_pat(&t: Tbl, &inner: Env, p: Expr, subject: String) {
+    if p is Call(m, name, args) {
+        if name in t.vmap {
+            let en = t.enums[t.vmap[name]]
+            for v in en.variants {
+                if v.name == name {
+                    for k in 0..len(args) {
+                        if args[k] is Name(an) {
+                            let ft = "?"
+                            if k < len(v.fields) and v.fields[k].ty != "" { ft = ty_norm(v.fields[k].ty) }
+                            inner.vars[an] = ft
+                        }
+                    }
+                }
+            }
+            return
+        }
+        if name in ["some", "ok", "fail"] and len(args) == 1 {
+            if args[0] is Name(an) { inner.vars[an] = "?" }
+            return
+        }
+        for a in args { bind_pat(&t, &inner, a, "?") }
+        return
+    }
+    if p is Name(n) {
+        # a bare name is a choice of an enum, or a new name that holds the value
+        if not (n in t.vmap) and not (n in t.consts) and not (n in inner.vars) { inner.vars[n] = subject }
+        return
+    }
+    if p is Tup(items) {
+        for it in items { bind_pat(&t, &inner, it, "?") }
+        return
+    }
+    let _k = ty_expr(&t, &inner, p)
+}
+
+# a case of a match: names in the patterns get their kind
+fn ty_arm(&t: Tbl, &env: Env, subject: String, pats: List of Expr, guard: List of Expr, body: Stmt) -> String {
+    let inner = env
+    for p in pats { bind_pat(&t, &inner, p, subject) }
+    for g in guard { ty_cond(&t, &inner, g) }
+    let res = ty_block(&t, &inner, body)
+    # names first made inside the case do not live outside it
+    res
+}
+
+# ------------------------------------------------------------------------------------------- statements
+
+fn ty_block(&t: Tbl, &env: Env, body: Stmt) -> String {
+    let res = "Nothing"
+    if body is Block(stmts) {
+        for k in 0..len(stmts) {
+            if k == len(stmts) - 1 { res = ty_value(&t, &env, stmts[k]) } else { ty_stmt(&t, &env, stmts[k]) }
+        }
+    }
+    res
+}
+
+fn ty_compound(k: String) -> Bool {
+    k.starts_with("List_of_") or k.starts_with("Map_of_") or k.starts_with("Set_of_") or k.starts_with("Tuple_of_")
+}
+
+fn set_line(&t: Tbl, line: Int) {
+    if line > 0 { t.cur_line = line }
+}
+
+fn ty_stmt(&t: Tbl, &env: Env, s: Stmt) {
+    if s is Set(name, op, e, kind, ty, line) {
+        set_line(&t, line)
+        let et = ty_expr(&t, &env, e)
+        if ty != "" {
+            let declared = ty_norm(ty)
+            let basic = ["Int", "Float", "String", "Bool", "Char"]
+            if et in basic and declared in basic and et != declared and not (et == "Int" and declared == "Float") {
+                t_err(&t, "this value is " + et + " but you wrote " + declared)
+            }
+            # GAPS 109: a plain value given to a List/Map/Set/Tuple kind (or the other way round) is also a mistake
+            if (et in basic and ty_compound(declared)) or (declared in basic and ty_compound(et)) {
+                t_err(&t, "this value is " + et + " but you wrote " + declared)
+            }
+            et = declared
+        }
+        let declaring = kind != "" or ty != ""
+        if name in env.bare {
+            if not declaring {
+                t_err(&t, "'" + env.bare[name] + "' is a function input or a loop value, so its fields cannot change - make a copy first: let copy = " + env.bare[name])
+            } else {
+                let _gone = env.bare.remove(name)
+            }
+        }
+        if declaring {
+            # let x = ...  always makes a NEW x (the old x is hidden from here on, like Rust)
+            if kind != "let" {
+                let lk = kind
+                if kind == "" { lk = "typed" }
+                t_decl(&t, name, lk)
+            }
+            env.vars[name] = et
+        } else if op == "=" {
+            if name in env.vars {
+                let old = env.vars[name]
+                if ty_known(old) and ty_known(et) and old != et and not (ty_num(old) and ty_num(et)) and et != "Nothing" {
+                    if let_legacy() {
+                        t_decl(&t, name, "again")
+                        env.vars[name] = et
+                    } else if old in ["Int", "Float", "String", "Bool", "Char"] and et in ["Int", "Float", "String", "Bool", "Char"] {
+                        t_err(&t, "'" + name + "' holds " + old + " but this value is " + et + " - to make a new " + name + " write:  let " + name + " = ...")
+                    }
+                }
+                if old == "?" { env.vars[name] = et }
+            } else if let_legacy() {
+                t_decl(&t, name, "")
+                env.vars[name] = et
+            } else {
+                t_err(&t, "'" + name + "' is not made yet - a new variable is made with let:  let " + name + " = ...   (without let, x = ... only changes an x that exists)")
+                env.vars[name] = et
+            }
+        } else {
+            if not (name in env.vars) { t_err(&t, "'" + name + "' is not defined (a variable lives only inside the block where it was created)") }
+        }
+    }
+    if s is Destr(names, e, line, decl) {
+        set_line(&t, line)
+        let et = ty_expr(&t, &env, e)
+        let parts: List of String = []
+        if et.starts_with("Tuple_of_") { parts = slice(et, 9, len(et)).split("_AND_") }
+        let fresh = false
+        for k in 0..len(names) {
+            let one = "?"
+            if k < len(parts) { one = parts[k] }
+            if not decl and not (names[k] in env.vars) and names[k] != "_" {
+                fresh = true
+                if not let_legacy() { t_err(&t, "'" + names[k] + "' is not made yet - a new variable is made with let:  let (" + names.join(", ") + ") = ...") }
+            }
+            env.vars[names[k]] = one
+        }
+        if fresh { t_decl(&t, names.join(", "), "destr") }
+    }
+    if s is SetField(path, op, e, line) {
+        set_line(&t, line)
+        ty_expr(&t, &env, e)
+        let known_here = path[0] in env.vars or (path[0] == "self" and env.owner != "") or ("__single:" + path[0]) in t.traits
+        if not known_here and env.owner in t.structs {
+            for fnm in t.structs[env.owner].fnames {
+                if fnm == path[0] { known_here = true }
+            }
+        }
+        if not known_here { t_err(&t, "'" + path[0] + "' is not defined (a variable lives only inside the block where it was created)") }
+    }
+    if s is SetIndex(base, idx, op, e, line) {
+        set_line(&t, line)
+        ty_expr(&t, &env, base)
+        ty_expr(&t, &env, idx)
+        ty_expr(&t, &env, e)
+    }
+    if s is If(conds, bodies, els, line) {
+        set_line(&t, line)
+        ty_value(&t, &env, s)
+    }
+    if s is Match(subject, arms, els, line) {
+        set_line(&t, line)
+        ty_value(&t, &env, s)
+    }
+    if s is While(c, body, line) {
+        set_line(&t, line)
+        ty_cond(&t, &env, c)
+        ty_block(&t, &env, body)
+    }
+    if s is Forever(body) { ty_block(&t, &env, body) }
+    if s is Unsafe(body) { ty_block(&t, &env, body) }
+    if s is Repeat(c, body, line) {
+        set_line(&t, line)
+        ty_expr(&t, &env, c)
+        ty_block(&t, &env, body)
+    }
+    if s is For(v, from, to, incl, body, line) {
+        set_line(&t, line)
+        let ft = ty_expr(&t, &env, from)
+        ty_expr(&t, &env, to)
+        # the loop value lives only inside the loop (like in the codegen): a name used before the loop comes back after it
+        # S29: everything the loop body makes (not only the loop value) lives only inside the loop, like for-each (SPEC 7.1)
+        let saved_for = env.vars
+        env.vars[v] = ft
+        ty_block(&t, &env, body)
+        env.vars = saved_for
+    }
+    if s is ForEach(idx, v, list, body, line) {
+        set_line(&t, line)
+        let lt = ty_expr(&t, &env, list)
+        let et = "?"
+        et = ty_elem(lt)
+        if lt == "String" { et = "Char" }
+        # like the code generator: what a  for x in list  loop makes lives only inside the loop
+        let saved_vars = env.vars
+        if idx != "" { env.vars[idx] = "Int" }
+        env.vars[v] = et
+        ty_block(&t, &env, body)
+        env.vars = saved_vars
+    }
+    if s is Return(e, line) {
+        set_line(&t, line)
+        let rt = "Nothing"
+        if len(e) > 0 { rt = ty_expr(&t, &env, e[0]) }
+        env.rets.add(rt)
+    }
+    if s is Do(e, line) {
+        set_line(&t, line)
+        ty_expr(&t, &env, e)
+    }
+    if s is Assert(e, msg, line) {
+        set_line(&t, line)
+        ty_expr(&t, &env, e)
+    }
+    if s is Block(stmts) {
+        let _r = ty_block(&t, &env, s)
+    }
+}
+
+# ------------------------------------------------------------------------------------------- functions and the whole program
+
+# ------------------------------------------------------------------------------------------- S29: every way out gives a value
+
+# the name a case writes ("" when it is not a plain name)
+fn pat_head(p: Expr) -> String {
+    if p is Name(n) { return n }
+    if p is Call(m, n, a) { return n }
+    if p is Field(b, n) { return n }
+    ""
+}
+
+# does this list of cases cover every value?  (no err { }, so the cases themselves must). When it cannot be told, say yes: no false errors
+fn arms_cover(&t: Tbl, arms: List of Stmt, els: List of Stmt) -> Bool {
+    if len(els) > 0 { return true }
+    let heads: List of String = []
+    for a in arms {
+        if a is Arm(pats, guard, body, aline) {
+            if len(guard) > 0 { continue }
+            for p in pats {
+                if p is Tup(items) { return true }
+                if p is Truth(b) {
+                    if b { heads.add("true") } else { heads.add("false") }
+                    continue
+                }
+                let h = pat_head(p)
+                if h == "" { continue }
+                if p is Name(n) {
+                    # a bare name that is not a choice holds every value
+                    if not (n in t.vmap) and n != "none" { return true }
+                }
+                heads.add(h)
+            }
+        }
+    }
+    if "true" in heads and "false" in heads { return true }
+    if "some" in heads and "none" in heads { return true }
+    if "ok" in heads and "fail" in heads { return true }
+    for h in heads {
+        # a match on an enum that misses a choice is already reported by check_cover: say yes here so it is not told twice
+        if h in t.vmap { return true }
+    }
+    false
+}
+
+# does every way through this statement end with a value (a return, or the last expression)?  last = the statement is the last of the function
+fn lv_stmt(&t: Tbl, s: Stmt, last: Bool) -> Bool {
+    if s is Return(e, line) { return true }
+    if s is Do(e, line) {
+        if e is Call(m, n, a) {
+            if m == "" and n in ["panic", "__panic_plain", "exit"] { return true }
+        }
+        return last
+    }
+    if s is If(conds, bodies, els, line) {
+        if len(els) == 0 { return false }
+        for b in bodies {
+            if not lv_block(&t, b, last) { return false }
+        }
+        return lv_block(&t, els[0], last)
+    }
+    if s is Match(subject, arms, els, line) {
+        if not arms_cover(&t, arms, els) { return false }
+        for a in arms {
+            if a is Arm(pats, guard, body, aline) {
+                if not lv_block(&t, body, last) { return false }
+            }
+        }
+        if len(els) > 0 { return lv_block(&t, els[0], last) }
+        return true
+    }
+    if s is Forever(body) { return true }
+    if s is While(c, body, line) {
+        if c is Truth(b) { return b }
+        return false
+    }
+    if s is Unsafe(body) { return lv_block(&t, body, last) }
+    if s is Block(stmts) { return lv_block(&t, s, last) }
+    false
+}
+
+fn lv_block(&t: Tbl, body: Stmt, last: Bool) -> Bool {
+    if body is Block(stmts) {
+        for k in 0..len(stmts) {
+            if lv_stmt(&t, stmts[k], last and k == len(stmts) - 1) { return true }
+        }
+        return false
+    }
+    lv_stmt(&t, body, last)
+}
+
+fn ty_fn(&t: Tbl, def: Stmt, owner: String) {
+    if def is FnDef(name, params, ret, body, kw, line) {
+        set_line(&t, line)
+        let key = fn_key(owner, name)
+        let info = t.fns[key]
+        let env = env_new(owner)
+        if owner != "" {
+            let si = t.structs[owner]
+            for k in 0..len(si.fnames) { env.vars[si.fnames[k]] = si.ftypes[k] }
+        }
+        for k in 0..len(info.pnames) {
+            env.vars[info.pnames[k]] = info.ptypes[k]
+            # a struct given in: its fields can be written bare
+            if info.ptypes[k] in t.structs {
+                let psi = t.structs[info.ptypes[k]]
+                for j in 0..len(psi.fnames) {
+                    if not (psi.fnames[j] in env.vars) { env.vars[psi.fnames[j]] = psi.ftypes[j] }
+                }
+            }
+        }
+        # one struct given in WITHOUT & : its fields can be read bare, but not written (GAPS 33; the codegen takes the same single struct)
+        if owner == "" {
+            let nstruct = 0
+            let sk = -1
+            for k in 0..len(info.pnames) {
+                if info.ptypes[k] in t.structs {
+                    nstruct += 1
+                    sk = k
+                }
+            }
+            if nstruct == 1 and not params[sk].byref {
+                for fnm in t.structs[info.ptypes[sk]].fnames {
+                    if fnm != info.pnames[sk] and not (fnm in info.pnames) { env.bare[fnm] = info.pnames[sk] }
+                }
+            }
+        }
+        let last = ty_block(&t, &env, body)
+        # S29: a function that writes -> Kind must give a value on every way out
+        if info.declared and ty_known(info.ret) and info.ret != "Nothing" {
+            let has_block = false
+            if body is Block(_) { has_block = true }
+            if has_block and not lv_block(&t, body, true) {
+                set_line(&t, line)
+                t_err(&t, "'" + name + "' says it gives back " + info.ret + ", but some way through it ends without giving a value - add  return <value>  at the end, or write  else { return <value> }  for every if")
+            }
+        }
+        if not info.declared {
+            let res = "?"
+            for r in env.rets { res = ty_join(res, r) }
+            if res == "?" { res = last }
+            if res == "Nothing" and len(env.rets) > 0 and env.rets[0] != "Nothing" { res = env.rets[0] }
+            let now = t.fns[key]
+            now.ret = res
+            t.fns[key] = now
+        }
+    }
+}
+
+# S29: kinds Niv already has: a struct, enum or trait of the user cannot take these names
+fn niv_own_name(n: String) -> Bool {
+    n in ["Box", "Many", "Option", "Result", "List", "Map", "Set", "Deque", "Heap", "Tuple", "Int", "Float", "String", "Bool", "Char", "Nothing"]
+}
+
+fn check_own_name(&t: Tbl, name: String, line: Int) {
+    # only a generic one (struct Box of T): a plain struct that has such a name is not touched (older programs use it)
+    if not name.contains("_of_") { return }
+    let head = name.split("_of_")[0]
+    if niv_own_name(head) {
+        set_line(&t, line)
+        t_err(&t, "'" + head + "' is a Niv word (a kind that Niv already has) - choose another name, like Stack, Dabba or My" + head)
+    }
+}
+
+fn ty_pass(&t: Tbl, stmts: List of Stmt) {
+    let env = env_new("")
+    for s in stmts {
+        if s is StructDef(nm, _, _, _, ln) { check_own_name(&t, nm, ln) }
+        if s is EnumDef(nm, _, ln) { check_own_name(&t, nm, ln) }
+        if s is TraitDef(nm, _, ln) {
+            if not nm.starts_with("__") { check_own_name(&t, nm, ln) }
+        }
+        if s is FnDef(name, params, ret, body, kw, line) {
+            ty_fn(&t, s, "")
+            continue
+        }
+        if s is StructDef(name, fields, methods, kw, line) {
+            for m in methods { ty_fn(&t, m, name) }
+            continue
+        }
+        if s is ConstDef(name, ty, e, kw, line) {
+            set_line(&t, line)
+            let ct = ty_expr(&t, &env, e)
+            if ty != "" { ct = ty_norm(ty) }
+            t.consts[name] = ct
+            continue
+        }
+        if s is TestDef(name, body, line) {
+            ty_block(&t, &env, body)
+            continue
+        }
+        if s is EnumDef(name, variants, line) { continue }
+        if s is TraitDef(name, sigs, line) {
+            # a mark between the files of a package:  __file_3  = the next statements are from file number 3
+            if name.starts_with("__file_") {
+                let fnum = slice(name, 7, len(name))
+                let fus = fnum.find("_")
+                if fus >= 0 { fnum = slice(fnum, 0, fus) }
+                t.cur_file = fnum.parse_int().otherwise(-1)
+                if t.cur_file >= 0 and t.cur_file < len(t.fmaps) { t.map = t.fmaps[t.cur_file] }
+            }
+            continue
+        }
+        ty_stmt(&t, &env, s)
+    }
+}
+
+# gives the table; errors are lines "N: message" (N is the line of the original file)
+fn check_types(stmts: List of Stmt, libs: List of String, map: List of Int) -> Tbl {
+    let no_maps: List of List of Int = []
+    check_types_files(stmts, libs, map, no_maps)
+}
+
+# fmaps: the line map of every file of a package (the statements carry marks  __file_N , see ty_pass)
+fn check_types_files(stmts: List of Stmt, libs: List of String, map: List of Int, fmaps: List of List of Int) -> Tbl {
+    let t = tbl_new(libs, map)
+    t.fmaps = fmaps
+    collect(&t, stmts)
+    ty_pass(&t, stmts)
+    ty_pass(&t, stmts)
+    default_unlearned(&t)
+    t.final = true
+    ty_pass(&t, stmts)
+    t
+}
+
+# GAPS 47/49: a choice written without kinds that nothing ever builds (Sq(s) never written as Sq(..)) has no kind to learn: it gets Int (it can never be made, so nothing reads it)
+fn default_unlearned(&t: Tbl) {
+    for en in t.enums.keys() {
+        let ei = t.enums[en]
+        let out: List of VariantDef = []
+        let changed = false
+        for v in ei.variants {
+            let fs: List of Param = []
+            for p in v.fields {
+                if p.ty == "" {
+                    fs.add(Param(p.name, "Int", p.byref, p.init))
+                    changed = true
+                } else {
+                    fs.add(p)
+                }
+            }
+            out.add(VariantDef(v.name, fs))
+        }
+        if changed { t.enums[en] = EnumInfo(en, out) }
+    }
+}
+
+fn sig_text(info: FnInfo) -> String {
+    let parts: List of String = []
+    for k in 0..len(info.pnames) { parts.add(info.pnames[k] + ": " + info.ptypes[k]) }
+    let prefix = ""
+    if info.owner != "" { prefix = info.owner + "." }
+    "fn " + prefix + info.name + "(" + parts.join(", ") + ") -> " + info.ret
+}
+
+fn show_types(t: Tbl) -> String {
+    let out = ""
+    for key in t.fns.keys() { out = out + sig_text(t.fns[key]) + "\n" }
+    for key in t.structs.keys() {
+        let si = t.structs[key]
+        let parts: List of String = []
+        for k in 0..len(si.fnames) { parts.add(si.fnames[k] + ": " + si.ftypes[k]) }
+        out = out + "struct " + si.name + " { " + parts.join(", ") + " }\n"
+    }
+    for key in t.enums.keys() { out = out + "enum " + key + "\n" }
+    for key in t.consts.keys() { out = out + "const " + key + ": " + t.consts[key] + "\n" }
+    out
+}
+
+# ---- generics for struct and enum:  struct Stack of T { .. }  used as  Stack_of_Int  ----
+# Every use Name_of_Kind gets its own copy of the template with the kind put in place of T.
+
+fn is_id_char(c: Char) -> Bool {
+    let code = char_code(c)
+    if code >= 48 and code <= 57 { return true }
+    if code >= 65 and code <= 90 { return true }
+    if code >= 97 and code <= 122 { return true }
+    code == 95 or code > 127
+}
+
+# the words (names) of a source text
+fn id_tokens(src: String) -> List of String {
+    let out: List of String = []
+    let cur = ""
+    for c in src.chars() {
+        if is_id_char(c) {
+            cur = cur + text(c)
+        } else {
+            if cur != "" {
+                out.add(cur)
+                cur = ""
+            }
+        }
+    }
+    if cur != "" { out.add(cur) }
+    out
+}
+
+# T -> Int inside one word: the word itself, or a part of a kind word like List_of_T
+fn sub_word(w: String, params: List of String, args: List of String, tname: String, iname: String) -> String {
+    if w == tname { return iname }
+    for k in 0..len(params) {
+        if w == params[k] { return args[k] }
+    }
+    if not (w.contains("_of_") or w.contains("_to_")) { return w }
+    let parts = w.split("_")
+    let outp: List of String = []
+    for p in parts {
+        let done = false
+        for k in 0..len(params) {
+            if p == params[k] and not done {
+                outp.add(args[k])
+                done = true
+            }
+        }
+        if not done { outp.add(p) }
+    }
+    outp.join("_")
+}
+
+# the text with every word changed by sub_word
+fn sub_text(src: String, params: List of String, args: List of String, tname: String, iname: String) -> String {
+    let out = ""
+    let cur = ""
+    for c in src.chars() {
+        if is_id_char(c) {
+            cur = cur + text(c)
+        } else {
+            if cur != "" {
+                out = out + sub_word(cur, params, args, tname, iname)
+                cur = ""
+            }
+            out = out + text(c)
+        }
+    }
+    if cur != "" { out = out + sub_word(cur, params, args, tname, iname) }
+    out
+}
+
+fn tmpl_base(name: String) -> String {
+    if not name.contains("_of_") { return "" }
+    let at = name.find("_of_")
+    slice(name, 0, at)
+}
+
+fn tmpl_args(name: String) -> List of String {
+    let at = name.find("_of_")
+    slice(name, at + 4, len(name)).split("_to_")
+}
+
+# the kinds of a use, when the template takes this many: one kind may itself be like Pair_of_Int_to_String
+fn use_args(name: String, n: Int) -> List of String {
+    if n == 1 {
+        let at = name.find("_of_")
+        return [slice(name, at + 4, len(name))]
+    }
+    tmpl_args(name)
+}
+
+# every  Name_of_..  that starts inside a word (List_of_Pair_of_X also holds Pair_of_X)
+fn kind_words(w: String) -> List of String {
+    let out: List of String = []
+    let parts = w.split("_")
+    for j in 0..len(parts) {
+        if j + 1 < len(parts) {
+            if parts[j + 1] == "of" { out.add(slice(parts, j, len(parts)).join("_")) }
+        }
+    }
+    out
+}
+
+# Operator overloads (S22, Karan's decision Nov 26): a struct may write the same operator word (plus minus times divide remainder equals less)
+# several times when the kind of the one input is different:  fn times(k: Float)  and  fn times(o: Vec2)  inside struct Vec2.
+# Here they get the kind in their name (times__Float, times__Vec2); codegen picks one by the kind of the right side (op_pick).
+# A word written once keeps its name.  Other functions are not touched (a function name twice is still one function).
+fn ov_is_word(n: String) -> Bool {
+    n in ["plus", "minus", "times", "divide", "remainder", "equals", "less"]
+}
+
+fn ov_rename(stmts: List of Stmt) -> List of Stmt {
+    let out: List of Stmt = []
+    for s in stmts {
+        let done = false
+        if s is StructDef(name, fields, methods, kw, line) {
+            let seen: Map of String to Int = {}
+            for m in methods {
+                if m is FnDef(fname, params, ret, body, fkw, fline) {
+                    if ov_is_word(fname) {
+                        if fname in seen { seen[fname] += 1 } else { seen[fname] = 1 }
+                    }
+                }
+            }
+            let many = false
+            for m in methods {
+                if m is FnDef(fname, params, ret, body, fkw, fline) {
+                    if fname in seen and seen[fname] > 1 { many = true }
+                }
+            }
+            if many {
+                let ms: List of Stmt = []
+                for m in methods {
+                    if m is FnDef(fname, params, ret, body, fkw, fline) {
+                        if fname in seen and seen[fname] > 1 and len(params) == 1 and params[0].ty != "" {
+                            ms.add(FnDef(fname + "__" + ty_norm(params[0].ty), params, ret, body, fkw, fline))
+                        } else {
+                            ms.add(m)
+                        }
+                    } else {
+                        ms.add(m)
+                    }
+                }
+                out.add(StructDef(name, fields, ms, kw, line))
+                done = true
+            }
+        }
+        if not done { out.add(s) }
+    }
+    out
+}
+
+fn expand_generics(stmts: List of Stmt) -> List of Stmt {
+    ov_rename(expand_generics0(stmts))
+}
+
+fn expand_generics0(stmts: List of Stmt) -> List of Stmt {
+    # the templates
+    let tnames: List of String = []
+    let tdefs: List of Stmt = []
+    for s in stmts {
+        if s is StructDef(name, fields, methods, kw, line) {
+            if name.contains("_of_") {
+                tnames.add(name)
+                tdefs.add(s)
+            }
+        }
+        if s is EnumDef(name, variants, line) {
+            if name.contains("_of_") {
+                tnames.add(name)
+                tdefs.add(s)
+            }
+        }
+    }
+    if len(tnames) == 0 { return stmts }
+    # which template names are really templates: their kinds are single capital words (T, A, B)
+    let real: List of String = []
+    for tn in tnames {
+        let ok = true
+        for a in tmpl_args(tn) {
+            if len(a) != 1 or not (a >= "A" and a <= "Z") { ok = false }
+        }
+        if ok { real.add(tn) }
+    }
+    if len(real) == 0 { return stmts }
+    let extra: List of Stmt = []
+    let seen: List of String = []
+    let queue = f_program(stmts)
+    let rounds = 0
+    while rounds < 8 {
+        rounds = rounds + 1
+        let news: List of String = []
+        for tok in id_tokens(queue) {
+            for w in kind_words(tok) {
+                if w in seen or w in real { continue }
+                seen.add(w)
+                let b = tmpl_base(w)
+                for tn in real {
+                    if tmpl_base(tn) == b and len(use_args(w, len(tmpl_args(tn)))) == len(tmpl_args(tn)) {
+                        news.add(w + "|" + tn)
+                    }
+                }
+            }
+        }
+        if len(news) == 0 { break }
+        queue = ""
+        for nt in news {
+            let pr = nt.split("|")
+            let iname = pr[0]
+            let tn = pr[1]
+            let params = tmpl_args(tn)
+            let args = use_args(iname, len(params))
+            for d in tdefs {
+                let dn = ""
+                if d is StructDef(n1, f1, m1, k1, l1) { dn = n1 }
+                if d is EnumDef(n2, v2, l2) { dn = n2 }
+                if dn != tn { continue }
+                let text0 = f_program([d])
+                let text1 = sub_text(text0, params, args, tn, iname)
+                let pp = parse_source(text1)
+                if pp.err_line == 0 {
+                    extra.extend(pp.stmts)
+                    queue = queue + text1 + "\n"
+                }
+            }
+        }
+    }
+    let out: List of Stmt = []
+    for s in stmts {
+        let drop = false
+        if s is StructDef(name, fields, methods, kw, line) {
+            if name in real { drop = true }
+        }
+        if s is EnumDef(name, variants, line) {
+            if name in real { drop = true }
+        }
+        if not drop { out.add(s) }
+    }
+    # the copies go first so the rest can use them
+    let res: List of Stmt = []
+    res.extend(extra)
+    res.extend(out)
+    res
+}
+
+# ------------------------------------------------------------------------------------------- warnings by scope (GAPS 103)
+# Like the Rust way: every function (and the lines outside functions = main) is a scope of its own. A name counts as used when
+# it is READ somewhere in the scope (a plain `x = ...` does not read x, `x += 1` does). The first plain `x = ...` of a name in a
+# scope is its declaration; a declaration whose name is never read in that scope is "never used".
+
+struct VWarn {
+    line: Int
+    name: String
+}
+
+struct WScope {
+    used: Map of String to Int
+    seen: Map of String to Int
+    dnames: List of String
+    dlines: List of Int
+}
+
+fn ws_new() -> WScope {
+    let u: Map of String to Int = {}
+    let s: Map of String to Int = {}
+    let dn: List of String = []
+    let dl: List of Int = []
+    WScope(u, s, dn, dl)
+}
+
+# names written inside a text between curly brackets, like "{total:>8}": they are read (every word inside counts: a few too many is safe)
+fn ws_text(&w: WScope, s: String) {
+    let cs = s.chars()
+    let n = len(cs)
+    let i = 0
+    let depth = 0
+    while i < n {
+        let code = char_code(cs[i])
+        if code == 123 {
+            depth += 1
+            i += 1
+            continue
+        }
+        if code == 125 {
+            if depth > 0 { depth -= 1 }
+            i += 1
+            continue
+        }
+        if depth > 0 and (is_wordc(cs[i]) or code == 95) {
+            let start = i
+            while i < n and (is_wordc(cs[i]) or char_code(cs[i]) == 95) { i += 1 }
+            w.used[chars_part(cs, start, i)] = 1
+            continue
+        }
+        i += 1
+    }
+}
+
+fn ws_exprs(&w: WScope, es: List of Expr) {
+    for x in es { ws_expr(&w, x) }
+}
+
+fn ws_expr(&w: WScope, e: Expr) {
+    if e is Name(wn) {
+        w.used[wn] = 1
+        return
+    }
+    if e is Txt(wt) {
+        ws_text(&w, wt)
+        return
+    }
+    if e is Field(wb, wf) {
+        ws_expr(&w, wb)
+        return
+    }
+    if e is Index(wb, wi) {
+        ws_expr(&w, wb)
+        ws_expr(&w, wi)
+        return
+    }
+    if e is Call(wm, wn2, wargs) {
+        if wm == "" { w.used[wn2] = 1 }
+        # c.go(): the variable c is used (a library word like files is no variable, so marking it is harmless)
+        if wm != "" { w.used[wm] = 1 }
+        ws_exprs(&w, wargs)
+        return
+    }
+    if e is Method(wr, wm2, wargs2) {
+        ws_expr(&w, wr)
+        ws_exprs(&w, wargs2)
+        return
+    }
+    if e is Bin(wop, wl, wr2) {
+        ws_expr(&w, wl)
+        ws_expr(&w, wr2)
+        return
+    }
+    if e is Un(wop2, wx) {
+        ws_expr(&w, wx)
+        return
+    }
+    if e is Try(wx2) {
+        ws_expr(&w, wx2)
+        return
+    }
+    if e is As(wx3, wty) {
+        ws_expr(&w, wx3)
+        return
+    }
+    if e is Lambda(wlnames, wlbody) {
+        ws_expr(&w, wlbody)
+        return
+    }
+    if e is Tup(wti) {
+        ws_exprs(&w, wti)
+        return
+    }
+    if e is Lst(wli) {
+        ws_exprs(&w, wli)
+        return
+    }
+    if e is Dict(wdk, wdv) {
+        ws_exprs(&w, wdk)
+        ws_exprs(&w, wdv)
+        return
+    }
+    if e is Blk(wbs) {
+        ws_stmts(&w, wbs)
+        return
+    }
+}
+
+fn ws_stmts(&w: WScope, ss: List of Stmt) {
+    for x in ss { ws_stmt(&w, x) }
+}
+
+fn ws_declare(&w: WScope, name: String, line: Int) {
+    if name in w.seen { return }
+    w.seen[name] = 1
+    w.dnames.add(name)
+    w.dlines.add(line)
+}
+
+fn ws_stmt(&w: WScope, s: Stmt) {
+    if s is Set(sn, sop, se, skind, sty, sline) {
+        ws_expr(&w, se)
+        if sop != "=" {
+            w.used[sn] = 1
+        } else {
+            ws_declare(&w, sn, sline)
+        }
+        return
+    }
+    if s is Destr(dnames, de, dline, ddecl) {
+        ws_expr(&w, de)
+        for dn in dnames {
+            if dn != "_" { ws_declare(&w, dn, dline) }
+        }
+        return
+    }
+    if s is SetField(fpath, fop, fe, fline) {
+        if len(fpath) > 0 { w.used[fpath[0]] = 1 }
+        ws_expr(&w, fe)
+        return
+    }
+    if s is SetIndex(ib, ii, iop, ie, iline) {
+        ws_expr(&w, ib)
+        ws_expr(&w, ii)
+        ws_expr(&w, ie)
+        return
+    }
+    if s is If(icons, ibodies, iels, iline2) {
+        ws_exprs(&w, icons)
+        ws_stmts(&w, ibodies)
+        ws_stmts(&w, iels)
+        return
+    }
+    if s is Arm(apats, aguard, abody, aline) {
+        ws_exprs(&w, apats)
+        ws_exprs(&w, aguard)
+        ws_stmt(&w, abody)
+        return
+    }
+    if s is Match(msubj, marms, mels, mline) {
+        ws_expr(&w, msubj)
+        ws_stmts(&w, marms)
+        ws_stmts(&w, mels)
+        return
+    }
+    if s is While(wcond, wbody2, wline) {
+        ws_expr(&w, wcond)
+        ws_stmt(&w, wbody2)
+        return
+    }
+    if s is Forever(fbody) {
+        ws_stmt(&w, fbody)
+        return
+    }
+    if s is Unsafe(ubody) {
+        ws_stmt(&w, ubody)
+        return
+    }
+    if s is Repeat(rcount, rbody, rline) {
+        ws_expr(&w, rcount)
+        ws_stmt(&w, rbody)
+        return
+    }
+    if s is For(fvar, ffrom, fto, finc, fbody2, fline2) {
+        w.seen[fvar] = 1
+        ws_expr(&w, ffrom)
+        ws_expr(&w, fto)
+        ws_stmt(&w, fbody2)
+        return
+    }
+    if s is ForEach(eidx, evar, elist, ebody, eline) {
+        w.seen[evar] = 1
+        if eidx != "" { w.seen[eidx] = 1 }
+        ws_expr(&w, elist)
+        ws_stmt(&w, ebody)
+        return
+    }
+    if s is Return(rexprs, rline2) {
+        ws_exprs(&w, rexprs)
+        return
+    }
+    if s is Do(dexpr, dline2) {
+        ws_expr(&w, dexpr)
+        return
+    }
+    if s is Block(bstmts) {
+        ws_stmts(&w, bstmts)
+        return
+    }
+    if s is Assert(aexpr, amsg, aline2) {
+        ws_expr(&w, aexpr)
+        ws_exprs(&w, amsg)
+        return
+    }
+    if s is ConstDef(cname, cty, cexpr, ckw, cline) {
+        ws_expr(&w, cexpr)
+        return
+    }
+    if s is FnDef(nname, nparams, nret, nbody, nkw, nline) {
+        for np in nparams { w.seen[np.name] = 1 }
+        ws_stmt(&w, nbody)
+        return
+    }
+}
+
+# the declarations of a finished scope that were never read
+fn ws_result(&w: WScope) -> List of VWarn {
+    let out: List of VWarn = []
+    for k in 0..len(w.dnames) {
+        let nm = w.dnames[k]
+        if nm.starts_with("_") { continue }
+        if nm in w.used { continue }
+        out.add(VWarn(w.dlines[k], nm))
+    }
+    out
+}
+
+# S29 (GAPS 168): inside a struct's function a bare  value = x  changes a FIELD, it is not a new variable (so no "never used")
+fn ws_method(fields: List of Param, params: List of Param, body: Stmt) -> List of VWarn {
+    let w = ws_new()
+    for f in fields { w.seen[f.name] = 1 }
+    for p in params { w.seen[p.name] = 1 }
+    ws_stmt(&w, body)
+    ws_result(&w)
+}
+
+fn ws_fn(params: List of Param, body: Stmt) -> List of VWarn {
+    let w = ws_new()
+    for p in params { w.seen[p.name] = 1 }
+    ws_stmt(&w, body)
+    ws_result(&w)
+}
+
+# every "never used" variable of one file (functions, methods, tests, and the main lines that stand outside functions)
+fn warn_unused_vars(stmts: List of Stmt) -> List of VWarn {
+    let out: List of VWarn = []
+    let mainw = ws_new()
+    for s in stmts {
+        if s is FnDef(fname, fparams, fret, fbody, fkw, fline) {
+            out.extend(ws_fn(fparams, fbody))
+            continue
+        }
+        if s is StructDef(sname, sfields, smethods, skw, sline) {
+            for m in smethods {
+                if m is FnDef(mname, mparams, mret, mbody, mkw, mline) { out.extend(ws_method(sfields, mparams, mbody)) }
+            }
+            continue
+        }
+        if s is TestDef(tname, tbody, tline) {
+            out.extend(ws_fn([], tbody))
+            continue
+        }
+        if s is EnumDef(ename, evariants, eline) { continue }
+        if s is TraitDef(trname, trsigs, trline) { continue }
+        if s is FnSig(gname, gparams, gret, gline) { continue }
+        ws_stmt(&mainw, s)
+    }
+    out.extend(ws_result(&mainw))
+    out
+}
+
+# `import { time }` where the file never writes the word time (a few too few warnings is safe)
+fn warn_unused_imports(inames: List of String, ilines: List of Int, toks: List of Token) -> List of VWarn {
+    let mods = ["files", "path", "time", "random", "math", "args", "env", "stdin", "process", "json", "hash", "base64", "regex", "url", "http", "net", "threads", "db"]
+    let words: Map of String to Int = {}
+    for t in toks {
+        if t.kind == "Word" { words[t.text] = 1 }
+    }
+    let out: List of VWarn = []
+    for k in 0..len(inames) {
+        let nm = inames[k]
+        if not (nm in mods) { continue }
+        if nm in words { continue }
+        if nm == "threads" and ("Task" in words or "Chan" in words or "Shared" in words) { continue }
+        out.add(VWarn(ilines[k], nm))
+    }
+    out
+}

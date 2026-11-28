@@ -1,0 +1,20 @@
+{"amit": 30, "ravi": 25} 2
+31 28
+ravi is there
+no zed
+some(25) none 0
+amit = 31
+neha = 28
+ravi = 25
+amit
+neha
+ravi
+["amit", "neha", "ravi"] [31, 28, 25]
+some(25) {"amit": 31, "neha": 28}
+{"cat": 1, "dog": 1, "end": 1, "the": 3}
+{1: ["z"], 2: ["b"]}
+Shop { stock: {"apple": 5, "pear": 7}, name: "S" }
+12 3
+{} 0
+{"a": 1.0, "b": 2.5}
+exit 0

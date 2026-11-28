@@ -1,0 +1,3413 @@
+# Niv compiler written in Niv - the words of  nivui { ... }  (B2a: panels only).
+# windowwords.niv finds the nivui blocks of src/main.niv (pass 1, before the parser) and hands their insides to pw_collect; here  panel(..)  /  outpanel(..)
+# lines are written as ONE call chain of the ui package (libs/ui/panel.niv), which calls the OS layer (runtime_os/nvpanel.c):
+#
+#   nivui {                                                          pnl_end(pnl_frame(pnl_fixed(pnl_new("panel", "left"), float(120)), false))
+#       panel(left, fixed size 120, frame(false))             ==>
+#   }
+#
+# The calls are put just before  win_run(__window)  of the window block (the window block can be written before or after nivui), so the panels
+# are known when the window opens.  Everything else in the block (let, if, fn ...) stays as it is; a plain  is_dark / is_light  becomes a call.
+# Words for panels (Karan, 26 Nov, BOARD aw-az, ac):  fixed size  range  frame(true|false)  color  opacity  stroke  stroke color  radius  padding  free  claim
+# Panel inside a Panel (BOARD cq): a Panel(..) written straight in the  .show { }  of another panel is made ONCE (its let is moved before the frame loop: __nv_make, pw_frame_loop),
+#   knows its parent (pnl_parent) and sits in what the panels before it left of the PARENT's rect; its show body runs inside the outer body: pnl_begin(inner) .. pnl_begin(outer).
+#   Inside a Layout / if / loop of a show it is an error; OutPanel inside a panel: Karan will say.  (Layout inside a Layout, BOARD cr: runtime_os/nvbtn.c.)
+# visible <Bool> (BOARD cn):  Panel(left, fixed size 120, visible open sidebar).show { }  - like OutPanel's open, read at the start of the show body on every frame
+# NOT built yet (Karan has not decided; each gives a plain message):  center words, range on a center panel, scroll, shadow (a panel has none), what frame shows.
+# padding 10 = all four sides (Karan bw).  A range panel is resized by dragging its inner edge (nvpanel.c nvp_drag_by, drawn by nvpanel_mac.m).
+
+fn pw_sides() -> List of String {
+    ["left", "right", "top", "bottom", "center"]
+}
+
+fn pw_words_list() -> String {
+    "fixed size, range (min, max), frame(true) / frame(false), color, opacity, stroke, stroke color, radius, padding, free, claim, visible (before .show { })"
+}
+
+# words Karan has not decided for panels yet: the message says so (not "unknown word")
+fn pw_pending(key: String) -> String {
+    if key in ["center", "center_x", "center_y", "centre"] {
+        return "the center words of a panel (center x / center_x ...) are not decided yet - Karan will say how to write them"
+    }
+    if key == "scroll" { return "scroll of a panel is not decided yet - Karan will say how to write it" }
+    if key == "shadow" { return "shadow of a panel is not decided yet - Karan will say how to write it" }
+    if key in ["glass", "blur"] { return key + " of a panel is not decided yet (BOARD: Q10 glass vs button is open)" }
+    if key in ["gap", "align", "alignment"] { return key + " is not a panel word: a panel is not a layout (gap and alignment belong to horizontal / vertical)" }
+    ""
+}
+
+# put every token on one line (the statement is one line: the layout of nivc cuts statements at line ends)
+fn pw_line(toks: List of Token, line: Int) -> List of Token {
+    let out: List of Token = []
+    for t in toks { out.add(Token(t.kind, t.text, line)) }
+    out
+}
+
+# fname(cur, arg, arg ...)
+fn pw_call(fname: String, cur: List of Token, args: List of List of Token, line: Int) -> List of Token {
+    let out: List of Token = [ww_w(fname, line), ww_y("(", line)]
+    out.extend(cur)
+    for a in args {
+        out.add(ww_y(",", line))
+        out.extend(pw_line(a, line))
+    }
+    out.add(ww_y(")", line))
+    out
+}
+
+fn pw_noargs() -> List of List of Token {
+    let none: List of List of Token = []
+    none
+}
+
+fn pw_cat(a: List of List of Token, b: List of List of Token) -> List of List of Token {
+    let out: List of List of Token = []
+    for x in a { out.add(x) }
+    for y in b { out.add(y) }
+    out
+}
+
+fn pw_args_err(msg: String) -> WwArgs {
+    WwArgs(pw_noargs(), msg)
+}
+
+fn pw_ok(toks: List of Token, key: String) -> WwClause {
+    WwClause(toks, key, "")
+}
+
+fn pw_fail(key: String, err: String) -> WwClause {
+    ww_clause_fail(key, err)
+}
+
+fn pw_int(n: Int, line: Int) -> List of Token {
+    [Token("Int", text(n), line)]
+}
+
+# the closest panel word to a mistyped one ("" = nothing close)
+fn pw_guess(key: String) -> String {
+    let best = ""
+    let bd = 3
+    for w in ["fixed", "range", "frame", "color", "opacity", "stroke", "radius", "padding", "free", "claim", "visible"] {
+        let d = ww_dist(key, w)
+        if d < bd {
+            bd = d
+            best = w
+        }
+    }
+    best
+}
+
+# a number written as value(s): all atoms of rest must be numbers (not text); "" = fine
+fn pw_numbers_err(key: String, items: List of List of Token) -> String {
+    for a in items {
+        if len(a) == 1 and a[0].kind == "Str" { return key + " wants a number, but this is text" }
+    }
+    ""
+}
+
+# one number: the tokens of the place (a number, a name, a ( ) group)  ->  OK or the message
+fn pw_one_number(key: String, rest: List of Token, hint: String) -> WwArgs {
+    if len(rest) == 0 { return pw_args_err(key + " needs a number" + hint) }
+    let at = ww_atoms(rest)
+    if at.err != "" { return pw_args_err(key + ": " + at.err) }
+    let bad = pw_numbers_err(key, at.items)
+    if bad != "" { return pw_args_err(bad) }
+    if len(at.items) != 1 { return pw_args_err(key + " takes one number" + hint + ", not " + text(len(at.items)) + " things (a calculation goes in ( ))") }
+    at
+}
+
+# color ..  /  stroke color ..  : base is "pnl_color" or "pnl_stroke_color"
+fn pw_color(key: String, base: String, rest: List of Token, cur: List of Token, line: Int, extra: List of List of Token) -> WwClause {
+    let n = len(rest)
+    let example = key + " light(" + dq() + "F2F2F7" + dq() + ") dark(" + dq() + "2C2C2E" + dq() + ")"
+    if n == 0 { return pw_fail(key, key + " needs a colour, like  " + example + "   or  " + key + " " + dq() + "#1C1C1E" + dq() + "   or  " + key + " rgba(28, 28, 30, 80)") }
+    if rest[0].kind == "Word" and (rest[0].text == "light" or rest[0].text == "dark") {
+        let sides: List of List of Token = []
+        let names: List of String = []
+        let j = 0
+        while j < n {
+            let t = rest[j]
+            if ww_sym(t, ",") and len(names) == 1 {
+                j += 1
+                continue
+            }
+            if not (t.kind == "Word" and (t.text == "light" or t.text == "dark") and j + 1 < n and ww_sym(rest[j + 1], "(")) {
+                return pw_fail(key, "after light(..) write dark(..) (and the other way round), like  " + example)
+            }
+            let close = ww_close(rest, j + 1)
+            if close < 0 { return pw_fail(key, t.text + "( is not closed - write ) at its end") }
+            if t.text in names { return pw_fail(key, t.text + "(..) is written twice - one light(..) and one dark(..)") }
+            let v = ww_side_value(slice(rest, j + 2, close), line)
+            if v.err != "" { return pw_fail(key, t.text + ": " + v.err) }
+            let side: List of Token = [ww_w("win_side_" + t.text, line), ww_y("(", line)]
+            side.extend(v.toks)
+            side.add(ww_y(")", line))
+            sides.add(side)
+            names.add(t.text)
+            j = close + 1
+        }
+        if len(sides) != 2 { return pw_fail(key, key + " needs both  light(..)  and  dark(..)  - for one colour in both modes write  " + key + " " + dq() + "1C1C1E" + dq()) }
+        let arg: List of Token = [ww_w("win_sides", line), ww_y("(", line)]
+        arg.extend(sides[0])
+        arg.add(ww_y(",", line))
+        arg.extend(sides[1])
+        arg.add(ww_y(")", line))
+        return pw_ok(pw_call(base + "_pair", cur, pw_cat(extra, [arg]), line), key)
+    }
+    if ww_is_rgb(rest) {
+        let bad = ww_rgb_err(rest)
+        if bad != "" { return pw_fail(key, bad) }
+        return pw_ok(pw_call(base + "_one", cur, pw_cat(extra, [ww_rgb_value(rest)]), line), key)
+    }
+    if n == 1 and rest[0].kind == "Str" {
+        let bad2 = ww_color_text_err(rest[0].text)
+        if bad2 != "" { return pw_fail(key, key + " " + dq() + rest[0].text + dq() + " is not a colour: " + bad2) }
+        return pw_ok(pw_call(base + "_text", cur, pw_cat(extra, [rest]), line), key)
+    }
+    if n == 1 and rest[0].kind == "Word" {
+        if rest[0].text == "default" or rest[0].text == "invert" {
+            # Karan (Nov 26): default = light FFFFFF / dark 121213;  invert = light 121213 / dark FFFFFF
+            return pw_ok(pw_call(base + "_" + rest[0].text, cur, extra, line), key)
+        }
+        # a name that holds a colour text (like  let c = "1C1C1E"  ... or the result of  if is_dark )
+        return pw_ok(pw_call(base + "_text", cur, pw_cat(extra, [rest]), line), key)
+    }
+    pw_fail(key, key + " is a colour in quotes, or rgb(..) / rgba(..), or light(..) dark(..) - like  " + example)
+}
+
+# the clause of one panel: c = the tokens between two commas of  panel( .. ).  cur = the call chain so far;  the result holds the longer chain
+fn pw_clause(c: List of Token, side: String, cur: List of Token) -> WwClause {
+    let line = c[0].line
+    let i = 0
+    let neg = false
+    if ww_sym(c[0], "!") {
+        neg = true
+        i = 1
+    }
+    if i >= len(c) or c[i].kind != "Word" {
+        return pw_fail("", "write a panel word here (" + pw_words_list() + ")")
+    }
+    let key = c[i].text
+    let skip = 1
+    if i + 1 < len(c) and c[i + 1].kind == "Word" {
+        let pair = key + " " + c[i + 1].text
+        if pair in ["fixed size", "stroke color"] {
+            key = pair
+            skip = 2
+        }
+    }
+    let rest: List of Token = []
+    for k in (i + skip)..len(c) { rest.add(c[k]) }
+    let nrest = len(rest)
+    let pending = pw_pending(key)
+    if pending != "" { return pw_fail(key, pending) }
+
+    if neg {
+        # Karan (26 Nov 13:03): no ! word for panels; frame is off by default, frame(true) turns it on, frame(false) = off
+        if key == "frame" { return pw_fail(key, "!frame is not written - frame is off by default; write  frame(true)  to turn it on (or  frame(false) )") }
+        return pw_fail(key, "!" + key + " is not a panel word - panels have no ! words (frame is written frame(true) or frame(false))")
+    }
+    if key == "frame" {
+        if nrest == 3 and ww_sym(rest[0], "(") and ww_sym(rest[2], ")") and (rest[1].text == "true" or rest[1].text == "false") {
+            return pw_ok(pw_call("pnl_frame", cur, [[ww_w(rest[1].text, line)]], line), "frame")
+        }
+        return pw_fail(key, "write  frame(true)  or  frame(false)  ; what frame shows is not decided yet")
+    }
+    if key == "fixed" { return pw_fail(key, "write  fixed size 120  (the two words together)") }
+    if key == "fixed size" {
+        if side == "center" { return pw_fail(key, "a center panel takes all the room that is left - fixed size is for left / right (width) and top / bottom (height)") }
+        let hint = " (the width of a left / right panel, the height of a top / bottom panel)"
+        let at = pw_one_number(key, rest, hint)
+        if at.err != "" { return pw_fail(key, at.err) }
+        return pw_ok(pw_call("pnl_fixed", cur, [ww_float(at.items[0], line)], line), key)
+    }
+    if key == "range" {
+        let shape = "write  range (min, max)  with the two numbers in ( ), like  range (120, 480)"
+        if nrest == 0 or not ww_sym(rest[0], "(") or ww_close(rest, 0) != nrest - 1 { return pw_fail(key, shape) }
+        let two = ww_split_commas(slice(rest, 1, nrest - 1))
+        if len(two) != 2 { return pw_fail(key, "range takes two numbers (min, max), not " + text(len(two)) + " - like  range (120, 480)") }
+        let bad = pw_numbers_err(key, two)
+        if bad != "" { return pw_fail(key, bad) }
+        for a in two {
+            if len(a) == 0 { return pw_fail(key, shape) }
+        }
+        return pw_ok(pw_call("pnl_range", cur, [ww_float(two[0], line), ww_float(two[1], line)], line), key)
+    }
+    if key == "opacity" {
+        let at2 = pw_one_number(key, rest, " from 0 to 100 (0 = nothing shows)")
+        if at2.err != "" { return pw_fail(key, at2.err) }
+        return pw_ok(pw_call("pnl_opacity", cur, [ww_float(at2.items[0], line)], line), key)
+    }
+    if key == "color" { return pw_color(key, "pnl_color", rest, cur, line, pw_noargs()) }
+    if key == "stroke color" { return pw_color(key, "pnl_stroke_color", rest, cur, line, pw_noargs()) }
+    if key == "stroke" {
+        let shape = "stroke takes one width (all sides), or  stroke (top, left, bottom, right),  or  stroke top 1.2 bottom 1.1  (only the sides you write)"
+        if nrest == 0 { return pw_fail(key, shape) }
+        if ww_sym(rest[0], "(") {
+            if ww_close(rest, 0) != nrest - 1 { return pw_fail(key, shape) }
+            let four = ww_split_commas(slice(rest, 1, nrest - 1))
+            if len(four) != 4 { return pw_fail(key, "stroke ( ) takes 4 widths, not " + text(len(four)) + " - in the order top, left, bottom, right") }
+            let bad = pw_numbers_err(key, four)
+            if bad != "" { return pw_fail(key, bad) }
+            let fl: List of List of Token = []
+            for a in four { fl.add(ww_float(a, line)) }
+            return pw_ok(pw_call("pnl_stroke_four", cur, fl, line), key)
+        }
+        if rest[0].kind == "Word" and rest[0].text in ["top", "left", "bottom", "right"] {
+            let names = ["top", "left", "bottom", "right"]
+            let chain = cur
+            let seen: List of String = []
+            let j = 0
+            while j < nrest {
+                let t = rest[j]
+                if not (t.kind == "Word" and t.text in names) { return pw_fail(key, "stroke knows only  top  left  bottom  right  after a side word, not '" + t.text + "' - like  stroke top 1.2 bottom 1.1") }
+                if t.text in seen { return pw_fail(key, "stroke " + t.text + " is written twice") }
+                seen.add(t.text)
+                let rest2 = slice(rest, j + 1, nrest)
+                let at3 = pw_one_first(key + " " + t.text, rest2)
+                if at3.err != "" { return pw_fail(key, at3.err) }
+                let idx = 0
+                for q in 0..4 { if names[q] == t.text { idx = q } }
+                chain = pw_call("pnl_stroke_side", chain, [pw_int(idx, line), ww_float(at3.items[0], line)], line)
+                j += 1 + len(at3.items[0])
+            }
+            return pw_ok(chain, key)
+        }
+        let at4 = pw_one_number(key, rest, "")
+        if at4.err != "" { return pw_fail(key, at4.err) }
+        return pw_ok(pw_call("pnl_stroke_all", cur, [ww_float(at4.items[0], line)], line), key)
+    }
+    if key == "radius" {
+        let shape = "radius takes one number (all corners), or the corners by name:  radius tl 8 tr 4 bl 0 br 12  (the corners you do not write are 0)"
+        if nrest == 0 { return pw_fail(key, shape) }
+        let corners = ["tl", "tr", "bl", "br"]
+        let longs = ["topleft", "topright", "bottomleft", "bottomright"]
+        if rest[0].kind == "Word" and (rest[0].text in corners or rest[0].text in longs) {
+            let chain = pw_call("pnl_radius_start", cur, pw_noargs(), line)
+            let seen: List of String = []
+            let j = 0
+            while j < nrest {
+                let t = rest[j]
+                let idx = -1
+                for q in 0..4 {
+                    if t.kind == "Word" and (t.text == corners[q] or t.text == longs[q]) { idx = q }
+                }
+                if idx < 0 { return pw_fail(key, "radius knows the corners  tl tr bl br  (or topleft topright bottomleft bottomright), not '" + t.text + "'") }
+                if corners[idx] in seen { return pw_fail(key, "radius " + t.text + " is written twice") }
+                seen.add(corners[idx])
+                let rest2 = slice(rest, j + 1, nrest)
+                let at5 = pw_one_first(key + " " + t.text, rest2)
+                if at5.err != "" { return pw_fail(key, at5.err) }
+                chain = pw_call("pnl_radius_corner", chain, [pw_int(idx, line), ww_float(at5.items[0], line)], line)
+                j += 1 + len(at5.items[0])
+            }
+            return pw_ok(chain, key)
+        }
+        if len(rest) > 1 and rest[0].kind != "Word" and ww_is_number_lit([rest[0]]) and ww_atoms(rest).err == "" and len(ww_atoms(rest).items) > 1 {
+            return pw_fail(key, "four numbers in a row are not used for a panel (the order is not the same as for the window) - write the corners by name:  radius tl 8 tr 4 bl 0 br 12")
+        }
+        let at6 = pw_one_number(key, rest, "")
+        if at6.err != "" { return pw_fail(key, at6.err) }
+        return pw_ok(pw_call("pnl_radius_all", cur, [ww_float(at6.items[0], line)], line), key)
+    }
+    if key == "padding" {
+        let shape = "padding is one number for all four sides (padding 10) or its sides written out - like  padding left 12 top 8  (left right top bottom; a side you do not write is 0)"
+        if nrest == 0 { return pw_fail(key, shape) }
+        let names = ["left", "right", "top", "bottom"]
+        if not (rest[0].kind == "Word" and rest[0].text in names) {
+            let at8 = pw_one_number(key, rest, " in px for all four sides (single sides: padding left 12 top 8)")
+            if at8.err != "" { return pw_fail(key, at8.err) }
+            return pw_ok(pw_call("pnl_padding", cur, [pw_int(4, line), ww_float(at8.items[0], line)], line), key)
+        }
+        let chain = cur
+        let seen: List of String = []
+        let j = 0
+        while j < nrest {
+            let t = rest[j]
+            if not (t.kind == "Word" and t.text in names) { return pw_fail(key, "padding knows  left right top bottom , not '" + t.text + "' - like  padding left 12 top 8") }
+            if t.text in seen { return pw_fail(key, "padding " + t.text + " is written twice") }
+            seen.add(t.text)
+            let rest2 = slice(rest, j + 1, nrest)
+            let at7 = pw_one_first(key + " " + t.text, rest2)
+            if at7.err != "" { return pw_fail(key, at7.err) }
+            let idx = 0
+            for q in 0..4 { if names[q] == t.text { idx = q } }
+            chain = pw_call("pnl_padding", chain, [pw_int(idx, line), ww_float(at7.items[0], line)], line)
+            j += 1 + len(at7.items[0])
+        }
+        return pw_ok(chain, key)
+    }
+    if key == "free" or key == "claim" {
+        if nrest > 0 { return pw_fail(key, key + " takes nothing after it") }
+        let flag = "true"
+        if key == "claim" { flag = "false" }
+        return pw_ok(pw_call("pnl_free", cur, [[ww_w(flag, line)]], line), "free")
+    }
+    let guess = pw_guess(key)
+    let hint = ""
+    if guess != "" { hint = " Did you mean  " + guess + " ?" }
+    pw_fail(key, "'" + key + "' is not a panel word." + hint + " The panel words are: " + pw_words_list())
+}
+
+# the FIRST value of rest (a number, a name, a ( ) group): the atoms that ww_atoms makes, but an error only when the first one is missing or text
+fn pw_one_first(key: String, rest: List of Token) -> WwArgs {
+    if len(rest) == 0 { return pw_args_err(key + " needs a number") }
+    let at = ww_atoms(rest)
+    if len(at.items) == 0 { return pw_args_err(key + ": " + at.err) }
+    let a0 = at.items[0]
+    if len(a0) == 1 and a0[0].kind == "Str" { return pw_args_err(key + " wants a number, but this is text") }
+    if len(a0) == 1 and a0[0].kind == "Word" and a0[0].text in ["top", "left", "bottom", "right", "tl", "tr", "bl", "br", "topleft", "topright", "bottomleft", "bottomright"] {
+        return pw_args_err(key + " needs a number before the next word '" + a0[0].text + "'")
+    }
+    WwArgs([a0], "")
+}
+
+# one  panel( .. )  line: kind = "panel" / "outpanel", items = what is between the commas  ->  the statement
+fn pw_statement(kind: String, items: List of List of Token, line: Int) -> WwClause {
+    let nm = "Panel"
+    if kind == "outpanel" { nm = "OutPanel" }
+    let shape = nm + "(left, fixed size 120)  - the side first: left, right, top, bottom or center"
+    if len(items) == 0 { return pw_fail(kind, nm + " needs its side first, like  " + shape) }
+    let s = items[0]
+    if len(s) != 1 or s[0].kind != "Word" or not (s[0].text in pw_sides()) {
+        return pw_fail(kind, "the first thing in " + nm + "( ) is its side: left, right, top, bottom or center - like  " + shape)
+    }
+    let side = s[0].text
+    let cur: List of Token = [ww_w("pnl_new", line), ww_y("(", line), Token("Str", kind, line), ww_y(",", line), Token("Str", side, line), ww_y(")", line)]
+    let keys: List of String = []
+    for k in 1..len(items) {
+        let c = items[k]
+        if len(c) == 0 { return pw_fail(kind, "a panel word is missing between two commas") }
+        let cl = pw_clause(c, side, cur)
+        if cl.err != "" { return pw_fail(cl.key, cl.err) }
+        if cl.key in keys { return pw_fail(cl.key, "'" + cl.key + "' is written twice in this " + nm) }
+        keys.add(cl.key)
+        cur = cl.toks
+    }
+    let has_size = ("fixed size" in keys) or ("range" in keys)
+    if side != "center" and not has_size {
+        return pw_fail(kind, "a " + side + " panel needs its size:  fixed size N  (or  range (min, max) ), like  " + nm + "(" + side + ", fixed size 120)")
+    }
+    if side == "center" and has_size { return pw_fail(kind, "range of a center panel is not decided yet - Karan will say how it works (range is for left / right / top / bottom panels for now)") }
+    if kind == "outpanel" and side == "center" { return pw_fail(kind, "an OutPanel sits outside the content, so its side is left, right, top or bottom (not center)") }
+    let out: List of Token = [ww_w("pnl_end", line), ww_y("(", line)]
+    out.extend(cur)
+    out.add(ww_y(")", line))
+    pw_ok(out, kind)
+}
+
+# how many { } are open at toks[k] (0 = at the top of the nivui block)
+fn pw_depth_at(toks: List of Token, k: Int) -> Int {
+    let d = 0
+    for q in 0..k {
+        if ww_sym(toks[q], lb()) { d += 1 }
+        if ww_sym(toks[q], rb()) { d -= 1 }
+    }
+    d
+}
+
+# ======================= if x { Panel(..) }  ->  Panel(.., visible x)  (BOARD cn / co) =======================
+# An if that holds Panels does not make or drop a panel: the panel stays and the condition becomes its  visible  (read again on every frame).
+#   if self.open sidebar { Panel(left, fixed size 200).show { } }   ==>   Panel(left, fixed size 200, visible (self.open sidebar)).show { }
+# if / elif / else (also  else if ), several Panels in one block, ifs inside ifs: a branch is visible when its own condition is true and none of the earlier ones were
+# (the condition of the earlier branches is  not (..) ).  A Panel without .show gets an empty  .show { } .  A Panel that already has  visible x  becomes  visible ((x) and (the if)) .
+# An if that holds a Panel may hold nothing but Panels (and such ifs): anything else is an error.
+
+struct PwLift {
+    toks: List of Token
+    err: String
+    line: Int
+}
+
+struct PwOne {
+    toks: List of Token
+    next: Int
+    err: String
+    line: Int
+}
+
+fn pw_has_panel(toks: List of Token) -> Bool {
+    let n = len(toks)
+    for k in 0..n {
+        let t = toks[k]
+        if t.kind == "Word" and (t.text == "Panel" or t.text == "OutPanel") and k + 1 < n and ww_sym(toks[k + 1], "(") { return true }
+    }
+    false
+}
+
+# (a) and (b);  a or b may be empty
+fn pw_and(a: List of Token, b: List of Token, line: Int) -> List of Token {
+    if len(a) == 0 { return b }
+    if len(b) == 0 { return a }
+    let out: List of Token = [ww_y("(", line)]
+    out.extend(a)
+    out.add(ww_y(")", line))
+    out.add(ww_w("and", line))
+    out.add(ww_y("(", line))
+    out.extend(b)
+    out.add(ww_y(")", line))
+    out
+}
+
+# not (c)
+fn pw_not(c: List of Token, line: Int) -> List of Token {
+    let out: List of Token = [ww_w("not", line), ww_y("(", line)]
+    out.extend(c)
+    out.add(ww_y(")", line))
+    out
+}
+
+# the same tokens, but a plain is_dark / is_light becomes the call (they are read again on every frame)
+fn pw_fix_calls(toks: List of Token) -> List of Token {
+    let out: List of Token = []
+    let n = len(toks)
+    for k in 0..n {
+        let t = toks[k]
+        out.add(t)
+        if t.kind == "Word" and (t.text == "is_dark" or t.text == "is_light") {
+            let called = k + 1 < n and ww_sym(toks[k + 1], "(")
+            let after_dot = k > 0 and ww_sym(toks[k - 1], ".")
+            if not called and not after_dot {
+                out.add(ww_y("(", t.line))
+                out.add(ww_y(")", t.line))
+            }
+        }
+    }
+    out
+}
+
+# Panel(..) at toks[k] inside an if: the same panel with  visible (g)  and a .show { }
+fn pw_panel_guard(toks: List of Token, k: Int, g: List of Token) -> PwOne {
+    let none: List of Token = []
+    let t = toks[k]
+    let n = len(toks)
+    let close = ww_close(toks, k + 1)
+    if close < 0 { return PwOne(none, k + 1, t.text + "( is not closed - write ) at its end", t.line) }
+    let items = ww_split_commas(slice(toks, k + 2, close))
+    let out: List of Token = [t, ww_y("(", t.line)]
+    let found = false
+    for ii in 0..len(items) {
+        if ii > 0 { out.add(ww_y(",", t.line)) }
+        let it = items[ii]
+        if len(it) > 1 and it[0].kind == "Word" and it[0].text == "visible" {
+            found = true
+            out.add(it[0])
+            out.add(ww_y("(", t.line))
+            out.add(ww_y("(", t.line))
+            out.extend(slice(it, 1, len(it)))
+            out.add(ww_y(")", t.line))
+            out.add(ww_w("and", t.line))
+            out.add(ww_y("(", t.line))
+            out.extend(g)
+            out.add(ww_y(")", t.line))
+            out.add(ww_y(")", t.line))
+        } else {
+            out.extend(it)
+        }
+    }
+    if not found {
+        if len(items) > 0 { out.add(ww_y(",", t.line)) }
+        out.add(ww_w("visible", t.line))
+        out.add(ww_y("(", t.line))
+        out.extend(g)
+        out.add(ww_y(")", t.line))
+    }
+    out.add(toks[close])
+    let after = close + 1
+    if after + 2 < n and ww_sym(toks[after], ".") and toks[after + 1].kind == "Word" and toks[after + 1].text == "show" and ww_sym(toks[after + 2], lb()) {
+        let sclose = ww_close(toks, after + 2)
+        if sclose < 0 { return PwOne(none, k + 1, "show " + lb() + " is not closed - write " + rb() + " at its end", t.line) }
+        out.extend(slice(toks, after, sclose + 1))
+        return PwOne(out, sclose + 1, "", 0)
+    }
+    out.add(ww_y(".", t.line))
+    out.add(ww_w("show", t.line))
+    out.add(ww_y(lb(), t.line))
+    out.add(ww_y(rb(), t.line))
+    PwOne(out, after, "", 0)
+}
+
+# the whole text of a nivui block (or the inside of an if that holds Panels, then has_guard = true and g is the condition of that branch)
+fn pw_lift_ifs(toks: List of Token, g: List of Token, has_guard: Bool) -> PwLift {
+    let out: List of Token = []
+    let n = len(toks)
+    let k = 0
+    while k < n {
+        let t = toks[k]
+        let starts_line = k == 0 or toks[k - 1].line != t.line
+        if t.kind == "Word" and t.text == "if" and starts_line {
+            let conds: List of List of Token = []
+            let starts: List of Int = []
+            let closes: List of Int = []
+            let pos = k
+            let next = k
+            let more = true
+            while more {
+                let j = pos + 1
+                let pd = 0
+                while j < n {
+                    let u = toks[j]
+                    if pd == 0 and ww_sym(u, lb()) { break }
+                    if u.kind == "Sym" and (u.text == "(" or u.text == "[") { pd += 1 }
+                    if u.kind == "Sym" and (u.text == ")" or u.text == "]") { pd -= 1 }
+                    j += 1
+                }
+                if j >= n { return PwLift(out, "this if has no " + lb() + " " + rb() + " block", t.line) }
+                let c = ww_close(toks, j)
+                if c < 0 { return PwLift(out, "this if block is not closed - write " + rb() + " at its end", t.line) }
+                conds.add(slice(toks, pos + 1, j))
+                starts.add(j + 1)
+                closes.add(c)
+                next = c + 1
+                more = false
+                if next < n and toks[next].kind == "Word" and toks[next].text == "elif" {
+                    pos = next
+                    more = true
+                } else if next + 1 < n and toks[next].kind == "Word" and toks[next].text == "else" and toks[next + 1].kind == "Word" and toks[next + 1].text == "if" {
+                    pos = next + 1
+                    more = true
+                } else if next + 1 < n and toks[next].kind == "Word" and toks[next].text == "else" and ww_sym(toks[next + 1], lb()) {
+                    let c2 = ww_close(toks, next + 1)
+                    if c2 < 0 { return PwLift(out, "this else block is not closed - write " + rb() + " at its end", toks[next].line) }
+                    let nocond: List of Token = []
+                    conds.add(nocond)
+                    starts.add(next + 2)
+                    closes.add(c2)
+                    next = c2 + 1
+                }
+            }
+            let any = false
+            for b in 0..len(conds) {
+                if pw_has_panel(slice(toks, starts[b], closes[b])) { any = true }
+            }
+            if not any {
+                out.extend(slice(toks, k, next))
+                k = next
+                continue
+            }
+            let acc: List of Token = g
+            for b in 0..len(conds) {
+                let cb = conds[b]
+                let branch_g = acc
+                if len(cb) > 0 { branch_g = pw_and(acc, cb, t.line) }
+                let inner = pw_lift_ifs(slice(toks, starts[b], closes[b]), branch_g, true)
+                if inner.err != "" { return PwLift(out, inner.err, inner.line) }
+                out.extend(inner.toks)
+                if len(cb) > 0 { acc = pw_and(acc, pw_not(cb, t.line), t.line) }
+            }
+            k = next
+            continue
+        }
+        if has_guard {
+            if t.kind == "Word" and (t.text == "Panel" or t.text == "OutPanel") and k + 1 < n and ww_sym(toks[k + 1], "(") {
+                let one = pw_panel_guard(toks, k, g)
+                if one.err != "" { return PwLift(out, one.err, one.line) }
+                out.extend(one.toks)
+                k = one.next
+                continue
+            }
+            return PwLift(out, "an if that holds a Panel may hold only Panels (and ifs of Panels) - '" + t.text + "' cannot be here, because the panel stays and only its  visible  changes. Write it outside the if, or give that if its own Panel.", t.line)
+        }
+        out.add(t)
+        k += 1
+    }
+    PwLift(out, "", 0)
+}
+
+# ======================= Window("name", words).show { .. }  (B9: more windows) =======================
+# Window("settings", title "Settings", size (420, 300), modal, child of "main").show { Panel(..).show { .. } }   written on a line of its own in nivui { }:
+#   let __win_N = win_named("settings")   win_title(__win_N, "Settings")  ..   win_enter(__win_N)   <its statements: lets, Panel(..) made once>   win_enter(__window)
+# and its show bodies run in the frame loop inside  while win_next(__win_N) { .. }  (pw_frame_loop, markers __nv_wopen / __nv_wclose).
+struct PwWin {
+    toks: List of Token
+    err: String
+    line: Int
+    next: Int
+}
+
+fn pw_win_fail(msg: String, line: Int) -> PwWin {
+    let none: List of Token = []
+    PwWin(none, msg, line, 0)
+}
+
+# every token of a clause on its own line (the statements of generated code are told apart by their line) and  __window  -> the handle of this window
+fn pw_win_reline(c: List of Token, hname: String, line: Int) -> List of Token {
+    let out: List of Token = []
+    let swapped = false
+    for t in c {
+        if t.kind == "Word" and t.text == "__window" and not swapped {
+            out.add(Token("Word", hname, line))
+            swapped = true
+        } else {
+            out.add(Token(t.kind, t.text, line))
+        }
+    }
+    out
+}
+
+fn pw_win_words() -> String {
+    "title, titlebar, size, min size, max size, window buttons, opacity, blur, theme, radius, border, border color, drag, remember size, remember position, keep running, float, modal, child of " + dq() + "name" + dq() + ", closes with parent, quit when closed, quit when last window closes, starts open, many windows, on screen N, !title, !titlebar, !border, !window buttons, !minimise_button .. (see window words)"
+}
+
+fn pw_window_at(inner: List of Token, k: Int, is_main: Bool, in_show: Bool, starts_line: Bool) -> PwWin {
+    let t = inner[k]
+    let n = len(inner)
+    if in_show { return pw_win_fail("Window(..) is written straight in nivui " + lb() + " " + rb() + ", not inside the show " + lb() + " " + rb() + " of a panel (open it with open_window(" + dq() + "name" + dq() + ") from there)", t.line) }
+    if not starts_line { return pw_win_fail("Window(..) is written on a line of its own in nivui " + lb() + " " + rb(), t.line) }
+    if pw_depth_at(inner, k) > 0 { return pw_win_fail("Window(..) inside " + lb() + " " + rb() + " (an if, a loop or a fn) is made only once, so it cannot come and go - write it straight in nivui " + lb() + " " + rb() + " and use open_window(" + dq() + "name" + dq() + ") / close_window(" + dq() + "name" + dq() + ")", t.line) }
+    let close = ww_close(inner, k + 1)
+    if close < 0 { return pw_win_fail("Window( is not closed - write ) at its end", t.line) }
+    let has_show = close + 3 < n and ww_sym(inner[close + 1], ".") and inner[close + 2].kind == "Word" and inner[close + 2].text == "show" and ww_sym(inner[close + 3], lb())
+    if not has_show { return pw_win_fail("Window(..) needs  .show " + lb() + " " + rb() + "  after it, with the panels of the window inside (an empty  .show " + lb() + " " + rb() + "  is fine)", t.line) }
+    let sclose = ww_close(inner, close + 3)
+    if sclose < 0 { return pw_win_fail("show " + lb() + " is not closed - write " + rb() + " at its end", t.line) }
+    let items_raw = ww_split_commas(slice(inner, k + 2, close))
+    # a number group that was cut at its comma (size 400, 300) belongs to the item before it
+    let items: List of List of Token = []
+    for it in items_raw {
+        if len(items) > 0 and len(it) > 0 and (it[0].kind == "Int" or it[0].kind == "Float") {
+            let prev = items[len(items) - 1]
+            prev.add(ww_y(",", t.line))
+            prev.extend(it)
+            items[len(items) - 1] = prev
+        } else {
+            items.add(it)
+        }
+    }
+    if len(items) == 0 or len(items[0]) != 1 or items[0][0].kind != "Str" {
+        return pw_win_fail("Window(..) starts with the name of the window in quotes, like  Window(" + dq() + "settings" + dq() + ", title " + dq() + "Settings" + dq() + ", size (420, 300)).show " + lb() + " " + rb(), t.line)
+    }
+    let hname = "__win_" + text(t.line)
+    let b = 700000 + t.line * 60
+    let out: List of Token = []
+    out.add(Token("Word", "let", b))
+    out.add(Token("Word", hname, b))
+    out.add(Token("Sym", "=", b))
+    out.add(Token("Word", "win_named", b))
+    out.add(Token("Sym", "(", b))
+    out.add(Token("Str", items[0][0].text, b))
+    out.add(Token("Sym", ")", b))
+    let keys: List of String = []
+    for q in 1..len(items) {
+        let c = items[q]
+        if len(c) == 0 { return pw_win_fail("Window(..) has an empty place between two commas", t.line) }
+        let cl = ww_phrase(c, true)
+        if cl.key == "" { cl = ww_clause(c) }
+        if cl.err != "" { return pw_win_fail(cl.err + "   (window words in Window(..): " + pw_win_words() + ")", c[0].line) }
+        if cl.key in keys { return pw_win_fail("'" + cl.key + "' is written twice in this Window(..)", c[0].line) }
+        keys.add(cl.key)
+        out.extend(pw_win_reline(cl.toks, hname, b + q))
+    }
+    out.add(Token("Word", "win_enter", b + 40))
+    out.add(Token("Sym", "(", b + 40))
+    out.add(Token("Word", hname, b + 40))
+    out.add(Token("Sym", ")", b + 40))
+    out.add(Token("Word", "__nv_wopen", b + 41))
+    out.add(Token("Word", hname, b + 41))
+    let body = pw_transform(slice(inner, close + 4, sclose), is_main, false, "")
+    if body.err != "" { return PwWin(out, body.err, body.line, 0) }
+    out.extend(body.toks)
+    out.add(Token("Word", "__nv_wclose", b + 42))
+    out.add(Token("Word", "win_enter", b + 43))
+    out.add(Token("Sym", "(", b + 43))
+    out.add(Token("Word", "__window", b + 43))
+    out.add(Token("Sym", ")", b + 43))
+    PwWin(out, "", 0, sclose + 1)
+}
+
+# the inside of one nivui block  ->  the statements (panel(..) lines are call chains, the rest stays)
+fn pw_transform(inner_in: List of Token, is_main: Bool, in_show: Bool, parent: String) -> WwResult {
+    let out: List of Token = []
+    let none_guard: List of Token = []
+    let lifted = inner_in
+    if not in_show {
+        let lr = pw_lift_ifs(inner_in, none_guard, false)
+        if lr.err != "" { return WwResult(true, out, lr.err, lr.line, false) }
+        lifted = lr.toks
+    }
+    let inner = pw_space_pre(lifted)
+    let n = len(inner)
+    let k = 0
+    let reline_old = -1
+    let reline_new = 0
+    let lay_closes: List of Int = []
+    let scr_closes: List of Int = []
+    let blk_closes: List of Int = []
+    let blk_names: List of String = []
+    let list_open = 0
+    while k < n {
+        let t = inner[k]
+        let starts_line = k == 0 or inner[k - 1].line != t.line
+        if reline_old >= 0 and t.line == reline_old { t = Token(t.kind, t.text, reline_new) }
+        # the end of a Layout(..).show { }: lay_end() just before its }
+        if len(lay_closes) > 0 and k == lay_closes[len(lay_closes) - 1] {
+            out.extend(pw_lay_end(t.line, len(lay_closes)))
+            lay_closes = slice(lay_closes, 0, len(lay_closes) - 1)
+        }
+        # the end of a List / Tree / Table / Grid / Fold block (B12): lst_end() / fold_end() just before its }
+        if len(blk_closes) > 0 and k == blk_closes[len(blk_closes) - 1] {
+            let bn = blk_names[len(blk_names) - 1]
+            if bn == "Fold" { out.extend(pw_blk_end("fold_end", t.line, len(blk_closes))) } else {
+                out.extend(pw_blk_end("lst_end", t.line, len(blk_closes)))
+                list_open -= 1
+            }
+            blk_closes = slice(blk_closes, 0, len(blk_closes) - 1)
+            blk_names = slice(blk_names, 0, len(blk_names) - 1)
+        }
+        # the end of a Scroll(..).show { }: scr_end() just before its }
+        if len(scr_closes) > 0 and k == scr_closes[len(scr_closes) - 1] {
+            out.extend(pw_scr_end(t.line, len(scr_closes)))
+            scr_closes = slice(scr_closes, 0, len(scr_closes) - 1)
+        }
+        # List / Tree / Table / Grid / Fold (B12): `if lst_begin(..) {` .. `lst_end()`
+        if t.kind == "Word" and t.text in pw_ls_heads() {
+            let lh = pw_list_head(inner, k)
+            if lh.hit {
+                if lh.err != "" { return WwResult(true, out, lh.err, lh.line, false) }
+                if not in_show { return WwResult(true, out, t.text + "(..) goes inside the show " + lb() + " " + rb() + " of a panel", t.line, false) }
+                if t.text != "Fold" {
+                    if len(scr_closes) > 0 or list_open > 0 { return WwResult(true, out, "a " + t.text + " inside a Scroll or another List: Karan will say how they work together (a " + t.text + " scrolls by itself)", t.line, false) }
+                    if len(lay_closes) > 0 { return WwResult(true, out, "a " + t.text + " inside a Layout: Karan will say how they work together (write the Layout inside the " + t.text + ")", t.line, false) }
+                    list_open += 1
+                }
+                out.extend(lh.toks)
+                blk_closes.add(lh.close)
+                blk_names.add(t.text)
+                k = lh.body
+                continue
+            }
+        }
+        # Hold("id", top N, ..).show { }: a Panel inside this panel whose body starts with scr_hold_here("id")  (B6)
+        if t.kind == "Word" and t.text == "Hold" {
+            let hp = pw_hold_panel(inner, k)
+            if hp.hit {
+                if hp.err != "" { return WwResult(true, out, hp.err, hp.line, false) }
+                if not in_show { return WwResult(true, out, "Hold(..) goes inside the show " + lb() + " " + rb() + " of a panel (a Hold is a Panel inside a panel)", t.line, false) }
+                if pw_depth_at(inner, k) > 0 or not starts_line { return WwResult(true, out, "Hold(..) is written straight in the show " + lb() + " " + rb() + " of a panel, on a line of its own - not inside a Layout, a Scroll, an if or a loop (a Hold is made once, like a Panel inside a Panel)", t.line, false) }
+                let hl: List of Token = hp.toks
+                hl.extend(slice(inner, hp.body, hp.close))
+                hl.add(ww_y(rb(), t.line))
+                let hres = pw_transform(hl, is_main, true, parent)
+                if hres.err != "" { return hres }
+                out.extend(hres.toks)
+                k = hp.close + 1
+                continue
+            }
+        }
+        # Scroll(hold "top", release up, ..).show { }  (B6): `if scr_begin(..) { .. scr_end() }`
+        if t.kind == "Word" and t.text == "Scroll" {
+            let sh = pw_scroll_head(inner, k)
+            if sh.hit {
+                if sh.err != "" { return WwResult(true, out, sh.err, sh.line, false) }
+                if not in_show { return WwResult(true, out, "Scroll(..) goes inside the show " + lb() + " " + rb() + " of a panel", t.line, false) }
+                if len(scr_closes) > 0 or list_open > 0 { if list_open > 0 { return WwResult(true, out, "a Scroll inside a Scroll or a List: Karan will say how they work together", t.line, false) }
+                    return WwResult(true, out, "a Scroll inside a Scroll: Karan will say how they work together", t.line, false) }
+                if len(lay_closes) > 0 { return WwResult(true, out, "a Scroll inside a Layout: Karan will say how they work together (write the Layout inside the Scroll)", t.line, false) }
+                out.extend(sh.toks)
+                scr_closes.add(sh.close)
+                k = sh.body
+                continue
+            }
+        }
+        # B13 containers: Space Layer Card Toolbar Split Tabs Alert SAlert Sheet Popover Settings (src/contwords.niv)
+        if t.kind == "Word" and t.text in cw_words() {
+            let cr = cw_at(inner, k, in_show, starts_line, is_main, parent)
+            if cr.hit {
+                if cr.err != "" { return WwResult(true, out, cr.err, cr.line, false) }
+                if cr.done {
+                    out.extend(cr.toks)
+                } else {
+                    let sub = pw_transform(cr.toks, is_main, in_show, parent)
+                    if sub.err != "" { return sub }
+                    out.extend(sub.toks)
+                }
+                k = cr.close + 1
+                continue
+            }
+        }
+        if t.kind == "Word" and t.text in ["Layout", "GroupButtons", "SGroup"] {
+            let lh = pw_lay_head(inner, k)
+            if lh.hit {
+                if lh.err != "" { return WwResult(true, out, lh.err, lh.line, false) }
+                if not in_show { return WwResult(true, out, t.text + "(..) goes inside a panel's show " + lb() + " " + rb() + " (the buttons it places are the buttons of a show)", t.line, false) }
+                out.extend(lh.toks)
+                lay_closes.add(lh.close)
+                k = lh.body
+                continue
+            }
+        }
+        if pw_space_word(inner, k) {
+            out.add(t)
+            out.add(ww_y("(", t.line))
+            out.add(ww_y(")", t.line))
+            k += 1
+            continue
+        }
+        if t.kind == "Word" and t.text in ["sbutton", "group_buttons"] and k + 1 < n and ww_sym(inner[k + 1], "(") and not (k > 0 and (ww_sym(inner[k - 1], ".") or (inner[k - 1].kind == "Word" and inner[k - 1].text == "fn"))) {
+            return WwResult(true, out, pw_old_name(t.text), t.line, false)
+        }
+        # Button( .. ) (B3): one call chain of the ui package (a Button that was written on several lines is one line, and the rest of its last line joins it)
+        if t.kind == "Word" and (t.text == "Button" or t.text == "SButton") and k + 1 < n and ww_sym(inner[k + 1], "(") and not (k > 0 and (ww_sym(inner[k - 1], ".") or (inner[k - 1].kind == "Word" and inner[k - 1].text == "fn"))) {
+            let bclose = ww_close(inner, k + 1)
+            if bclose < 0 { return WwResult(true, out, t.text + "( is not closed - write ) at its end", t.line, false) }
+            let bitems = ww_split_commas(slice(inner, k + 2, bclose))
+            let bt = pw_button(bitems, t.line, t.text == "SButton")
+            if bt.err != "" { return WwResult(true, out, bt.err, t.line, false) }
+            out.extend(bt.toks)
+            if inner[bclose].line != t.line {
+                reline_old = inner[bclose].line
+                reline_new = t.line
+            }
+            k = bclose + 1
+            continue
+        }
+        # TextBox(&text, ..) (B7): one call chain of the ui package, like a Button
+        if t.kind == "Word" and (t.text == "TextBox" or t.text == "Search") and k + 1 < n and ww_sym(inner[k + 1], "(") and not (k > 0 and (ww_sym(inner[k - 1], ".") or (inner[k - 1].kind == "Word" and (inner[k - 1].text == "fn" or inner[k - 1].text == "struct")))) {
+            let tclose = ww_close(inner, k + 1)
+            if tclose < 0 { return WwResult(true, out, "TextBox( is not closed - write ) at its end", t.line, false) }
+            let tb = pw_textbox(ww_split_commas(slice(inner, k + 2, tclose)), t.line, t.text == "Search")
+            if tb.err != "" { return WwResult(true, out, tb.err, t.line, false) }
+            out.extend(tb.toks)
+            if inner[tclose].line != t.line {
+                reline_old = inner[tclose].line
+                reline_new = t.line
+            }
+            k = tclose + 1
+            continue
+        }
+        # Row(..) / Cell(..) / Section(..) (B12): one call chain  lst_row_end(..)
+        if t.kind == "Word" and t.text in ["Row", "Cell", "Section"] {
+            let rw = pw_row_at(inner, k, len(blk_closes) > 0)
+            if rw.hit {
+                if rw.err != "" { return WwResult(true, out, rw.err, rw.line, false) }
+                out.extend(rw.toks)
+                if inner[rw.close].line != t.line {
+                    reline_old = inner[rw.close].line
+                    reline_new = t.line
+                }
+                k = rw.body
+                continue
+            }
+        }
+        # Terminal(..) (B39): one call chain of the ui package, like a TextBox
+        if t.kind == "Word" and t.text == "Terminal" and k + 1 < n and ww_sym(inner[k + 1], "(") and not (k > 0 and (ww_sym(inner[k - 1], ".") or (inner[k - 1].kind == "Word" and (inner[k - 1].text == "fn" or inner[k - 1].text == "struct")))) {
+            let tclose = ww_close(inner, k + 1)
+            if tclose < 0 { return WwResult(true, out, "Terminal( is not closed - write ) at its end", t.line, false) }
+            let tm = pw_terminal(ww_split_commas(slice(inner, k + 2, tclose)), t.line)
+            if tm.err != "" { return WwResult(true, out, tm.err, t.line, false) }
+            out.extend(tm.toks)
+            if inner[tclose].line != t.line {
+                reline_old = inner[tclose].line
+                reline_new = t.line
+            }
+            k = tclose + 1
+            continue
+        }
+        # Row(..) / Cell(..) / Section(..) (B12): one call chain  lst_row_end(..)
+        if t.kind == "Word" and t.text in ["Row", "Cell", "Section"] {
+            let rw = pw_row_at(inner, k, len(blk_closes) > 0)
+            if rw.hit {
+                if rw.err != "" { return WwResult(true, out, rw.err, rw.line, false) }
+                out.extend(rw.toks)
+                if inner[rw.close].line != t.line {
+                    reline_old = inner[rw.close].line
+                    reline_new = t.line
+                }
+                k = rw.body
+                continue
+            }
+        }
+        # Rect(..) and the shapes (B8): one call chain, like a Button
+        if t.kind == "Word" and pw_sh_index(t.text) >= 0 {
+            let sh = pw_shape_at(inner, k)
+            if sh.hit {
+                if sh.err != "" { return WwResult(true, out, sh.err, sh.line, false) }
+                out.extend(sh.toks)
+                if inner[sh.close].line != t.line {
+                    reline_old = inner[sh.close].line
+                    reline_new = t.line
+                }
+                k = sh.body
+                continue
+            }
+        }
+        # Text("ABC", ..) on its own (not inside a Button: that one was taken whole above)
+        if t.kind == "Word" and (t.text == "Text" or t.text == "Link") {
+            let tx = pw_text_at(inner, k)
+            if tx.hit {
+                if tx.err != "" { return WwResult(true, out, tx.err, tx.line, false) }
+                out.extend(tx.toks)
+                if inner[tx.close].line != t.line {
+                    reline_old = inner[tx.close].line
+                    reline_new = t.line
+                }
+                k = tx.body
+                continue
+            }
+        }
+        # Window("name", ..).show { .. } (B9)
+        if t.kind == "Word" and t.text == "Window" and k + 1 < n and ww_sym(inner[k + 1], "(") and not (k > 0 and (ww_sym(inner[k - 1], ".") or (inner[k - 1].kind == "Word" and (inner[k - 1].text == "fn" or inner[k - 1].text == "struct")))) {
+            let wr = pw_window_at(inner, k, is_main, in_show, starts_line)
+            if wr.err != "" { return WwResult(true, out, wr.err, wr.line, false) }
+            out.extend(wr.toks)
+            k = wr.next
+            continue
+        }
+        if t.kind == "Word" and (t.text == "panel" or t.text == "outpanel") and k + 1 < n and ww_sym(inner[k + 1], "(") {
+            let new_nm = "Panel"
+            if t.text == "outpanel" { new_nm = "OutPanel" }
+            return WwResult(true, out, "'" + t.text + "' is now written  " + new_nm + "(..)  (CamelCase, like Button, Text, Layout)", t.line, false)
+        }
+        if t.kind == "Word" and (t.text == "Panel" or t.text == "OutPanel") and k + 1 < n and ww_sym(inner[k + 1], "(") {
+            let kind_low = "panel"
+            if t.text == "OutPanel" { kind_low = "outpanel" }
+            if not starts_line { return WwResult(true, out, t.text + "(..) is written on a line of its own in nivui " + lb() + " " + rb(), t.line, false) }
+            let close = ww_close(inner, k + 1)
+            if close < 0 { return WwResult(true, out, t.text + "( is not closed - write ) at its end", t.line, false) }
+            let items_all = ww_split_commas(slice(inner, k + 2, close))
+            # OutPanel(.., open menu): `open` takes a yes / no value that is read again on every frame, so it is moved to the start of the show { } body
+            let items: List of List of Token = []
+            let open_toks: List of Token = []
+            let has_open = false
+            let vis_toks: List of Token = []
+            let has_vis = false
+            for it in items_all {
+                if len(it) > 0 and it[0].kind == "Word" and it[0].text == "visible" {
+                    if len(it) < 2 { return WwResult(true, out, "visible needs a yes / no value, like  visible open sidebar  (a Bool variable or a Bool calculation)", t.line, false) }
+                    if has_vis { return WwResult(true, out, "visible is written twice in this " + t.text, t.line, false) }
+                    has_vis = true
+                    vis_toks = slice(it, 1, len(it))
+                } else if len(it) > 0 and it[0].kind == "Word" and it[0].text == "open" {
+                    if kind_low != "outpanel" { return WwResult(true, out, "open is only for OutPanel(..)  (a Panel is always there)", t.line, false) }
+                    if len(it) < 2 { return WwResult(true, out, "open needs a yes / no value, like  open menu  (a Bool variable)", t.line, false) }
+                    if has_open { return WwResult(true, out, "open is written twice in this OutPanel", t.line, false) }
+                    has_open = true
+                    open_toks = slice(it, 1, len(it))
+                } else {
+                    items.add(it)
+                }
+            }
+            let st = pw_statement(kind_low, items, t.line)
+            if st.err != "" { return WwResult(true, out, st.err, t.line, false) }
+            let has_show = close + 3 < n and ww_sym(inner[close + 1], ".") and inner[close + 2].kind == "Word" and inner[close + 2].text == "show" and ww_sym(inner[close + 3], lb())
+            if in_show {
+                # a Panel inside the show { } of another panel (BOARD cq): it is made ONCE (the let goes to the top, before the frame loop: __nv_make) and knows its parent;
+                # its show body runs inside the body of the outer panel, at the place it is written (pnl_begin(inner) .. pnl_begin(outer))
+                if kind_low == "outpanel" { return WwResult(true, out, "OutPanel(..) inside the show " + lb() + " " + rb() + " of another panel: Karan will say how an OutPanel sits in a panel (a Panel can hold a Panel)", t.line, false) }
+                if pw_depth_at(inner, k) > 0 { return WwResult(true, out, "Panel(..) inside " + lb() + " " + rb() + " of a show (a Layout, an if, a loop) is not possible: write the inner Panel straight in the show " + lb() + " " + rb() + " of the outer Panel (a panel is made once, a Layout or an if would make it again on every redraw)", t.line, false) }
+                if has_vis and not has_show { return WwResult(true, out, t.text + "(.., visible ..) needs  .show " + lb() + " " + rb() + "  (the value is read again on every frame; an empty one is fine)", t.line, false) }
+                let nh = "__panel_" + text(t.line)
+                let nb = 400000 + t.line * 8
+                out.add(ww_w("__nv_make", t.line))
+                out.add(ww_w(nh, t.line))
+                out.add(ww_y(lb(), t.line))
+                out.add(ww_w("let", t.line))
+                out.add(ww_w(nh, t.line))
+                out.add(ww_y("=", t.line))
+                out.add(ww_w("pnl_parent", t.line))
+                out.add(ww_y("(", t.line))
+                out.extend(st.toks)
+                out.add(ww_y(",", t.line))
+                out.add(ww_w(parent, t.line))
+                out.add(ww_y(")", t.line))
+                out.add(ww_y(rb(), t.line))
+                if not has_show {
+                    k = close + 1
+                    continue
+                }
+                let nclose = ww_close(inner, close + 3)
+                if nclose < 0 { return WwResult(true, out, "show " + lb() + " is not closed - write " + rb() + " at its end", t.line, false) }
+                let nbody = pw_transform(slice(inner, close + 4, nclose), is_main, true, nh)
+                if nbody.err != "" { return nbody }
+                out.add(Token("Word", "pnl_begin", nb + 1))
+                out.add(Token("Sym", "(", nb + 1))
+                out.add(Token("Word", nh, nb + 1))
+                out.add(Token("Sym", ")", nb + 1))
+                if has_vis {
+                    out.add(ww_w("pnl_visible", t.line))
+                    out.add(ww_y("(", t.line))
+                    out.add(ww_w(nh, t.line))
+                    out.add(ww_y(",", t.line))
+                    out.add(ww_y("(", t.line))
+                    out.extend(pw_fix_calls(vis_toks))
+                    out.add(ww_y(")", t.line))
+                    out.add(ww_y(")", t.line))
+                }
+                out.extend(nbody.toks)
+                out.add(Token("Word", "pnl_begin", nb + 3))
+                out.add(Token("Sym", "(", nb + 3))
+                out.add(Token("Word", parent, nb + 3))
+                out.add(Token("Sym", ")", nb + 3))
+                k = nclose + 1
+                continue
+            }
+            if pw_depth_at(inner, k) > 0 { return WwResult(true, out, t.text + "(..) inside " + lb() + " " + rb() + " (an if, a loop or a fn) is made only once, so it cannot come and go - use visible, like  " + t.text + "(left, fixed size 120, visible open sidebar).show " + lb() + " " + rb() + "  (true = shown, false = gone, read again on every frame)", t.line, false) }
+            if has_vis and not has_show { return WwResult(true, out, t.text + "(.., visible ..) needs  .show " + lb() + " " + rb() + "  (the value is read again on every frame; an empty one is fine)", t.line, false) }
+            if has_open and not has_show { return WwResult(true, out, "OutPanel(.., open ..) needs  .show " + lb() + " " + rb() + "  (the value is read again on every frame)", t.line, false) }
+            if has_show {
+                let sclose = ww_close(inner, close + 3)
+                if sclose < 0 { return WwResult(true, out, "show " + lb() + " is not closed - write " + rb() + " at its end", t.line, false) }
+                let hname = "__panel_" + text(t.line)
+                out.add(ww_w("let", t.line))
+                out.add(ww_w(hname, t.line))
+                out.add(ww_y("=", t.line))
+                out.extend(st.toks)
+                let body = pw_transform(slice(inner, close + 4, sclose), is_main, true, hname)
+                if body.err != "" { return body }
+                out.add(ww_w("__nv_show", t.line))
+                out.add(ww_w(hname, t.line))
+                out.add(ww_y(lb(), t.line))
+                if has_vis {
+                    out.add(ww_w("pnl_visible", t.line))
+                    out.add(ww_y("(", t.line))
+                    out.add(ww_w(hname, t.line))
+                    out.add(ww_y(",", t.line))
+                    out.add(ww_y("(", t.line))
+                    out.extend(pw_fix_calls(vis_toks))
+                    out.add(ww_y(")", t.line))
+                    out.add(ww_y(")", t.line))
+                }
+                if has_open {
+                    out.add(ww_w("pnl_open", t.line))
+                    out.add(ww_y("(", t.line))
+                    out.add(ww_w(hname, t.line))
+                    out.add(ww_y(",", t.line))
+                    out.add(ww_y("(", t.line))
+                    out.extend(open_toks)
+                    out.add(ww_y(")", t.line))
+                    out.add(ww_y(")", t.line))
+                }
+                out.extend(body.toks)
+                out.add(ww_y(rb(), t.line))
+                k = sclose + 1
+                continue
+            }
+            out.extend(st.toks)
+            k = close + 1
+            continue
+        }
+        # if is_dark { .. }  /  if is_light { .. }: the plain word is the call
+        if t.kind == "Word" and (t.text == "is_dark" or t.text == "is_light") {
+            let called = k + 1 < n and ww_sym(inner[k + 1], "(")
+            let after_dot = k > 0 and ww_sym(inner[k - 1], ".")
+            let after_fn = k > 0 and inner[k - 1].kind == "Word" and inner[k - 1].text == "fn"
+            if not called and not after_dot and not after_fn {
+                out.add(t)
+                out.add(ww_y("(", t.line))
+                out.add(ww_y(")", t.line))
+                k += 1
+                continue
+            }
+        }
+        out.add(t)
+        k += 1
+    }
+    WwResult(true, out, "", 0, false)
+}
+
+# every  nivui { ... }  of a file (at the top, or inside the window block) -> the statements of all of them in one list.
+# found = at least one block has something inside; is_main: only src/main.niv may hold them (like window)
+fn pw_collect(toks: List of Token, is_main: Bool) -> WwResult {
+    let out: List of Token = []
+    let n = len(toks)
+    let depth = 0
+    let i = 0
+    let found = false
+    let fline = 0
+    while i < n {
+        let t = toks[i]
+        let starts_line = i == 0 or toks[i - 1].line != t.line
+        let top_window = depth == 0 and starts_line and t.kind == "Word" and t.text == "window" and i + 1 < n and ww_sym(toks[i + 1], lb())
+        let top_nivui = depth == 0 and starts_line and t.kind == "Word" and t.text == "nivui" and i + 1 < n and ww_sym(toks[i + 1], lb())
+        if top_window {
+            let wclose = ww_close(toks, i + 1)
+            if wclose < 0 { return WwResult(false, out, "", 0, false) }
+            # the nivui blocks inside the window block
+            let k = i + 2
+            let cdepth = 0
+            while k < wclose {
+                let u = toks[k]
+                if u.kind == "Word" and u.text == "nivui" and k + 1 < wclose and ww_sym(toks[k + 1], lb()) and cdepth == 0 {
+                    let c2 = ww_close(toks, k + 1)
+                    let r = pw_one_block(toks, k, c2, is_main)
+                    if r.err != "" { return r }
+                    if r.found and not found {
+                        found = true
+                        fline = u.line
+                    }
+                    out.extend(r.toks)
+                    k = c2 + 1
+                    continue
+                }
+                if ww_opens(u) { cdepth += 1 }
+                if ww_closes(u) { cdepth -= 1 }
+                k += 1
+            }
+            i = wclose + 1
+            continue
+        }
+        if top_nivui {
+            let close = ww_close(toks, i + 1)
+            if close < 0 { return WwResult(false, out, "", 0, false) }
+            let r2 = pw_one_block(toks, i, close, is_main)
+            if r2.err != "" { return r2 }
+            if r2.found and not found {
+                found = true
+                fline = t.line
+            }
+            out.extend(r2.toks)
+            i = close + 1
+            continue
+        }
+        if ww_sym(t, lb()) { depth += 1 }
+        if ww_sym(t, rb()) { depth -= 1 }
+        i += 1
+    }
+    pw_frame_loop(found, out, fline)
+}
+
+# the show { } bodies (marked  __nv_show name { .. }  by pw_transform) become ONE frame loop at the end of the nivui statements:
+#   while win_frame(__window) {  pnl_begin(name) .. body ..  pnl_begin(name2) .. body2 ..  }
+# (each pass is one redraw; a state written before it in nivui stays).  The result's  window  flag says "there is a loop": no win_run after it.
+fn pw_frame_loop(found: Bool, toks: List of Token, fline: Int) -> WwResult {
+    let rest: List of Token = []
+    let loops: List of Token = []
+    let n = len(toks)
+    let count = 0
+    let wcount = 0
+    let base = 100000
+    let gl = 800000
+    let main_open = false
+    let in_win = false
+    let i = 0
+    while i < n {
+        let t = toks[i]
+        # B9: a Window(..) of nivui: its show bodies run inside  while win_next(window) { }  (every open window of that kind);  __nv_wopen NAME ..  __nv_wclose
+        if t.kind == "Word" and t.text == "__nv_wopen" and i + 1 < n {
+            if main_open {
+                loops.add(Token("Sym", rb(), gl))
+                gl += 1
+                main_open = false
+            }
+            loops.add(Token("Word", "while", gl))
+            loops.add(Token("Word", "win_next", gl))
+            loops.add(Token("Sym", "(", gl))
+            loops.add(Token("Word", toks[i + 1].text, gl))
+            loops.add(Token("Sym", ")", gl))
+            loops.add(Token("Sym", lb(), gl))
+            gl += 1
+            in_win = true
+            wcount += 1
+            i += 2
+            continue
+        }
+        if t.kind == "Word" and t.text == "__nv_wclose" {
+            loops.add(Token("Sym", rb(), gl))
+            gl += 1
+            in_win = false
+            i += 1
+            continue
+        }
+        if t.kind == "Word" and t.text == "__nv_show" and i + 2 < n {
+            let close = ww_close(toks, i + 2)
+            if close < 0 { return WwResult(true, rest, "show " + lb() + " is not closed - write " + rb() + " at its end", t.line, false) }
+            if not in_win and not main_open {
+                loops.add(Token("Word", "while", gl))
+                loops.add(Token("Word", "win_next", gl))
+                loops.add(Token("Sym", "(", gl))
+                loops.add(Token("Word", "__window", gl))
+                loops.add(Token("Sym", ")", gl))
+                loops.add(Token("Sym", lb(), gl))
+                gl += 1
+                main_open = true
+            }
+            let ln = base + 1 + count * 2
+            loops.add(Token("Word", "pnl_begin", ln))
+            loops.add(Token("Sym", "(", ln))
+            loops.add(Token("Word", toks[i + 1].text, ln))
+            loops.add(Token("Sym", ")", ln))
+            # a Panel inside this show (BOARD cq): its  let  is made once, before the loop
+            let q = i + 3
+            while q < close {
+                let tq = toks[q]
+                if tq.kind == "Word" and tq.text == "__nv_make" and q + 2 < close {
+                    let mclose = ww_close(toks, q + 2)
+                    if mclose < 0 { return WwResult(true, rest, "show " + lb() + " is not closed - write " + rb() + " at its end", tq.line, false) }
+                    for z in (q + 3)..mclose { rest.add(toks[z]) }
+                    q = mclose + 1
+                    continue
+                }
+                loops.add(tq)
+                q += 1
+            }
+            count += 1
+            i = close + 1
+            continue
+        }
+        rest.add(t)
+        i += 1
+    }
+    if main_open { loops.add(Token("Sym", rb(), gl)) }
+    if count == 0 and wcount == 0 { return WwResult(found, rest, "", fline, false) }
+    rest.add(Token("Word", "while", base))
+    rest.add(Token("Word", "win_frame", base))
+    rest.add(Token("Sym", "(", base))
+    rest.add(Token("Word", "__window", base))
+    rest.add(Token("Sym", ")", base))
+    rest.add(Token("Sym", lb(), base))
+    rest.extend(loops)
+    rest.add(Token("Sym", rb(), base + 2 * count + 2))
+    WwResult(true, rest, "", fline, true)
+}
+
+# the block  nivui { .. }  that starts at toks[at] (the word) and closes at toks[close]
+fn pw_one_block(toks: List of Token, at: Int, close: Int, is_main: Bool) -> WwResult {
+    let none: List of Token = []
+    let inner = slice(toks, at + 2, close)
+    if len(inner) == 0 { return WwResult(false, none, "", 0, false) }
+    let r = pw_transform(inner, is_main, false, "")
+    if r.err != "" { return r }
+    WwResult(true, r.toks, "", 0, false)
+}
+
+# ======================= Button( .. ) inside  panel(..).show { }  (B3) =======================
+# Button(color invert, opacity 20, size (40), hover(pop 1.4 px, color invert, opacity 40), image(Image(light("a.svg") dark("b.svg"), size (20), color invert)),
+#        text(Text("ABC"), color invert, size 12, bold extra), hover_text("sidebar"))  ==>  btn_end(btn_hover_text(btn_text_bold(.. btn_new() ..)))   (libs/ui/button.niv)
+# Every field is optional (Karan, BOARD bj, bm).  Words Karan has not decided or that come later give a plain message.
+
+# the lowercase names of the first B3 passes are gone (Karan, BOARD ck: every widget is CamelCase)
+fn pw_old_name(name: String) -> String {
+    if name == "sbutton" { return "'sbutton' is now written  SButton(..)  (CamelCase, like Button, Text, Layout)" }
+    "'group_buttons' is now written  GroupButtons(..)  (CamelCase, like Button, Text, Layout)"
+}
+
+fn pw_sbutton_words() -> String {
+    "color (the glass tint), opacity (the tint's opacity), size, radius, hover(pop .., color ..), image(Image(..)), text(Text(..), ..), hover_text(..)"
+}
+
+# S40: where the stroke line lies on the frame, like Figma:  stroke inside (the default, inside the frame)  |  stroke center  |  stroke outside   (long way: stroke align inside)
+# rest = the tokens after the word(s).  The Mac draws it (nvbtn_mac.m); the dump prints  stroke align: center  only when it was written.
+fn pw_stroke_align(rest: List of Token, cur: List of Token, line: Int) -> WwClause {
+    let shape = "stroke align takes one word: stroke inside (the line lies inside the frame, the default), stroke center (half in, half out) or stroke outside, like Figma. The long way: stroke align inside"
+    if len(rest) != 1 or rest[0].kind != "Word" { return pw_fail("stroke align", shape) }
+    let v = -1
+    if rest[0].text == "inside" { v = 0 }
+    if rest[0].text == "center" { v = 1 }
+    if rest[0].text == "outside" { v = 2 }
+    if v < 0 { return pw_fail("stroke align", "'" + rest[0].text + "' is not a stroke place. " + shape) }
+    pw_ok(pw_call("btn_stroke_align", cur, [pw_int(v, line)], line), "stroke align")
+}
+
+# S40: a lone word after  stroke  that is nearly a stroke place (stroke insde, stroke centre, stroke middle) gets this message instead of "not defined"; "" = it is not
+fn pw_stroke_near(c: List of Token) -> String {
+    if len(c) != 2 or c[0].text != "stroke" or c[1].kind != "Word" { return "" }
+    let w = c[1].text
+    if w in ["inside", "center", "outside", "align", "color", "top", "left", "bottom", "right"] { return "" }
+    let near = w in ["middle", "centre", "centred", "centered", "in", "out", "inner", "outer", "inwards", "outwards"]
+    for k in ["inside", "center", "outside"] { if ww_dist(w, k) < 3 { near = true } }
+    if near { return "'" + w + "' is not a stroke place. Write stroke inside, stroke center or stroke outside (the line lies inside the frame, half in and half out, or outside)" }
+    ""
+}
+
+fn pw_button_words() -> String {
+    "color, opacity, blur, size, stroke, stroke color, stroke inside|center|outside, radius, hover(..), image(Image(..)), text(Text(..), ..), hover_text(..)"
+}
+
+fn pw_btn_rename(toks: List of Token) -> List of Token {
+    let names = ["pnl_opacity", "pnl_stroke_all", "pnl_stroke_side", "pnl_stroke_four", "pnl_radius_all", "pnl_radius_corner", "pnl_radius_start"]
+    let out: List of Token = []
+    for t in toks {
+        if t.kind == "Word" and t.text in names { out.add(Token("Word", "btn_" + slice_text(t.text, 4), t.line)) } else { out.add(t) }
+    }
+    out
+}
+
+fn slice_text(s: String, from: Int) -> String {
+    slice(s, from, len(s))
+}
+
+# size (40) = square, size (40, 20), size vec2(40, 20), size a_vec2_name, size 40 20 :  base = "btn_size" / "btn_image_size"
+fn pw_size(key: String, base: String, rest: List of Token, cur: List of Token, line: Int) -> WwClause {
+    let shape = key + " is  " + key + " (40)  (a square),  " + key + " (40, 20)  (width, height)  or  " + key + " vec2(40, 20)"
+    let n = len(rest)
+    if n == 0 { return pw_fail(key, shape) }
+    if rest[0].kind == "Word" and rest[0].text == "vec2" and n > 1 and ww_sym(rest[1], "(") {
+        return pw_ok(pw_call(base + "_vec", cur, [rest], line), key)
+    }
+    if ww_sym(rest[0], "(") {
+        if ww_close(rest, 0) != n - 1 { return pw_fail(key, shape) }
+        let two = ww_split_commas(slice(rest, 1, n - 1))
+        let bad = pw_numbers_err(key, two)
+        if bad != "" { return pw_fail(key, bad) }
+        for a in two {
+            if len(a) == 0 { return pw_fail(key, shape) }
+        }
+        if len(two) == 1 { return pw_ok(pw_call(base + "_sq", cur, [ww_float(two[0], line)], line), key) }
+        if len(two) == 2 { return pw_ok(pw_call(base, cur, [ww_float(two[0], line), ww_float(two[1], line)], line), key) }
+        return pw_fail(key, key + " takes one number (a square) or two (width, height), not " + text(len(two)))
+    }
+    let at = ww_atoms(rest)
+    if at.err != "" { return pw_fail(key, key + ": " + at.err) }
+    let bad2 = pw_numbers_err(key, at.items)
+    if bad2 != "" { return pw_fail(key, bad2) }
+    if len(at.items) == 2 { return pw_ok(pw_call(base, cur, [ww_float(at.items[0], line), ww_float(at.items[1], line)], line), key) }
+    if len(at.items) == 1 {
+        let a = at.items[0]
+        if len(a) == 1 and a[0].kind == "Word" { return pw_ok(pw_call(base + "_vec", cur, [a], line), key) }
+        return pw_ok(pw_call(base + "_sq", cur, [ww_float(a, line)], line), key)
+    }
+    pw_fail(key, shape)
+}
+
+# blur  /  blur 40 : base = "btn_blur" or "btn_hover_blur" (+ "_material" for no number).  0..100, over 100 counts as 100
+fn pw_blur(key: String, base: String, rest: List of Token, cur: List of Token, line: Int) -> WwClause {
+    if len(rest) == 0 { return pw_ok(pw_call(base + "_material", cur, pw_noargs(), line), key) }
+    if len(rest) == 1 and rest[0].kind == "Str" { return pw_fail(key, key + " wants a number from 0 to 100 (or no number = the blur of the system), but this is text") }
+    let at = pw_one_number(key, rest, " from 0 to 100 (or no number = the blur of the system)")
+    if at.err != "" { return pw_fail(key, at.err) }
+    pw_ok(pw_call(base, cur, [ww_float(at.items[0], line)], line), key)
+}
+
+
+# clicked( push 1.8 px, color .., opacity .. ): how the widget looks while the mouse button is held down on it (B16; UI_WORDS clicked(push 1.8 px)).  Button, Rect and the shapes.
+fn pw_pressed(c: List of Token, cur: List of Token, line: Int, sys: Bool) -> WwClause {
+    let n = len(c)
+    let shape = "write clicked(..) with its words in ( ), like  clicked(push 1.8 px, color invert, opacity 60)"
+    if n < 3 or not ww_sym(c[1], "(") or ww_close(c, 1) != n - 1 { return pw_fail("clicked", shape) }
+    if sys { return pw_fail("clicked", "clicked(..) is not for SButton: the system draws its glass while it is pressed") }
+    let chain = pw_call("btn_press_mark", cur, pw_noargs(), line)
+    let items = ww_split_commas(slice(c, 2, n - 1))
+    let seen: List of String = []
+    for it in items {
+        if len(it) == 0 { continue }
+        if it[0].kind != "Word" { return pw_fail("clicked", "write a clicked word here: push, color, opacity") }
+        let key = it[0].text
+        if key in seen { return pw_fail("clicked", "clicked " + key + " is written twice") }
+        seen.add(key)
+        let rest = slice(it, 1, len(it))
+        if key == "push" {
+            let r2 = rest
+            if len(rest) >= 2 and rest[len(rest) - 1].kind == "Word" and rest[len(rest) - 1].text == "px" { r2 = slice(rest, 0, len(rest) - 1) }
+            let at = pw_one_number("push", r2, " (push 1.8 px = that many pixels smaller while pressed)")
+            if at.err != "" { return pw_fail("clicked", at.err) }
+            chain = pw_call("btn_press_push", chain, [ww_float(at.items[0], line)], line)
+            continue
+        }
+        if key == "color" {
+            let cl = pw_color("clicked color", "btn_col", rest, chain, line, [pw_int(7, line)])
+            if cl.err != "" { return pw_fail("clicked", cl.err) }
+            chain = cl.toks
+            continue
+        }
+        if key == "opacity" {
+            let at2 = pw_one_number("clicked opacity", rest, " from 0 to 100")
+            if at2.err != "" { return pw_fail("clicked", at2.err) }
+            chain = pw_call("btn_press_opacity", chain, [ww_float(at2.items[0], line)], line)
+            continue
+        }
+        return pw_fail("clicked", "'" + key + "' is not a clicked word. clicked knows: push, color, opacity")
+    }
+    pw_ok(chain, "clicked")
+}
+
+# hover( pop 1.4 px, color .., opacity .., blur 40 )
+fn pw_hover(c: List of Token, cur: List of Token, line: Int, sys: Bool) -> WwClause {
+    let n = len(c)
+    if n < 3 or not ww_sym(c[1], "(") or ww_close(c, 1) != n - 1 { return pw_fail("hover", "write hover(..) with its words in ( ), like  hover(pop 1.4 px, color invert, opacity 40)") }
+    let chain = pw_call("btn_hover_mark", cur, pw_noargs(), line)
+    let items = ww_split_commas(slice(c, 2, n - 1))
+    let seen: List of String = []
+    for it in items {
+        if len(it) == 0 { continue }
+        if it[0].kind != "Word" { return pw_fail("hover", "write a hover word here: pop, color, opacity") }
+        let key = it[0].text
+        let rest = slice(it, 1, len(it))
+        if key in seen { return pw_fail("hover", "hover " + key + " is written twice") }
+        if sys and key in ["opacity", "blur", "stroke"] { return pw_fail("hover", "hover " + key + " is not for SButton: the system draws the glass itself. SButton hover knows: pop, color (the tint)") }
+        seen.add(key)
+        if key == "pop" {
+            let px = false
+            let r2 = rest
+            if len(rest) >= 2 and rest[len(rest) - 1].kind == "Word" and rest[len(rest) - 1].text == "px" {
+                px = true
+                r2 = slice(rest, 0, len(rest) - 1)
+            }
+            if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "px" { return pw_fail("hover", "pop needs a number before px, like  pop 2.1 px  (pixels) or  pop 1.2  (1.2 times)") }
+            let at = pw_one_number("pop", r2, " (pop 2.1 px = that many pixels bigger, pop 1.2 = 1.2 times)")
+            if at.err != "" { return pw_fail("hover", at.err) }
+            let flag = "false"
+            if px { flag = "true" }
+            chain = pw_call("btn_hover_pop", chain, [ww_float(at.items[0], line), [ww_w(flag, line)]], line)
+            continue
+        }
+        if key == "stroke" and len(rest) > 0 and rest[0].kind == "Word" and rest[0].text == "color" {
+            let sl = pw_color("hover stroke color", "btn_col", slice(rest, 1, len(rest)), chain, line, [pw_int(5, line)])
+            if sl.err != "" { return pw_fail("hover", sl.err) }
+            chain = sl.toks
+            continue
+        }
+        if key == "color" {
+            let cl = pw_color("hover color", "btn_col", rest, chain, line, [pw_int(2, line)])
+            if cl.err != "" { return pw_fail("hover", cl.err) }
+            chain = cl.toks
+            continue
+        }
+        if key == "opacity" {
+            let at2 = pw_one_number("hover opacity", rest, " from 0 to 100")
+            if at2.err != "" { return pw_fail("hover", at2.err) }
+            chain = pw_call("btn_hover_opacity", chain, [ww_float(at2.items[0], line)], line)
+            continue
+        }
+        if key == "blur" {
+            let bl = pw_blur("hover blur", "btn_hover_blur", rest, chain, line)
+            if bl.err != "" { return pw_fail("hover", bl.err) }
+            chain = bl.toks
+            continue
+        }
+        return pw_fail("hover", "'" + key + "' is not a hover word. hover knows: pop, color, stroke color, opacity, blur")
+    }
+    pw_ok(chain, "hover")
+}
+
+# the place of an image / a text inside its Button (BOARD ci):  left N  right N  top N  bottom N  (px from that side of the button),  center  (both ways),  center x,  center y.
+# Nothing written = center.  base = "btn_image_place" / "btn_text_place".  The key of the result says which way it sets: "place x", "place y" or "place xy" (a way written twice is an error of the caller)
+fn pw_place_one(base: String, key: String, rest: List of Token, chain: List of Token, line: Int) -> WwClause {
+    if key == "left" or key == "right" or key == "top" or key == "bottom" {
+        let at = pw_one_number(key, rest, " (px from that side of the button)")
+        if at.err != "" { return pw_fail(key, at.err) }
+        let axis = 0
+        let mode = 1
+        if key == "right" { mode = 2 }
+        if key == "top" { axis = 1 }
+        if key == "bottom" {
+            axis = 1
+            mode = 2
+        }
+        let g = "place x"
+        if axis == 1 { g = "place y" }
+        return pw_ok(pw_call(base, chain, [pw_int(axis, line), pw_int(mode, line), ww_float(at.items[0], line)], line), g)
+    }
+    # center
+    let which = 2
+    if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "x" { which = 0 }
+    else if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "y" { which = 1 }
+    else if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "center" { which = 2 }
+    else if len(rest) > 0 { return pw_fail(key, "center is written  center  (both ways),  center x  or  center y") }
+    let out = chain
+    if which != 1 { out = pw_call(base + "_center", out, [pw_int(0, line)], line) }
+    if which != 0 { out = pw_call(base + "_center", out, [pw_int(1, line)], line) }
+    let g2 = "place xy"
+    if which == 0 { g2 = "place x" }
+    if which == 1 { g2 = "place y" }
+    pw_ok(out, g2)
+}
+
+# the place words are in the way list?  (seen = the ways written so far)
+fn pw_place_clash(g: String, seen: List of String) -> Bool {
+    if g == "place xy" { return "place x" in seen or "place y" in seen or "place xy" in seen }
+    if "place xy" in seen or g in seen { return true }
+    false
+}
+
+# image( Image( light(path) dark(path), size (20, 24), color invert ) )
+fn pw_image(c: List of Token, cur: List of Token, line: Int) -> WwClause {
+    let shape = "write  image(Image(light(" + dq() + "a.svg" + dq() + ") dark(" + dq() + "b.svg" + dq() + "), size (20), color invert), left 10)"
+    let n = len(c)
+    if n < 6 or not ww_sym(c[1], "(") or ww_close(c, 1) != n - 1 { return pw_fail("image", shape) }
+    let parts = ww_split_commas(slice(c, 2, n - 1))
+    let inner = parts[0]
+    let m = len(inner)
+    if not (inner[0].kind == "Word" and inner[0].text == "Image" and m > 2 and ww_sym(inner[1], "(") and ww_close(inner, 1) == m - 1) { return pw_fail("image", "image(..) holds Image(..): " + shape) }
+    let items = ww_split_commas(slice(inner, 2, m - 1))
+    if len(items) == 0 or len(items[0]) == 0 { return pw_fail("image", "Image(..) starts with the picture: light(path) dark(path), or one path for both modes. " + shape) }
+    let chain = pw_call("btn_image_new", cur, pw_noargs(), line)
+    let f = items[0]
+    if f[0].kind == "Word" and (f[0].text == "light" or f[0].text == "dark") and len(f) > 1 and ww_sym(f[1], "(") {
+        let seen: List of String = []
+        let j = 0
+        while j < len(f) {
+            let t = f[j]
+            if not (t.kind == "Word" and (t.text == "light" or t.text == "dark") and j + 1 < len(f) and ww_sym(f[j + 1], "(")) {
+                return pw_fail("image", "after light(..) write dark(..) (or the other way round), like  " + shape)
+            }
+            let close = ww_close(f, j + 1)
+            if close < 0 { return pw_fail("image", t.text + "( is not closed - write ) at its end") }
+            if t.text in seen { return pw_fail("image", t.text + "(..) is written twice") }
+            seen.add(t.text)
+            let path = slice(f, j + 2, close)
+            if len(path) == 0 { return pw_fail("image", t.text + "( ) needs the picture (a text, or a name that holds one)") }
+            chain = pw_call("btn_image_" + t.text, chain, [path], line)
+            j = close + 1
+        }
+    } else {
+        chain = pw_call("btn_image_both", chain, [f], line)
+    }
+    let seen2: List of String = []
+    for k in 1..len(items) {
+        let it = items[k]
+        if len(it) == 0 { continue }
+        if it[0].kind != "Word" { return pw_fail("image", "write an Image word here: size, color") }
+        let key = it[0].text
+        let rest = slice(it, 1, len(it))
+        if key in seen2 { return pw_fail("image", "image " + key + " is written twice") }
+        seen2.add(key)
+        if key == "size" {
+            let cl = pw_size("size", "btn_image_size", rest, chain, line)
+            if cl.err != "" { return pw_fail("image", cl.err) }
+            chain = cl.toks
+            continue
+        }
+        if key == "color" {
+            let cl2 = pw_color("image color", "btn_col", rest, chain, line, [pw_int(3, line)])
+            if cl2.err != "" { return pw_fail("image", cl2.err) }
+            chain = cl2.toks
+            continue
+        }
+        return pw_fail("image", "'" + key + "' is not an Image word. Image knows: size, color")
+    }
+    # after Image(..): where the picture sits in the button (BOARD ci)
+    let placed: List of String = []
+    for q in 1..len(parts) {
+        let pt = parts[q]
+        if len(pt) == 0 { return pw_fail("image", "an image word is missing between two commas") }
+        if pt[0].kind != "Word" or not (pt[0].text in ["left", "right", "top", "bottom", "center"]) { return pw_fail("image", "after Image(..) write where it sits: left N, right N, top N, bottom N, center, center x, center y") }
+        let pl = pw_place_one("btn_image_place", pt[0].text, slice(pt, 1, len(pt)), chain, line)
+        if pl.err != "" { return pw_fail("image", pl.err) }
+        if pw_place_clash(pl.key, placed) { return pw_fail("image", "the place of the image is written twice along the same way (" + pt[0].text + ")") }
+        placed.add(pl.key)
+        chain = pl.toks
+    }
+    pw_ok(chain, "image")
+}
+
+# text( Text("ABC"), color invert, size 12, bold extra )
+fn pw_btn_text(c: List of Token, cur: List of Token, line: Int) -> WwClause {
+    let shape = "write  text(Text(" + dq() + "ABC" + dq() + "), color invert, size 12, bold extra)"
+    let n = len(c)
+    if n < 6 or not ww_sym(c[1], "(") or ww_close(c, 1) != n - 1 { return pw_fail("text", shape) }
+    let items = ww_split_commas(slice(c, 2, n - 1))
+    let f = items[0]
+    let fl = len(f)
+    if not (fl > 3 and f[0].kind == "Word" and f[0].text == "Text" and ww_sym(f[1], "(") and ww_close(f, 1) == fl - 1) { return pw_fail("text", "text(..) starts with Text(..), the words: " + shape) }
+    let chain = pw_call("btn_text", cur, [slice(f, 2, fl - 1)], line)
+    let seen: List of String = []
+    let placed: List of String = []
+    for k in 1..len(items) {
+        let it = items[k]
+        if len(it) == 0 { continue }
+        if it[0].kind != "Word" { return pw_fail("text", "write a text word here: color, size, bold, left N, right N, top N, bottom N, center") }
+        let key = it[0].text
+        let rest = slice(it, 1, len(it))
+        if key in ["left", "right", "top", "bottom", "center"] {
+            let pl = pw_place_one("btn_text_place", key, rest, chain, line)
+            if pl.err != "" { return pw_fail("text", pl.err) }
+            if pw_place_clash(pl.key, placed) { return pw_fail("text", "the place of the text is written twice along the same way (" + key + ")") }
+            placed.add(pl.key)
+            chain = pl.toks
+            continue
+        }
+        if key in seen { return pw_fail("text", "text " + key + " is written twice") }
+        seen.add(key)
+        if key == "color" {
+            let cl = pw_color("text color", "btn_col", rest, chain, line, [pw_int(4, line)])
+            if cl.err != "" { return pw_fail("text", cl.err) }
+            chain = cl.toks
+            continue
+        }
+        if key == "size" {
+            let at = pw_one_number("text size", rest, "")
+            if at.err != "" { return pw_fail("text", at.err) }
+            chain = pw_call("btn_text_size", chain, [ww_float(at.items[0], line)], line)
+            continue
+        }
+        if key == "bold" {
+            let levels = ["low", "medium", "high", "extra"]
+            if len(rest) != 1 or rest[0].kind != "Word" or not (rest[0].text in levels) { return pw_fail("text", "bold is  bold low  /  bold medium  /  bold high  /  bold extra  (low = light, extra = the heaviest)") }
+            let lv = 0
+            for q in 0..4 { if levels[q] == rest[0].text { lv = q } }
+            chain = pw_call("btn_text_bold", chain, [pw_int(lv, line)], line)
+            continue
+        }
+        return pw_fail("text", "'" + key + "' is not a text word. text knows: Text(..) first, then color, size, bold, left N, right N, top N, bottom N, center")
+    }
+    pw_ok(chain, "text")
+}
+
+# stroke color top "FF0000" bottom "FF0000" left "00FF00" right "00FF00"  (BOARD cl): the tokens after  stroke color ; every side is followed by its colour, any of the ways a colour is written
+fn pw_side_colors(rest: List of Token, cur: List of Token, line: Int) -> WwClause {
+    let sides = ["top", "left", "bottom", "right"]
+    let chain = cur
+    let seen: List of String = []
+    let n = len(rest)
+    let k = 0
+    while k < n {
+        let t = rest[k]
+        if not (t.kind == "Word" and t.text in sides) { return pw_fail("stroke color", "after stroke color write a side and its colour: stroke color top " + dq() + "FF0000" + dq() + " bottom " + dq() + "FF0000" + dq() + " left " + dq() + "00FF00" + dq() + " right " + dq() + "00FF00" + dq() + "  (or one colour for all four sides, no side word)") }
+        if t.text in seen { return pw_fail("stroke color", "stroke color " + t.text + " is written twice") }
+        seen.add(t.text)
+        # the colour = the tokens up to the next side word at the top level
+        let depth = 0
+        let j = k + 1
+        while j < n {
+            let u = rest[j]
+            if ww_sym(u, "(") { depth += 1 }
+            if ww_sym(u, ")") { depth -= 1 }
+            if depth == 0 and u.kind == "Word" and u.text in sides { break }
+            j += 1
+        }
+        let col = slice(rest, k + 1, j)
+        if len(col) == 0 { return pw_fail("stroke color", "stroke color " + t.text + " needs a colour after it") }
+        let which = 10
+        for q in 0..4 { if sides[q] == t.text { which = 10 + q } }
+        let cl = pw_color("stroke color " + t.text, "btn_col", col, chain, line, [pw_int(which, line)])
+        if cl.err != "" { return pw_fail("stroke color", cl.err) }
+        chain = cl.toks
+        k = j
+    }
+    pw_ok(chain, "stroke color")
+}
+
+# one word (clause) of Button( .. ): c = the tokens between two commas
+fn pw_bclause(c: List of Token, cur: List of Token, sys: Bool) -> WwClause {
+    let line = c[0].line
+    if c[0].kind != "Word" {
+        if ww_sym(c[0], "!") { return pw_fail("", "a Button has no ! words - write what it has (" + pw_button_words() + ")") }
+        return pw_fail("", "write a Button word here (" + pw_button_words() + ")")
+    }
+    let key = c[0].text
+    let skip = 1
+    if key == "stroke" and len(c) > 1 and c[1].kind == "Word" and c[1].text == "color" {
+        key = "stroke color"
+        skip = 2
+    }
+    if key == "stroke" and len(c) > 1 and c[1].kind == "Word" and c[1].text in ["inside", "center", "outside", "align"] {
+        key = "stroke align"                         # S40: stroke inside | center | outside  (or the long way  stroke align inside)
+        if c[1].text == "align" { skip = 2 }
+    }
+    let nearmsg = pw_stroke_near(c)
+    if nearmsg != "" { return pw_fail("stroke", nearmsg) }
+    let rest = slice(c, skip, len(c))
+    if sys and key in ["stroke", "stroke color", "stroke align", "blur"] {
+        return pw_fail(key, key + " is not for SButton: the system (Liquid Glass) draws it (color = its tint, opacity = the tint's opacity). For your own glass use  Button(blur 40, color .., opacity ..)")
+    }
+    if key == "SButton" { return pw_fail(key, "SButton(..) is a widget of its own, written like Button(..):  let b = SButton(size (40), radius 20)  (not a word inside a Button)") }
+    if key in ["glass", "group_buttons", "layout", "free", "claim", "center", "center_x", "center_y", "left", "right", "top", "bottom", "gap"] {
+        return pw_fail(key, key + " of a Button comes later (glass, group_buttons and the layout words are the next B3 steps) - Karan will say how they are written")
+    }
+    if key == "color" { return pw_color(key, "btn_col", rest, cur, line, [pw_int(0, line)]) }
+    if key == "stroke align" { return pw_stroke_align(rest, cur, line) }
+    if key == "stroke color" {
+        if len(rest) > 0 and rest[0].kind == "Word" and rest[0].text in ["top", "left", "bottom", "right"] { return pw_side_colors(rest, cur, line) }
+        return pw_color(key, "btn_col", rest, cur, line, [pw_int(1, line)])
+    }
+    if key in ["opacity", "stroke", "radius"] {
+        let cl = pw_clause(c, "left", cur)
+        if cl.err != "" { return cl }
+        return pw_ok(pw_btn_rename(cl.toks), key)
+    }
+    if key == "blur" { return pw_blur(key, "btn_blur", rest, cur, line) }
+    if key == "size" { return pw_size(key, "btn_size", rest, cur, line) }
+    if key == "hover" { return pw_hover(c, cur, line, sys) }
+    if key == "clicked" { return pw_pressed(c, cur, line, sys) }
+    if key == "image" { return pw_image(c, cur, line) }
+    if key == "text" { return pw_btn_text(c, cur, line) }
+    if key == "hover_text" {
+        if len(c) < 4 or not ww_sym(c[1], "(") or ww_close(c, 1) != len(c) - 1 { return pw_fail(key, "write  hover_text(" + dq() + "sidebar" + dq() + ")") }
+        return pw_ok(pw_call("btn_hover_text", cur, [slice(c, 2, len(c) - 1)], line), key)
+    }
+    if key == "Text" or key == "Image" { return pw_fail(key, key + "(..) goes inside " + lower_first(key) + "(..), like  " + lower_first(key) + "(" + key + "(..), ..)") }
+    let best = ""
+    let bd = 3
+    let known = ["color", "opacity", "blur", "size", "stroke", "radius", "hover", "clicked", "image", "text", "hover_text"]
+    if sys { known = ["size", "radius", "hover", "image", "text", "hover_text"] }
+    for w in known {
+        let d = ww_dist(key, w)
+        if d < bd {
+            bd = d
+            best = w
+        }
+    }
+    let hint = ""
+    if best != "" { hint = " Did you mean  " + best + " ?" }
+    if sys { return pw_fail(key, "'" + key + "' is not an SButton word." + hint + " The SButton words are: " + pw_sbutton_words()) }
+    pw_fail(key, "'" + key + "' is not a Button word." + hint + " The Button words are: " + pw_button_words())
+}
+
+fn lower_first(s: String) -> String {
+    s.lower()
+}
+
+# Button( .. ) : items = what is between the commas  ->  btn_end(chain)
+fn pw_button(items: List of List of Token, line: Int, sys: Bool) -> WwClause {
+    let cur: List of Token = [ww_w("btn_new", line), ww_y("(", line), ww_y(")", line)]
+    let name = "Button"
+    if sys {
+        # SButton(..): the same button, marked as the system's glass button (BOARD ch 2)
+        cur = pw_call("btn_system", cur, pw_noargs(), line)
+        name = "SButton"
+    }
+    let keys: List of String = []
+    for c in items {
+        if len(c) == 0 { return pw_fail(name, "a " + name + " word is missing between two commas") }
+        let cl = pw_bclause(c, cur, sys)
+        if cl.err != "" { return pw_fail(cl.key, cl.err) }
+        # BOARD cw: image(..) and text(..) can be written many times (each has its own place); every other word once
+        if cl.key in keys and cl.key != "image" and cl.key != "text" { return pw_fail(cl.key, "'" + cl.key + "' is written twice in this " + name) }
+        keys.add(cl.key)
+        cur = cl.toks
+    }
+    let out: List of Token = [ww_w("btn_end", line), ww_y("(", line)]
+    out.extend(cur)
+    out.add(ww_y(")", line))
+    pw_ok(out, name)
+}
+
+
+# ======================= Layout( .. ).show { }  (B3, BOARD bm bn) =======================
+# Layout(right to left, top 10, right 10).show { Button(..) Button(..) }  ==>
+#   if lay_begin(lay_side(lay_side(lay_dir(lay_new(), 1), 2, 10.0), 1, 10.0)) { Button chains ..  lay_end() }
+# The buttons written inside are ONE row (horizontal) or ONE column (vertical) put at a place of the panel (libs/ui/button.niv, runtime_os/nvbtn.c).
+# What a Layout can say: a direction (left to right, right to left, top to bottom, bottom to top, or the words horizontal / vertical), a place from a side of the
+# panel (left 10, right 10, top 10, bottom 10), center (both ways) / center x / center y, and gap N between the buttons.  No direction = top to bottom.
+# The words in the body that are local ( let .. ) stay inside the Layout (it is a block).
+
+struct PwLay {
+    hit: Bool
+    toks: List of Token
+    err: String
+    line: Int
+    body: Int
+    close: Int
+}
+
+# the words a group has more than a Layout (BOARD cj, ck)
+fn pw_group_words(kind: Int) -> String {
+    if kind == 2 { return ", padding N, radius N, color .. (the glass tint), opacity N (the tint's opacity), selected N, size N / size (w, h), width N, height N" }
+    ", padding N, radius N, color .., opacity N, blur N, stroke N, stroke color .., selected N, size N / size (w, h), width N, height N"
+}
+
+fn pw_layout_words() -> String {
+    "left to right, right to left, top to bottom, bottom to top, horizontal, vertical, left N, right N, top N, bottom N, center, center x, center y, gap N"
+}
+
+fn pw_layout(items: List of List of Token, line: Int, kind: Int) -> WwClause {
+    let cur: List of Token = [ww_w("lay_new", line), ww_y("(", line), ww_y(")", line)]
+    if kind > 0 { cur = pw_call("lay_kind", cur, [pw_int(kind, line)], line) }
+    let nm = "Layout"
+    if kind == 1 { nm = "GroupButtons" }
+    if kind == 2 { nm = "SGroup" }
+    let keys: List of String = []
+    for c in items {
+        if len(c) == 0 { return pw_fail("Layout", "a Layout word is missing between two commas") }
+        if c[0].kind != "Word" { return pw_fail("", "write a Layout word here (" + pw_layout_words() + ")") }
+        let key = c[0].text
+        let rest = slice(c, 1, len(c))
+        let group = ""
+        let dir = -1
+        if len(c) >= 2 and c[1].kind == "Word" and c[1].text == "to" {
+            if len(c) != 3 or c[2].kind != "Word" { return pw_fail("direction", "write the direction as  left to right, right to left, top to bottom  or  bottom to top") }
+            let pair = key + " to " + c[2].text
+            if pair == "left to right" { dir = 0 }
+            if pair == "right to left" { dir = 1 }
+            if pair == "top to bottom" { dir = 2 }
+            if pair == "bottom to top" { dir = 3 }
+            if dir < 0 { return pw_fail("direction", "'" + pair + "' is not a direction - write left to right, right to left, top to bottom or bottom to top") }
+            group = "direction"
+        } else if (key == "horizontal" or key == "vertical") and len(c) == 1 {
+            dir = 0
+            if key == "vertical" { dir = 2 }
+            group = "direction"
+        }
+        if dir >= 0 {
+            if group in keys { return pw_fail(group, "the direction of a Layout is written twice") }
+            keys.add(group)
+            cur = pw_call("lay_dir", cur, [pw_int(dir, line)], line)
+            continue
+        }
+        if key in ["left", "right", "top", "bottom"] {
+            let side = 0
+            group = "left / right"
+            if key == "right" { side = 1 }
+            if key == "top" {
+                side = 2
+                group = "top / bottom"
+            }
+            if key == "bottom" {
+                side = 3
+                group = "top / bottom"
+            }
+            if group in keys { return pw_fail(key, "a Layout takes one place along " + group + " - '" + key + "' is the second one (or center is written too)") }
+            keys.add(group)
+            let at = pw_one_number(key, rest, " (px from that side of the panel)")
+            if at.err != "" { return pw_fail(key, at.err) }
+            cur = pw_call("lay_side", cur, [pw_int(side, line), ww_float(at.items[0], line)], line)
+            continue
+        }
+        if key == "center" {
+            let axis = 2
+            if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "x" { axis = 0 }
+            else if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "y" { axis = 1 }
+            else if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "center" { axis = 2 }
+            else if len(rest) > 0 { return pw_fail(key, "center is written  center  (both ways),  center x  or  center y") }
+            for g in ["left / right", "top / bottom"] {
+                let wanted = axis == 2 or (axis == 0 and g == "left / right") or (axis == 1 and g == "top / bottom")
+                if wanted {
+                    if g in keys { return pw_fail(key, "center and a place along " + g + " are both written - a Layout has one place along each way") }
+                    keys.add(g)
+                }
+            }
+            cur = pw_call("lay_center", cur, [pw_int(axis, line)], line)
+            continue
+        }
+        if key == "gap" {
+            if "gap" in keys { return pw_fail(key, "'gap' is written twice in this Layout") }
+            keys.add("gap")
+            let at = pw_one_number(key, rest, " (px between the buttons)")
+            if at.err != "" { return pw_fail(key, at.err) }
+            cur = pw_call("lay_gap", cur, [ww_float(at.items[0], line)], line)
+            continue
+        }
+        if kind > 0 and key in ["size", "width", "height"] {
+            # B8: the capsule's own size (not written = the size of what is inside + padding; what is inside sits in the middle)
+            if key in keys { return pw_fail(key, "'" + key + "' is written twice in this " + nm) }
+            if (key == "size" and ("width" in keys or "height" in keys)) or (key != "size" and "size" in keys) { return pw_fail(key, "write the size of a " + nm + " as  size (w, h)  OR as  width N  and  height N - not both") }
+            keys.add(key)
+            if key == "size" {
+                let cs = pw_size(key, "lay_size", rest, cur, line)
+                if cs.err != "" { return pw_fail(key, cs.err) }
+                cur = cs.toks
+                continue
+            }
+            let aw = pw_one_number(key, rest, " (px)")
+            if aw.err != "" { return pw_fail(key, aw.err) }
+            cur = pw_call("lay_" + key, cur, [ww_float(aw.items[0], line)], line)
+            continue
+        }
+        if kind > 0 {
+            let gk = key
+            let grest = rest
+            if key == "stroke" and len(c) > 1 and c[1].kind == "Word" and c[1].text == "color" {
+                gk = "stroke color"
+                grest = slice(c, 2, len(c))
+            }
+            if gk in ["blur", "stroke", "stroke color"] and kind == 2 {
+                return pw_fail(gk, gk + " is not for SGroup: the system (Liquid Glass) draws the capsule (color = its tint, opacity = the tint's opacity). For your own glass use  GroupButtons(blur 40, color .., opacity ..)")
+            }
+            if gk in ["padding", "radius", "color", "opacity", "blur", "stroke", "stroke color", "selected"] {
+                if gk in keys { return pw_fail(gk, "'" + gk + "' is written twice in this " + nm) }
+                keys.add(gk)
+                if gk == "color" {
+                    let cl = pw_color(gk, "lay_col", grest, cur, line, [pw_int(0, line)])
+                    if cl.err != "" { return pw_fail(gk, cl.err) }
+                    cur = cl.toks
+                    continue
+                }
+                if gk == "stroke color" {
+                    let cl2 = pw_color(gk, "lay_col", grest, cur, line, [pw_int(1, line)])
+                    if cl2.err != "" { return pw_fail(gk, cl2.err) }
+                    cur = cl2.toks
+                    continue
+                }
+                if gk == "blur" {
+                    if len(grest) == 0 {
+                        cur = pw_call("lay_blur_material", cur, pw_noargs(), line)
+                        continue
+                    }
+                    if len(grest) == 1 and grest[0].kind == "Str" { return pw_fail(gk, "blur wants a number from 0 to 100 (or no number = the blur of the system), but this is text") }
+                    let ab = pw_one_number(gk, grest, " from 0 to 100 (or no number = the blur of the system)")
+                    if ab.err != "" { return pw_fail(gk, ab.err) }
+                    cur = pw_call("lay_blur", cur, [ww_float(ab.items[0], line)], line)
+                    continue
+                }
+                let hint2 = " (px)"
+                if gk == "opacity" { hint2 = " from 0 to 100" }
+                if gk == "selected" { hint2 = " (the number of the button of this group that looks selected, 1 = the first)" }
+                let an = pw_one_number(gk, grest, hint2)
+                if an.err != "" { return pw_fail(gk, an.err) }
+                cur = pw_call("lay_" + gk, cur, [ww_float(an.items[0], line)], line)
+                continue
+            }
+        }
+        let best = ""
+        let bd = 3
+        let lay_known = ["left", "right", "top", "bottom", "center", "gap", "horizontal", "vertical"]
+        if kind > 0 { lay_known.extend(["padding", "radius", "color", "opacity", "blur", "stroke", "selected", "size", "width", "height"]) }
+        for w in lay_known {
+            let d = ww_dist(key, w)
+            if d < bd {
+                bd = d
+                best = w
+            }
+        }
+        let hint = ""
+        if best != "" { hint = " Did you mean  " + best + " ?" }
+        if kind > 0 { return pw_fail(key, "'" + key + "' is not a " + nm + " word." + hint + " The " + nm + " words are: " + pw_layout_words() + pw_group_words(kind)) }
+        return pw_fail(key, "'" + key + "' is not a Layout word." + hint + " The Layout words are: " + pw_layout_words())
+    }
+    # BOARD (cu): a GroupButtons / SGroup without a direction word is HORIZONTAL (left to right); a Layout keeps its own default
+    if kind > 0 and not ("direction" in keys) { cur = pw_call("lay_dir", cur, [pw_int(0, line)], line) }
+    pw_ok(cur, nm)
+}
+
+# Layout( .. ).show {  at toks[k] ?  hit = yes; toks = the head  if lay_begin(..) {  ; body = the index after the {  ; close = the index of the matching }
+fn pw_lay_head(toks: List of Token, k: Int) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if not (t.kind == "Word" and t.text in ["Layout", "GroupButtons", "SGroup"] and k + 1 < n and ww_sym(toks[k + 1], "(")) { return PwLay(false, none, "", 0, 0, 0) }
+    let kind = 0
+    if t.text == "GroupButtons" { kind = 1 }
+    if t.text == "SGroup" { kind = 2 }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and toks[k - 1].text == "fn")) { return PwLay(false, none, "", 0, 0, 0) }
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return PwLay(true, none, t.text + "( is not closed - write ) at its end", t.line, 0, 0) }
+    let shape = "write  " + t.text + "(..).show " + lb() + " Button(..) " + rb() + "  - the buttons of the " + t.text + " go inside the show"
+    if pclose + 3 >= n or not ww_sym(toks[pclose + 1], ".") or toks[pclose + 2].kind != "Word" or toks[pclose + 2].text != "show" or not ww_sym(toks[pclose + 3], lb()) {
+        return PwLay(true, none, shape, t.line, 0, 0)
+    }
+    let close = ww_close(toks, pclose + 3)
+    if close < 0 { return PwLay(true, none, t.text + " show " + lb() + " is not closed - write " + rb() + " at its end", t.line, 0, 0) }
+    let lc = pw_layout(ww_split_commas(slice(toks, k + 2, pclose)), t.line, kind)
+    if lc.err != "" { return PwLay(true, none, lc.err, t.line, 0, 0) }
+    let head: List of Token = [ww_w("if", t.line), ww_w("lay_begin", t.line), ww_y("(", t.line)]
+    head.extend(lc.toks)
+    head.add(ww_y(")", t.line))
+    head.add(ww_y(lb(), t.line))
+    PwLay(true, head, "", t.line, pclose + 4, close)
+}
+
+# lay_end()  on a line of its own, just before the } of a Layout
+fn pw_lay_end(close_line: Int, depth: Int) -> List of Token {
+    let ln = 200000 + depth * 2 + close_line
+    [Token("Word", "lay_end", ln), Token("Sym", "(", ln), Token("Sym", ")", ln)]
+}
+
+# ======================= Hold(..) and Scroll(..) (B6, BOARD cx) =======================
+#   Hold("top", top 48, color default).show { .. }   ==>   Panel(top, fixed size 48, color default).show { scr_hold_here("top")  .. }     (a Hold is a Panel inside the panel, BOARD cq)
+#   Scroll(hold "top", "status", release up, release down, coverage "main").show { .. }
+#        ==>   if scr_begin(scr_cover(scr_down(scr_up(scr_hold(scr_hold(scr_new(), "top"), "status")), "main")) { ..  scr_end() }
+# The words after  top N / bottom N  of a Hold are the words of a Panel (color, opacity, stroke, radius, padding ..).  The engine is runtime_os/nvbtn.c (nv_scr_*), the calls libs/ui/scroll.niv.
+
+# Hold("id", top N, ..).show {  at toks[k] ?  hit = yes; toks = the Panel head + show { + scr_hold_here("id");  body = the index after the {  ; close = the index of the matching }
+fn pw_hold_panel(toks: List of Token, k: Int) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if not (t.kind == "Word" and t.text == "Hold" and k + 1 < n and ww_sym(toks[k + 1], "(")) { return PwLay(false, none, "", 0, 0, 0) }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and (toks[k - 1].text == "fn" or toks[k - 1].text == "struct"))) { return PwLay(false, none, "", 0, 0, 0) }
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return PwLay(true, none, "Hold( is not closed - write ) at its end", t.line, 0, 0) }
+    let shape = "write  Hold(" + dq() + "top" + dq() + ", top 48).show " + lb() + " .. " + rb() + "  - an id in quotes, then top N or bottom N, then the words of a Panel (color, opacity, ..)"
+    if pclose + 3 >= n or not ww_sym(toks[pclose + 1], ".") or toks[pclose + 2].kind != "Word" or toks[pclose + 2].text != "show" or not ww_sym(toks[pclose + 3], lb()) {
+        return PwLay(true, none, shape, t.line, 0, 0)
+    }
+    let close = ww_close(toks, pclose + 3)
+    if close < 0 { return PwLay(true, none, "Hold show " + lb() + " is not closed - write " + rb() + " at its end", t.line, 0, 0) }
+    let items = ww_split_commas(slice(toks, k + 2, pclose))
+    if len(items) == 0 or len(items[0]) != 1 or items[0][0].kind != "Str" { return PwLay(true, none, "a Hold needs its id in quotes first - " + shape, t.line, 0, 0) }
+    let side = ""
+    let size: List of Token = []
+    let rest: List of List of Token = []
+    for q in 1..len(items) {
+        let it = items[q]
+        if len(it) == 0 { return PwLay(true, none, "a Hold word is missing between two commas", t.line, 0, 0) }
+        let w = it[0]
+        if w.kind == "Word" and (w.text == "left" or w.text == "right" or w.text == "center") {
+            return PwLay(true, none, "a " + w.text + " Hold: Karan will say how it works (a Hold is at the top or at the bottom: top N / bottom N)", t.line, 0, 0)
+        }
+        if w.kind == "Word" and (w.text == "top" or w.text == "bottom") {
+            if side != "" { return PwLay(true, none, "a Hold is at the top or at the bottom, not both - one  top N  or  bottom N", t.line, 0, 0) }
+            if len(it) < 2 { return PwLay(true, none, w.text + " needs its height, like  " + w.text + " 48", t.line, 0, 0) }
+            side = w.text
+            size = slice(it, 1, len(it))
+        } else {
+            rest.add(it)
+        }
+    }
+    if side == "" { return PwLay(true, none, "a Hold needs  top N  or  bottom N  (its height) - " + shape, t.line, 0, 0) }
+    let ln = t.line
+    let head: List of Token = [ww_w("Panel", ln), ww_y("(", ln), ww_w(side, ln), ww_y(",", ln), ww_w("fixed", ln), ww_w("size", ln)]
+    head.extend(size)
+    for r in rest {
+        head.add(ww_y(",", ln))
+        head.extend(r)
+    }
+    head.add(ww_y(")", ln))
+    head.add(ww_y(".", ln))
+    head.add(ww_w("show", ln))
+    head.add(ww_y(lb(), ln))
+    let hl = 400000 + ln * 8 + 2
+    head.add(Token("Word", "scr_hold_here", hl))
+    head.add(Token("Sym", "(", hl))
+    head.add(items[0][0])
+    head.add(Token("Sym", ")", hl))
+    PwLay(true, head, "", t.line, pclose + 4, close)
+}
+
+# Scroll( .. ).show {  at toks[k] ?  hit = yes; toks = the head  if scr_begin(..) {  ; body = the index after the {  ; close = the index of the matching }
+fn pw_scroll_head(toks: List of Token, k: Int) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if not (t.kind == "Word" and t.text == "Scroll" and k + 1 < n and ww_sym(toks[k + 1], "(")) { return PwLay(false, none, "", 0, 0, 0) }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and (toks[k - 1].text == "fn" or toks[k - 1].text == "struct"))) { return PwLay(false, none, "", 0, 0, 0) }
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return PwLay(true, none, "Scroll( is not closed - write ) at its end", t.line, 0, 0) }
+    let words = "the Scroll words are:  hold " + dq() + "top" + dq() + ", " + dq() + "status" + dq() + "   release up   release down   coverage " + dq() + "main" + dq() + "   to top   to end   to N"
+    if pclose + 3 >= n or not ww_sym(toks[pclose + 1], ".") or toks[pclose + 2].kind != "Word" or toks[pclose + 2].text != "show" or not ww_sym(toks[pclose + 3], lb()) {
+        return PwLay(true, none, "write  Scroll(..).show " + lb() + " Button(..) " + rb() + "  - what is written inside the show scrolls (" + words + ")", t.line, 0, 0)
+    }
+    let close = ww_close(toks, pclose + 3)
+    if close < 0 { return PwLay(true, none, "Scroll show " + lb() + " is not closed - write " + rb() + " at its end", t.line, 0, 0) }
+    let ln = t.line
+    let items = ww_split_commas(slice(toks, k + 2, pclose))
+    let cur: List of Token = [ww_w("scr_new", ln), ww_y("(", ln), ww_y(")", ln)]
+    let in_hold = false
+    let has_up = false
+    let has_down = false
+    let has_cover = false
+    let has_to = false
+    for it in items {
+        if len(it) == 0 {
+            if len(items) == 1 { continue }
+            return PwLay(true, none, "a Scroll word is missing between two commas", t.line, 0, 0)
+        }
+        let w = it[0]
+        if w.kind == "Str" {
+            if len(it) != 1 or not in_hold { return PwLay(true, none, "a text in quotes in Scroll(..) is the id of a Hold: write it after  hold, like  hold " + dq() + "top" + dq() + ", " + dq() + "status" + dq(), t.line, 0, 0) }
+            cur = pw_call("scr_hold", cur, [[w]], ln)
+            continue
+        }
+        if w.kind != "Word" { return PwLay(true, none, "'" + w.text + "' is not a Scroll word - " + words, t.line, 0, 0) }
+        if w.text == "hold" {
+            if len(it) != 2 or it[1].kind != "Str" { return PwLay(true, none, "hold needs the id of a Hold in quotes (more ids after it, each in quotes), like  hold " + dq() + "top" + dq() + ", " + dq() + "status" + dq(), t.line, 0, 0) }
+            in_hold = true
+            cur = pw_call("scr_hold", cur, [[it[1]]], ln)
+            continue
+        }
+        in_hold = false
+        if w.text == "release" {
+            if len(it) != 2 or it[1].kind != "Word" or not (it[1].text == "up" or it[1].text == "down") { return PwLay(true, none, "release needs  up  or  down  after it, like  release up  (the content may go up under the holds above) or  release down", t.line, 0, 0) }
+            if it[1].text == "up" {
+                if has_up { return PwLay(true, none, "release up is written twice in this Scroll", t.line, 0, 0) }
+                has_up = true
+                cur = pw_call("scr_up", cur, pw_noargs(), ln)
+            } else {
+                if has_down { return PwLay(true, none, "release down is written twice in this Scroll", t.line, 0, 0) }
+                has_down = true
+                cur = pw_call("scr_down", cur, pw_noargs(), ln)
+            }
+            continue
+        }
+        if w.text == "coverage" {
+            if len(it) != 2 or it[1].kind != "Str" { return PwLay(true, none, "coverage needs a name in quotes, like  coverage " + dq() + "main" + dq(), t.line, 0, 0) }
+            if has_cover { return PwLay(true, none, "coverage is written twice in this Scroll", t.line, 0, 0) }
+            has_cover = true
+            cur = pw_call("scr_cover", cur, [[it[1]]], ln)
+            continue
+        }
+        if w.text == "to" {
+            if has_to { return PwLay(true, none, "to is written twice in this Scroll", t.line, 0, 0) }
+            has_to = true
+            if len(it) == 2 and it[1].kind == "Word" and it[1].text == "top" {
+                cur = pw_call("scr_to", cur, [[Token("Float", "0.0", ln)]], ln)
+            } else if len(it) == 2 and it[1].kind == "Word" and it[1].text == "end" {
+                cur = pw_call("scr_to", cur, [[Token("Float", "1000000.0", ln)]], ln)
+            } else {
+                let at = pw_one_number("to", slice(it, 1, len(it)), " (px from the top)")
+                if at.err != "" { return PwLay(true, none, at.err + "  (to top, to end, or to N: the Scroll goes there when the value changes)", t.line, 0, 0) }
+                cur = pw_call("scr_to", cur, [ww_float(at.items[0], ln)], ln)
+            }
+            continue
+        }
+        return PwLay(true, none, "'" + w.text + "' is not a Scroll word - " + words, t.line, 0, 0)
+    }
+    let head: List of Token = [ww_w("if", ln), ww_w("scr_begin", ln), ww_y("(", ln)]
+    head.extend(cur)
+    head.add(ww_y(")", ln))
+    head.add(ww_y(lb(), ln))
+    PwLay(true, head, "", t.line, pclose + 4, close)
+}
+
+# scr_end()  on a line of its own, just before the } of a Scroll
+fn pw_scr_end(close_line: Int, depth: Int) -> List of Token {
+    let ln = 250000 + depth * 2 + close_line
+    [Token("Word", "scr_end", ln), Token("Sym", "(", ln), Token("Sym", ")", ln)]
+}
+
+# every plain  available_width .. frame_height  of a token list becomes the call, also inside  Button( .. )  and  Layout( .. )  words and in a sum
+# (Karan, BOARD bp18: the words work without brackets everywhere:  size (available_width / 2 - 4) )
+fn pw_space_pre(toks: List of Token) -> List of Token {
+    let out: List of Token = []
+    let n = len(toks)
+    let k = 0
+    while k < n {
+        let t = toks[k]
+        out.add(t)
+        if pw_space_word(toks, k) {
+            out.add(ww_y("(", t.line))
+            out.add(ww_y(")", t.line))
+        }
+        k += 1
+    }
+    out
+}
+
+# available_width .. frame_height: the plain word is the call (like is_dark)
+fn pw_space_word(toks: List of Token, k: Int) -> Bool {
+    let t = toks[k]
+    if t.kind != "Word" or not (t.text in ["available_width", "available_height", "frame_width", "frame_height"]) { return false }
+    let n = len(toks)
+    if k + 1 < n and (ww_sym(toks[k + 1], "(") or ww_sym(toks[k + 1], "=") or ww_sym(toks[k + 1], ":")) { return false }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and (toks[k - 1].text == "fn" or toks[k - 1].text == "let"))) { return false }
+    true
+}
+
+
+# ======================= Text("ABC", color .., size .., bold ..)  (B3, BOARD bz) =======================
+# a text on its own, put like a button (in the panel, or in a Layout):  txt_end(btn_text_bold(btn_text_size(btn_col_invert(btn_text(btn_kind_text(btn_new()), "ABC"), 4), 12.0), 3))
+# color: default = light 121213 / dark FFFFFF, invert = the other way round, "hex", rgba(..), light(..) dark(..).  size = the font size.  bold low|medium|high|extra.
+fn pw_text_words() -> String {
+    "Text(" + dq() + "ABC" + dq() + ", color .., size .., bold .., heading, small, mono, italic, underline, strike, selectable, align ..)  /  Link(" + dq() + "ABC" + dq() + ", url " + dq() + "https://.." + dq() + ")"
+}
+
+fn pw_text_known() -> List of String {
+    ["color", "size", "bold", "heading", "small", "mono", "italic", "underline", "strike", "selectable", "align", "url", "width"]
+}
+
+fn pw_text_known_list() -> String {
+    "color, size, bold, heading, small, mono, italic, underline, strike, selectable, align left|center|right, width N, url " + dq() + "page" + dq()
+}
+
+fn pw_text_widget(items: List of List of Token, line: Int, link: Bool) -> WwClause {
+    if len(items) == 0 or len(items[0]) == 0 { return pw_fail("Text", "Text( needs the text first:  " + pw_text_words()) }
+    if items[0][0].kind == "Word" and items[0][0].text in pw_text_known() and len(items[0]) > 1 { return pw_fail("Text", "Text( needs the text first, then the words:  " + pw_text_words()) }
+    let cur: List of Token = [ww_w("btn_new", line), ww_y("(", line), ww_y(")", line)]
+    cur = pw_call("btn_kind_text", cur, pw_noargs(), line)
+    cur = pw_call("btn_text", cur, [items[0]], line)
+    let seen: List of String = []
+    if link {
+        let has_url = false
+        for q in 1..len(items) { if len(items[q]) > 0 and items[q][0].kind == "Word" and items[q][0].text == "url" { has_url = true } }
+        if not has_url { return pw_fail("Link", "Link( needs the page it opens:  Link(" + dq() + "Niv website" + dq() + ", url " + dq() + "https://example.com" + dq() + ")") }
+    }
+    for k in 1..len(items) {
+        let it = items[k]
+        if len(it) == 0 { return pw_fail("Text", "a Text word is missing between two commas") }
+        if it[0].kind != "Word" { return pw_fail("Text", "write a Text word here: " + pw_text_known_list()) }
+        let key = it[0].text
+        let rest = slice(it, 1, len(it))
+        if key in seen { return pw_fail("Text", "Text " + key + " is written twice") }
+        seen.add(key)
+        if key == "color" {
+            let cl = pw_color("text color", "btn_col", rest, cur, line, [pw_int(4, line)])
+            if cl.err != "" { return pw_fail("Text", cl.err) }
+            cur = cl.toks
+            continue
+        }
+        if key == "size" {
+            let at = pw_one_number("Text size", rest, " (the font size)")
+            if at.err != "" { return pw_fail("Text", at.err) }
+            cur = pw_call("btn_text_size", cur, [ww_float(at.items[0], line)], line)
+            continue
+        }
+        if key in ["heading", "small", "mono", "italic", "underline", "strike", "selectable"] {
+            if len(rest) != 0 { return pw_fail("Text", key + " is written alone, with nothing after it") }
+            if key == "selectable" {
+                cur = pw_call("txt_selectable", cur, pw_noargs(), line)
+                continue
+            }
+            let bit = 1
+            if key == "small" { bit = 2 }
+            if key == "mono" { bit = 4 }
+            if key == "italic" { bit = 8 }
+            if key == "underline" { bit = 16 }
+            if key == "strike" { bit = 64 }
+            if (key == "heading" and "small" in seen) or (key == "small" and "heading" in seen) { return pw_fail("Text", "heading and small cannot be together - a text is one size") }
+            cur = pw_call("txt_style_bits", cur, [pw_int(bit, line)], line)
+            continue
+        }
+        if key == "align" {
+            let modes = ["left", "center", "right"]
+            if len(rest) != 1 or rest[0].kind != "Word" or not (rest[0].text in modes) { return pw_fail("Text", "align is  align left  /  align center  /  align right") }
+            let m = 0
+            for q in 0..3 { if modes[q] == rest[0].text { m = q } }
+            cur = pw_call("txt_align", cur, [pw_int(m, line)], line)
+            continue
+        }
+        if key == "width" {
+            let wt = pw_one_number("Text width", rest, " (the width of the line, for align)")
+            if wt.err != "" { return pw_fail("Text", wt.err) }
+            cur = pw_call("tbx_width", cur, [ww_float(wt.items[0], line)], line)
+            continue
+        }
+        if key == "url" {
+            if len(rest) == 0 { return pw_fail("Text", "url needs the page:  url " + dq() + "https://example.com" + dq()) }
+            cur = pw_call("btn_url", cur, [rest], line)
+            continue
+        }
+        if key == "bold" {
+            let levels = ["low", "medium", "high", "extra"]
+            if len(rest) != 1 or rest[0].kind != "Word" or not (rest[0].text in levels) { return pw_fail("Text", "bold is  bold low  /  bold medium  /  bold high  /  bold extra  (low = light, extra = the heaviest)") }
+            let lv = 0
+            for q in 0..4 { if levels[q] == rest[0].text { lv = q } }
+            cur = pw_call("btn_text_bold", cur, [pw_int(lv, line)], line)
+            continue
+        }
+        let best = ""
+        let bd = 3
+        for w in pw_text_known() {
+            let d = ww_dist(key, w)
+            if d < bd {
+                bd = d
+                best = w
+            }
+        }
+        let hint = ""
+        if best != "" { hint = " Did you mean  " + best + " ?" }
+        return pw_fail("Text", "'" + key + "' is not a Text word." + hint + " Text knows: the text first, then " + pw_text_known_list())
+    }
+    let out: List of Token = [ww_w("txt_end", line), ww_y("(", line)]
+    out.extend(cur)
+    out.add(ww_y(")", line))
+    pw_ok(out, "Text")
+}
+
+# Text( .. ) at toks[k] (a call, not  .Text  / fn Text):  hit, the chain, where it ends
+fn pw_text_at(toks: List of Token, k: Int) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if not (t.kind == "Word" and (t.text == "Text" or t.text == "Link") and k + 1 < n and ww_sym(toks[k + 1], "(")) { return PwLay(false, none, "", 0, 0, 0) }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and (toks[k - 1].text == "fn" or toks[k - 1].text == "struct"))) { return PwLay(false, none, "", 0, 0, 0) }
+    let close = ww_close(toks, k + 1)
+    if close < 0 { return PwLay(true, none, t.text + "( is not closed - write ) at its end", t.line, 0, 0) }
+    let tw = pw_text_widget(ww_split_commas(slice(toks, k + 2, close)), t.line, t.text == "Link")
+    if tw.err != "" { return PwLay(true, none, tw.err, t.line, 0, 0) }
+    PwLay(true, tw.toks, "", t.line, close + 1, close)
+}
+
+
+# ======================= TextBox(&text, ..)  (B7, BOARD cy cy-b) =======================
+# let note = TextBox(&self.body, hint "Note", lines fill, line numbers, mono)  ==>
+#   let note = tbx_end(&self.body, tbx_mono(tbx_line_numbers(tbx_lines_fill(tbx_hint(tbx_new(), "Note")))))
+# The first thing is the text it edits, written with & .  The words after it: the Button words that fit (color, opacity, blur, size, stroke, stroke color, radius) and
+# id "name", hint, hint color, lines N / lines fill, line numbers, mono, password, read only, char limit N, frame(true|false), padding N, wrap(true|false), focus, font size N,
+# text color, width N, height N.  N is a number, a variable or an expression (min(available_width - 40, 700)).  The frame is OFF by default (no box, no border).
+fn pw_tb_words() -> String {
+    "hint, hint color, lines N / lines fill, line numbers, mono, password, secret, eye, search, syntax NAME, colors LIST, find bar, find case, find word, find text, replace text, undo limit N, tab width N, read only, char limit N, frame(true), padding N, wrap(true), focus, font size N, text color, width N, height N, size, color, opacity, blur, stroke, stroke color, radius"
+}
+
+fn pw_tb_known() -> List of String {
+    ["id", "hint", "lines", "mono", "password", "secret", "eye", "search", "syntax", "colors", "focus", "frame", "padding", "wrap", "width", "height", "size", "color", "opacity", "blur", "stroke", "radius"]
+}
+
+# the words that are two words: the key and how many tokens it takes
+fn pw_tb_prefix_list(key: String) -> String {
+    let out = ""
+    for w2 in pw_tb_two() {
+        if w2.starts_with(key + " ") {
+            if out != "" { out = out + ", " }
+            out = out + w2
+        }
+    }
+    out
+}
+
+fn pw_tb_two() -> List of String {
+    ["line numbers", "read only", "char limit", "font size", "text color", "hint color", "stroke color", "find bar", "find case", "find word", "find text", "replace text", "undo limit", "tab width"]
+}
+
+fn pw_tb_key(c: List of Token) -> String {
+    if len(c) > 1 and c[0].kind == "Word" and c[1].kind == "Word" {
+        let two = c[0].text + " " + c[1].text
+        if two in pw_tb_two() { return two }
+    }
+    if c[0].kind == "Word" { return c[0].text }
+    ""
+}
+
+# a number / variable / expression after a word:  width w  /  width available_width - 40  /  width (min(a, b))
+fn pw_tb_expr(key: String, rest: List of Token, cur: List of Token, fname: String, line: Int) -> WwClause {
+    if len(rest) == 0 { return pw_fail(key, key + " needs a number, a variable or an expression after it, like  " + key + " 300") }
+    pw_ok(pw_call(fname, cur, [ww_float(rest, line)], line), key)
+}
+
+# a word with nothing after it:  mono  password  focus  line numbers  read only
+fn pw_tb_flag(key: String, rest: List of Token, cur: List of Token, fname: String, line: Int) -> WwClause {
+    if len(rest) != 0 { return pw_fail(key, key + " is written alone, with nothing after it") }
+    pw_ok(pw_call(fname, cur, pw_noargs(), line), key)
+}
+
+# frame(true) / wrap(false): a yes / no value in brackets (a variable works too)
+fn pw_tb_bool(key: String, rest: List of Token, cur: List of Token, fname: String, line: Int) -> WwClause {
+    let n = len(rest)
+    if n < 3 or not ww_sym(rest[0], "(") or ww_close(rest, 0) != n - 1 { return pw_fail(key, "write  " + key + "(true)  or  " + key + "(false)") }
+    pw_ok(pw_call(fname, cur, [slice(rest, 1, n - 1)], line), key)
+}
+
+fn pw_tb_clause(c: List of Token, cur: List of Token) -> WwClause {
+    let line = c[0].line
+    if c[0].kind != "Word" { return pw_fail("", "write a TextBox word here (" + pw_tb_words() + ")") }
+    let key = pw_tb_key(c)
+    let skip = 1
+    if key in pw_tb_two() { skip = 2 }
+    let rest = slice(c, skip, len(c))
+    if key == "hint" {
+        if len(rest) == 0 { return pw_fail(key, "hint needs the text:  hint " + dq() + "Your name" + dq()) }
+        return pw_ok(pw_call("tbx_hint", cur, [rest], line), key)
+    }
+    if key == "id" {
+        if len(rest) == 0 { return pw_fail(key, "id needs a name:  id " + dq() + "note" + dq() + "  (the box is then known by this name, not by its place among the boxes)") }
+        return pw_ok(pw_call("tbx_id", cur, [rest], line), key)
+    }
+    if key == "hint color" { return pw_color(key, "btn_col", rest, cur, line, [pw_int(6, line)]) }
+    if key == "text color" { return pw_color(key, "btn_col", rest, cur, line, [pw_int(4, line)]) }
+    if key == "color" { return pw_color(key, "btn_col", rest, cur, line, [pw_int(0, line)]) }
+    if key == "stroke color" {
+        if len(rest) > 0 and rest[0].kind == "Word" and rest[0].text in ["top", "left", "bottom", "right"] { return pw_side_colors(rest, cur, line) }
+        return pw_color(key, "btn_col", rest, cur, line, [pw_int(1, line)])
+    }
+    if key in ["opacity", "stroke", "radius"] {
+        let cl = pw_clause(c, "left", cur)
+        if cl.err != "" { return cl }
+        return pw_ok(pw_btn_rename(cl.toks), key)
+    }
+    if key == "blur" { return pw_blur(key, "btn_blur", rest, cur, line) }
+    if key == "size" { return pw_size(key, "btn_size", rest, cur, line) }
+    if key == "width" { return pw_tb_expr(key, rest, cur, "tbx_width", line) }
+    if key == "height" { return pw_tb_expr(key, rest, cur, "tbx_height", line) }
+    if key == "lines" {
+        if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "fill" { return pw_ok(pw_call("tbx_lines_fill", cur, pw_noargs(), line), key) }
+        if len(rest) == 0 { return pw_fail(key, "lines needs a number of rows or fill:  lines 12  /  lines fill") }
+        return pw_tb_expr(key, rest, cur, "tbx_lines", line)
+    }
+    if key == "char limit" { return pw_tb_expr(key, rest, cur, "tbx_char_limit", line) }
+    if key == "padding" { return pw_tb_expr(key, rest, cur, "tbx_padding", line) }
+    if key == "font size" { return pw_tb_expr(key, rest, cur, "tbx_font_size", line) }
+    if key == "line numbers" { return pw_tb_flag(key, rest, cur, "tbx_line_numbers", line) }
+    if key == "mono" { return pw_tb_flag(key, rest, cur, "tbx_mono", line) }
+    if key == "password" { return pw_tb_flag(key, rest, cur, "tbx_password", line) }
+    if key == "read only" { return pw_tb_flag(key, rest, cur, "tbx_read_only", line) }
+    if key == "focus" { return pw_tb_flag(key, rest, cur, "tbx_focus", line) }
+    if key == "secret" { return pw_tb_flag(key, rest, cur, "tbx_secret", line) }
+    if key == "eye" { return pw_tb_flag(key, rest, cur, "tbx_eye", line) }
+    if key == "search" { return pw_tb_flag(key, rest, cur, "tbx_search", line) }
+    if key == "find bar" { return pw_tb_flag(key, rest, cur, "tbx_find_bar", line) }
+    if key == "find case" { return pw_tb_flag(key, rest, cur, "tbx_find_case", line) }
+    if key == "find word" { return pw_tb_flag(key, rest, cur, "tbx_find_word", line) }
+    if key == "undo limit" { return pw_tb_expr(key, rest, cur, "tbx_undo_limit", line) }
+    if key == "tab width" { return pw_tb_expr(key, rest, cur, "tbx_tab_width", line) }
+    if key == "find text" {
+        if len(rest) == 0 { return pw_fail(key, "find text needs the text:  find text " + dq() + "todo" + dq()) }
+        return pw_ok(pw_call("tbx_find_text", cur, [rest], line), key)
+    }
+    if key == "replace text" {
+        if len(rest) == 0 { return pw_fail(key, "replace text needs the text:  replace text " + dq() + "done" + dq()) }
+        return pw_ok(pw_call("tbx_replace_text", cur, [rest], line), key)
+    }
+    if key == "colors" {
+        if len(rest) == 0 { return pw_fail(key, "colors needs a list of TextSpan(from, to, " + dq() + "keyword" + dq() + "):  colors my_spans") }
+        return pw_ok(pw_call("tbx_spans", cur, [rest], line), key)
+    }
+    if key == "syntax" {
+        let names = ["niv", "rust", "c", "python", "json", "markdown"]
+        if len(rest) != 1 or rest[0].kind != "Word" or not (rest[0].text in names) {
+            let hint = ""
+            if len(rest) == 1 and rest[0].kind == "Word" {
+                for nm in names { if ww_dist(rest[0].text, nm) < 3 { hint = " Did you mean  syntax " + nm + " ?" } }
+            }
+            return pw_fail(key, "syntax is  syntax niv / rust / c / python / json / markdown." + hint)
+        }
+        return pw_ok(pw_call("tbx_syntax", cur, [[Token("Str", rest[0].text, line)]], line), key)
+    }
+    if key == "frame" { return pw_tb_bool(key, rest, cur, "tbx_frame", line) }
+    if key == "wrap" { return pw_tb_bool(key, rest, cur, "tbx_wrap", line) }
+    if key in ["left", "right", "top", "bottom", "center", "gap", "hover", "image", "text"] {
+        return pw_fail(key, "'" + key + "' is not a TextBox word. Put the box in a Layout(..).show { } to place it (left N, center ..), or write its size with width / height / size")
+    }
+    let best = ""
+    let bd = 3
+    for w2 in pw_tb_two() {
+        if w2.starts_with(key + " ") and best == "" {
+            return pw_fail(key, "'" + key + "' needs a second word: " + pw_tb_prefix_list(key) + ".  The TextBox words are: " + pw_tb_words())
+        }
+    }
+    for w in pw_tb_known() {
+        let d = ww_dist(key, w)
+        if d < bd {
+            bd = d
+            best = w
+        }
+    }
+    let hint = ""
+    if best != "" { hint = " Did you mean  " + best + " ?" }
+    pw_fail(key, "'" + key + "' is not a TextBox word." + hint + " The TextBox words are: " + pw_tb_words())
+}
+
+# TextBox( .. ) : items = what is between the commas  ->  tbx_end(&text, chain)
+fn pw_textbox(items: List of List of Token, line: Int, search: Bool) -> WwClause {
+    let shape = "TextBox(&self.body, hint " + dq() + "Note" + dq() + ", lines fill)"
+    if len(items) == 0 or len(items[0]) == 0 { return pw_fail("TextBox", "TextBox( needs the text to edit first, written with & :  " + shape) }
+    let first = items[0]
+    if not ww_sym(first[0], "&") or len(first) < 2 { return pw_fail("TextBox", "TextBox( starts with the text it edits, written with & (the box changes it):  " + shape) }
+    let cur: List of Token = [ww_w("tbx_new", line), ww_y("(", line), ww_y(")", line)]
+    let keys: List of String = []
+    if search {
+        cur = pw_call("tbx_search", cur, pw_noargs(), line)
+        keys.add("search")
+    }
+    for k in 1..len(items) {
+        let c = items[k]
+        if len(c) == 0 { return pw_fail("TextBox", "a TextBox word is missing between two commas") }
+        let cl = pw_tb_clause(c, cur)
+        if cl.err != "" { return pw_fail(cl.key, cl.err) }
+        if cl.key in keys { return pw_fail(cl.key, "'" + cl.key + "' is written twice in this TextBox") }
+        keys.add(cl.key)
+        cur = cl.toks
+    }
+    let out: List of Token = [ww_w("tbx_end", line), ww_y("(", line)]
+    out.extend(first)
+    out.add(ww_y(",", line))
+    out.extend(cur)
+    out.add(ww_y(")", line))
+    pw_ok(out, "TextBox")
+}
+
+
+# ======================= Terminal(..)  (B39, BOARD dx) =======================
+# let t = Terminal(run "niv run", folder "~/work", id "build", font size 13)  ==>
+#   let t = trm_end(trm_font_size(trm_id(trm_folder(trm_run(trm_new(), "niv run"), "~/work"), "build"), 13))
+# Every word is optional:  Terminal()  is a shell that fills the room of its panel.  Words: id "name", run "cmd", shell "zsh", folder "~/x", login(true|false), scrollback N,
+# cursor block / bar / underline, blink(true|false), read only, focus, rows N, columns N, keep open(true|false), font size N, padding N, frame(true|false), text color, color, opacity,
+# blur, stroke, stroke color, radius, size, width, height.  N is a number, a variable or an expression.
+fn pw_tm_words() -> String {
+    "id " + dq() + "name" + dq() + ", run " + dq() + "cmd" + dq() + ", shell, folder, login(true), scrollback N, cursor block / bar / underline, blink(true), read only, focus, rows N, columns N, keep open(true), font size N, padding N, frame(true), text color, color, opacity, blur, stroke, stroke color, radius, size, width, height"
+}
+
+fn pw_tm_known() -> List of String {
+    ["id", "run", "shell", "folder", "login", "scrollback", "cursor", "blink", "focus", "rows", "columns", "padding", "frame", "width", "height", "size", "color", "opacity", "blur", "stroke", "radius"]
+}
+
+fn pw_tm_key(c: List of Token) -> String {
+    if len(c) > 1 and c[0].kind == "Word" and c[1].kind == "Word" {
+        let two = c[0].text + " " + c[1].text
+        if two in ["read only", "keep open", "font size", "text color", "stroke color"] { return two }
+    }
+    if c[0].kind == "Word" { return c[0].text }
+    ""
+}
+
+# a word with a text after it:  run "niv run"
+fn pw_tm_text(key: String, rest: List of Token, cur: List of Token, fname: String, example: String, line: Int) -> WwClause {
+    if len(rest) == 0 { return pw_fail(key, key + " needs a text:  " + example) }
+    for q in 1..len(rest) {
+        if rest[q].kind == "Word" and rest[q].text in pw_tm_known() and q + 1 < len(rest) + 1 and (q + 1 == len(rest) or rest[q + 1].kind != "Sym") {
+            return pw_fail(key, "a comma is missing before '" + rest[q].text + "' (write  " + key + " " + dq() + "..." + dq() + ", " + rest[q].text + " ..)")
+        }
+    }
+    pw_ok(pw_call(fname, cur, [rest], line), key)
+}
+
+fn pw_tm_clause(c: List of Token, cur: List of Token) -> WwClause {
+    let line = c[0].line
+    if c[0].kind != "Word" { return pw_fail("", "write a Terminal word here (" + pw_tm_words() + ")") }
+    let key = pw_tm_key(c)
+    let skip = 1
+    if key in ["read only", "keep open", "font size", "text color", "stroke color"] { skip = 2 }
+    let rest = slice(c, skip, len(c))
+    if key == "id" { return pw_tm_text(key, rest, cur, "trm_id", "id " + dq() + "main" + dq() + "  (the terminal is then known by this name)", line) }
+    if key == "run" { return pw_tm_text(key, rest, cur, "trm_run", "run " + dq() + "niv run" + dq(), line) }
+    if key == "shell" { return pw_tm_text(key, rest, cur, "trm_shell", "shell " + dq() + "zsh" + dq(), line) }
+    if key == "folder" { return pw_tm_text(key, rest, cur, "trm_folder", "folder " + dq() + "~/work" + dq(), line) }
+    if key == "text color" { return pw_color(key, "btn_col", rest, cur, line, [pw_int(4, line)]) }
+    if key == "color" { return pw_color(key, "btn_col", rest, cur, line, [pw_int(0, line)]) }
+    if key == "stroke color" {
+        if len(rest) > 0 and rest[0].kind == "Word" and rest[0].text in ["top", "left", "bottom", "right"] { return pw_side_colors(rest, cur, line) }
+        return pw_color(key, "btn_col", rest, cur, line, [pw_int(1, line)])
+    }
+    if key in ["opacity", "stroke", "radius"] {
+        let cl = pw_clause(c, "left", cur)
+        if cl.err != "" { return cl }
+        return pw_ok(pw_btn_rename(cl.toks), key)
+    }
+    if key == "blur" { return pw_blur(key, "btn_blur", rest, cur, line) }
+    if key == "size" { return pw_size(key, "btn_size", rest, cur, line) }
+    if key == "width" { return pw_tb_expr(key, rest, cur, "trm_width", line) }
+    if key == "height" { return pw_tb_expr(key, rest, cur, "trm_height", line) }
+    if key == "scrollback" { return pw_tb_expr(key, rest, cur, "trm_scrollback", line) }
+    if key == "rows" { return pw_tb_expr(key, rest, cur, "trm_rows", line) }
+    if key == "columns" { return pw_tb_expr(key, rest, cur, "trm_columns", line) }
+    if key == "padding" { return pw_tb_expr(key, rest, cur, "trm_padding", line) }
+    if key == "font size" { return pw_tb_expr(key, rest, cur, "trm_font_size", line) }
+    if key == "read only" { return pw_tb_flag(key, rest, cur, "trm_read_only", line) }
+    if key == "focus" { return pw_tb_flag(key, rest, cur, "trm_focus", line) }
+    if key == "login" { return pw_tb_bool(key, rest, cur, "trm_login", line) }
+    if key == "blink" { return pw_tb_bool(key, rest, cur, "trm_blink", line) }
+    if key == "keep open" { return pw_tb_bool(key, rest, cur, "trm_keep_open", line) }
+    if key == "frame" { return pw_tb_bool(key, rest, cur, "trm_frame", line) }
+    if key == "cursor" {
+        if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text in ["block", "bar", "underline"] { return pw_ok(pw_call("trm_cursor_" + rest[0].text, cur, pw_noargs(), line), key) }
+        return pw_fail(key, "cursor needs its look:  cursor block  /  cursor bar  /  cursor underline")
+    }
+    if key in ["left", "right", "top", "bottom", "center", "gap", "hover", "image", "text", "hint", "lines"] {
+        return pw_fail(key, "'" + key + "' is not a Terminal word. Put the terminal in a Layout(..).show { } to place it (left N, center ..), or write its size with width / height / size; the Terminal words are: " + pw_tm_words())
+    }
+    let best = ""
+    let bd = 3
+    for w in pw_tm_known() {
+        let d = ww_dist(key, w)
+        if d < bd {
+            bd = d
+            best = w
+        }
+    }
+    let hint = ""
+    if best != "" { hint = " Did you mean  " + best + " ?" }
+    pw_fail(key, "'" + key + "' is not a Terminal word." + hint + " The Terminal words are: " + pw_tm_words())
+}
+
+# Terminal( .. ) : items = what is between the commas  ->  trm_end(chain)
+fn pw_terminal(items: List of List of Token, line: Int) -> WwClause {
+    let cur: List of Token = [ww_w("trm_new", line), ww_y("(", line), ww_y(")", line)]
+    let keys: List of String = []
+    let n = len(items)
+    if n == 1 and len(items[0]) == 0 { n = 0 }
+    for k in 0..n {
+        let c = items[k]
+        if len(c) == 0 { return pw_fail("Terminal", "a Terminal word is missing between two commas") }
+        let cl = pw_tm_clause(c, cur)
+        if cl.err != "" { return pw_fail(cl.key, cl.err) }
+        if cl.key in keys { return pw_fail(cl.key, "'" + cl.key + "' is written twice in this Terminal") }
+        keys.add(cl.key)
+        cur = cl.toks
+    }
+    let out: List of Token = [ww_w("trm_end", line), ww_y("(", line)]
+    out.extend(cur)
+    out.add(ww_y(")", line))
+    pw_ok(out, "Terminal")
+}
+
+
+# ======================= Rect(..) and the shapes  (B8, BOARD (e) dq dn) =======================
+# let box = Rect(size (200, 40), color default, opacity 10, radius 10)        a plain box (all the words of a Button, no click of its own)
+# let dot = Circle(size 12, color "FF0000")      Ellipse(size (60, 30))      Line(from (0, 0) to (40, 20), thickness 3, round ends)      Triangle(size 30, angle 90)      Star(size 32, points 5, inner 40)
+#   ==>  btn_end(<shp_new(kind) and one call per word>)       (libs/ui/rect.niv, shapes.niv; the OS record is the one of a Button: runtime_os/nvbtn.c, kind 3)
+# Every shape also says:  color  opacity  hover(..)  angle N  and the place words  left N  right N  top N  bottom N  center  center x  center y  (as a Layout of one).
+# They are written in a show { } or in any fn it calls, like a Button.  A name the program defines itself (struct Rect, fn Star ..) stays the program's own: a call is a widget
+# only when everything between its ( ) reads like our words (color default, size 12 ..), so  Rect(3, 4)  or  Circle(radius)  is never touched.
+
+fn pw_sh_names() -> List of String {
+    ["Rect", "Circle", "Ellipse", "Line", "Triangle", "Star"]
+}
+
+fn pw_sh_index(name: String) -> Int {
+    let nm = pw_sh_names()
+    let r = -1
+    for q in 0..6 { if nm[q] == name { r = q } }
+    r
+}
+
+# the words of each (0 Rect .. 5 Star), as written
+fn pw_sh_keys(kind: Int) -> List of String {
+    let common = ["color", "opacity", "hover", "clicked", "angle", "left", "right", "top", "bottom", "center"]
+    if kind == 0 { common.extend(["size", "width", "height", "blur", "stroke", "stroke color", "stroke align", "radius", "image", "text", "hover_text"]) }
+    if kind == 1 { common.extend(["size", "radius", "blur", "stroke", "stroke color", "stroke align"]) }
+    if kind == 2 { common.extend(["size", "width", "height", "stroke", "stroke color", "stroke align"]) }
+    if kind == 3 { common.extend(["from", "length", "thickness", "round ends"]) }
+    if kind == 4 { common.extend(["size", "width", "height", "stroke", "stroke color", "stroke align"]) }
+    if kind == 5 { common.extend(["size", "width", "height", "points", "inner", "stroke", "stroke color", "stroke align"]) }
+    common
+}
+
+fn pw_sh_all_keys() -> List of String {
+    ["color", "opacity", "hover", "clicked", "angle", "left", "right", "top", "bottom", "center", "size", "width", "height", "blur", "stroke", "stroke color", "stroke align", "radius", "image", "text", "hover_text", "from", "to", "length", "thickness", "round ends", "points", "inner"]
+}
+
+fn pw_sh_words(kind: Int) -> String {
+    let ks = pw_sh_keys(kind)
+    let s = ""
+    for w in ks {
+        let shown = w
+        if w in ["size", "width", "height", "opacity", "angle", "thickness", "length", "points", "inner", "radius", "stroke", "left", "right", "top", "bottom"] { shown = w + " N" }
+        if w == "hover" { shown = "hover(..)" }
+        if w == "clicked" { shown = "clicked(..)" }
+        if w == "hover_text" { shown = "hover_text(..)" }
+        if w == "from" { shown = "from (x, y) to (x, y)" }
+        if w == "image" { shown = "image(Image(..))" }
+        if w == "text" { shown = "text(Text(..), ..)" }
+        if w == "blur" { shown = "blur N" }
+        if w == "center" { shown = "center / center x / center y" }
+        if w == "stroke align" { shown = "stroke inside|center|outside" }
+        if s != "" { s = s + ", " }
+        s = s + shown
+    }
+    s
+}
+
+fn pw_sh_key(c: List of Token) -> String {
+    let key = c[0].text
+    if len(c) > 1 and c[1].kind == "Word" {
+        if key == "stroke" and c[1].text == "color" { return "stroke color" }
+        if key == "stroke" and c[1].text in ["inside", "center", "outside", "align"] { return "stroke align" }
+        if key == "round" and c[1].text == "ends" { return "round ends" }
+    }
+    key
+}
+
+# does this word (clause) between two commas read like one of OUR words?  (not a value of the program's own Rect(w, h))
+fn pw_sh_like(c: List of Token) -> Bool {
+    if len(c) == 0 or c[0].kind != "Word" { return false }
+    let key = pw_sh_key(c)
+    let skip = 1
+    if key in ["stroke color", "round ends"] { skip = 2 }
+    if key == "stroke align" and c[1].text == "align" { skip = 2 }
+    if key in pw_sh_all_keys() {
+        if key in ["center", "blur", "round ends", "stroke align"] { return true }
+        return len(c) > skip
+    }
+    len(c) >= 2 and (c[1].kind == "Word" or c[1].kind == "Int" or c[1].kind == "Float" or c[1].kind == "Str")
+}
+
+# is  name  defined by the program itself in these tokens (struct Rect, enum Rect, fn Rect)?
+fn pw_sh_defined(toks: List of Token, name: String) -> Bool {
+    for i in 1..len(toks) {
+        let t = toks[i]
+        if t.kind == "Word" and t.text == name {
+            let p = toks[i - 1]
+            if p.kind == "Word" and p.text in ["struct", "enum", "fn", "trait"] { return true }
+        }
+    }
+    false
+}
+
+fn pw_shape(items: List of List of Token, line: Int, kind: Int) -> WwClause {
+    let nms = pw_sh_names()
+    let nm = nms[kind]
+    let allowed = pw_sh_keys(kind)
+    let cur: List of Token = [ww_w("shp_new", line), ww_y("(", line)]
+    cur.extend(pw_int(kind, line))
+    cur.add(ww_y(")", line))
+    let keys: List of String = []
+    let groups: List of String = []
+    for c in items {
+        if len(c) == 0 { return pw_fail(nm, pw_sh_a(nm) + " " + nm + " word is missing between two commas") }
+        if c[0].kind != "Word" { return pw_fail("", "write " + pw_sh_a(nm) + " " + nm + " word here (" + pw_sh_words(kind) + ")") }
+        let key = pw_sh_key(c)
+        let skip = 1
+        if key in ["stroke color", "round ends"] { skip = 2 }
+        if key == "stroke align" and c[1].text == "align" { skip = 2 }
+        let nearmsg = pw_stroke_near(c)
+        if nearmsg != "" { return pw_fail("stroke", nearmsg) }
+        let rest = slice(c, skip, len(c))
+        if not (key in allowed) {
+            if key in pw_sh_all_keys() { return pw_fail(key, "'" + key + "' is not " + pw_sh_a(nm) + " " + nm + " word (" + pw_sh_not(kind, key) + "). The " + nm + " words are: " + pw_sh_words(kind)) }
+            let best = ""
+            let bd = 3
+            for w in allowed {
+                let d = ww_dist(key, w)
+                if d < bd {
+                    bd = d
+                    best = w
+                }
+            }
+            let hint = ""
+            if best != "" { hint = " Did you mean  " + best + " ?" }
+            return pw_fail(key, "'" + key + "' is not " + pw_sh_a(nm) + " " + nm + " word." + hint + " The " + nm + " words are: " + pw_sh_words(kind))
+        }
+        if key in keys and key != "image" and key != "text" { return pw_fail(key, "'" + key + "' is written twice in this " + nm) }
+        keys.add(key)
+        if key == "color" {
+            let cl = pw_color(key, "btn_col", rest, cur, line, [pw_int(0, line)])
+            if cl.err != "" { return pw_fail(key, cl.err) }
+            cur = cl.toks
+            continue
+        }
+        if key == "stroke align" {
+            let ca = pw_stroke_align(rest, cur, line)
+            if ca.err != "" { return pw_fail(key, ca.err) }
+            cur = ca.toks
+            continue
+        }
+        if key == "stroke color" {
+            if kind <= 1 and len(rest) > 0 and rest[0].kind == "Word" and rest[0].text in ["top", "left", "bottom", "right"] {
+                let sc = pw_side_colors(rest, cur, line)
+                if sc.err != "" { return pw_fail(key, sc.err) }
+                cur = sc.toks
+                continue
+            }
+            let cl2 = pw_color(key, "btn_col", rest, cur, line, [pw_int(1, line)])
+            if cl2.err != "" { return pw_fail(key, cl2.err) }
+            cur = cl2.toks
+            continue
+        }
+        if key == "opacity" or (key == "radius" and kind == 0) or (key == "stroke" and kind <= 1) {
+            let cl3 = pw_clause(c, "left", cur)
+            if cl3.err != "" { return pw_fail(key, cl3.err) }
+            cur = pw_btn_rename(cl3.toks)
+            continue
+        }
+        if key == "stroke" {
+            let sided = len(rest) > 0 and rest[0].kind == "Word" and rest[0].text in ["top", "left", "bottom", "right"]
+            if sided or (len(rest) > 0 and ww_sym(rest[0], "(")) { return pw_fail(key, nm + " has ONE stroke width: stroke 2  (a stroke per side is for Rect and Circle)") }
+            let at = pw_one_number(key, rest, " (px)")
+            if at.err != "" { return pw_fail(key, at.err) }
+            cur = pw_call("btn_stroke_all", cur, [ww_float(at.items[0], line)], line)
+            continue
+        }
+        if key == "radius" {
+            let ar = pw_one_number(key, rest, " (px, the radius of the circle)")
+            if ar.err != "" { return pw_fail(key, ar.err) }
+            cur = pw_call("shp_radius", cur, [ww_float(ar.items[0], line)], line)
+            continue
+        }
+        if key == "blur" {
+            let cl4 = pw_blur(key, "btn_blur", rest, cur, line)
+            if cl4.err != "" { return pw_fail(key, cl4.err) }
+            cur = cl4.toks
+            continue
+        }
+        if key == "size" {
+            let cl5 = pw_size(key, "btn_size", rest, cur, line)
+            if cl5.err != "" { return pw_fail(key, cl5.err) }
+            cur = cl5.toks
+            continue
+        }
+        if key == "width" or key == "height" {
+            let aw = pw_one_number(key, rest, " (px)")
+            if aw.err != "" { return pw_fail(key, aw.err) }
+            cur = pw_call("shp_" + key, cur, [ww_float(aw.items[0], line)], line)
+            continue
+        }
+        if key == "hover" {
+            let ch = pw_hover(c, cur, line, false)
+            if ch.err != "" { return pw_fail(key, ch.err) }
+            cur = ch.toks
+            continue
+        }
+        if key == "clicked" {
+            let cp = pw_pressed(c, cur, line, false)
+            if cp.err != "" { return pw_fail(key, cp.err) }
+            cur = cp.toks
+            continue
+        }
+        if key == "image" {
+            let ci = pw_image(c, cur, line)
+            if ci.err != "" { return pw_fail(key, ci.err) }
+            cur = ci.toks
+            continue
+        }
+        if key == "text" {
+            let ct = pw_btn_text(c, cur, line)
+            if ct.err != "" { return pw_fail(key, ct.err) }
+            cur = ct.toks
+            continue
+        }
+        if key == "hover_text" {
+            if len(c) < 4 or not ww_sym(c[1], "(") or ww_close(c, 1) != len(c) - 1 { return pw_fail(key, "write  hover_text(" + dq() + "sidebar" + dq() + ")") }
+            cur = pw_call("btn_hover_text", cur, [slice(c, 2, len(c) - 1)], line)
+            continue
+        }
+        if key == "angle" {
+            let aa = pw_one_number(key, rest, " in degrees (a Line: 0 = right, 90 = down; the others turn round their middle, clockwise)")
+            if aa.err != "" { return pw_fail(key, aa.err) }
+            cur = pw_call("shp_angle", cur, [ww_float(aa.items[0], line)], line)
+            continue
+        }
+        if key in ["thickness", "length", "points", "inner"] {
+            let hint2 = " (px)"
+            if key == "points" { hint2 = " (3 or more: the number of corners that stick out)" }
+            if key == "inner" { hint2 = " from 0 to 100 (percent of the outer radius: how deep the notches go)" }
+            let an = pw_one_number(key, rest, hint2)
+            if an.err != "" { return pw_fail(key, an.err) }
+            cur = pw_call("shp_" + key, cur, [ww_float(an.items[0], line)], line)
+            continue
+        }
+        if key == "round ends" {
+            if len(rest) > 0 { return pw_fail(key, "round ends takes nothing after it (a Line has flat ends unless you write it)") }
+            cur = pw_call("shp_round_ends", cur, pw_noargs(), line)
+            continue
+        }
+        if key == "from" {
+            # from (x, y) to (x, y): one word with two points
+            let shape = "write  from (x, y) to (x, y)  with each pair of numbers in ( )"
+            let nr = len(rest)
+            if nr < 3 or not ww_sym(rest[0], "(") { return pw_fail(key, shape) }
+            let c1 = ww_close(rest, 0)
+            if c1 < 0 or c1 + 2 >= nr or not (rest[c1 + 1].kind == "Word" and rest[c1 + 1].text == "to") or not ww_sym(rest[c1 + 2], "(") or ww_close(rest, c1 + 2) != nr - 1 { return pw_fail(key, shape) }
+            let two = ww_split_commas(slice(rest, 1, c1))
+            let two2 = ww_split_commas(slice(rest, c1 + 3, nr - 1))
+            if len(two) != 2 or len(two2) != 2 { return pw_fail(key, "a point is two numbers (x, y) - " + shape) }
+            let bad = pw_numbers_err("from", two)
+            if bad != "" { return pw_fail(key, bad) }
+            let bad2 = pw_numbers_err("to", two2)
+            if bad2 != "" { return pw_fail(key, bad2) }
+            if len(two[0]) == 0 or len(two[1]) == 0 or len(two2[0]) == 0 or len(two2[1]) == 0 { return pw_fail(key, shape) }
+            cur = pw_call("shp_from", cur, [ww_float(two[0], line), ww_float(two[1], line)], line)
+            cur = pw_call("shp_to", cur, [ww_float(two2[0], line), ww_float(two2[1], line)], line)
+            continue
+        }
+        # the place words: left N / right N / top N / bottom N / center [x|y]
+        let side = 0
+        if key == "right" { side = 1 }
+        if key == "top" { side = 2 }
+        if key == "bottom" { side = 3 }
+        if key == "center" {
+            let axis = 2
+            if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "x" { axis = 0 }
+            else if len(rest) == 1 and rest[0].kind == "Word" and rest[0].text == "y" { axis = 1 }
+            else if len(rest) > 0 { return pw_fail(key, "center is written  center  (both ways),  center x  or  center y") }
+            for g in ["left / right", "top / bottom"] {
+                let wanted = axis == 2 or (axis == 0 and g == "left / right") or (axis == 1 and g == "top / bottom")
+                if wanted {
+                    if g in groups { return pw_fail(key, "center and a place along " + g + " are both written - " + pw_sh_a(nm) + " " + nm + " has one place along each way") }
+                    groups.add(g)
+                }
+            }
+            cur = pw_call("shp_center", cur, [pw_int(axis, line)], line)
+            continue
+        }
+        let g2 = "left / right"
+        if side >= 2 { g2 = "top / bottom" }
+        if g2 in groups { return pw_fail(key, pw_sh_a(nm) + " " + nm + " takes one place along " + g2 + " - '" + key + "' is the second one (or center is written too)") }
+        groups.add(g2)
+        let ap = pw_one_number(key, rest, " (px: from the edge of the free room)")
+        if ap.err != "" { return pw_fail(key, ap.err) }
+        cur = pw_call("shp_side", cur, [pw_int(side, line), ww_float(ap.items[0], line)], line)
+    }
+    if kind == 3 {
+        let has_from = "from" in keys
+        if has_from and ("length" in keys or "angle" in keys) { return pw_fail("Line", "a Line is  from (x, y) to (x, y)  OR  length N with angle N - not both") }
+    }
+    let out: List of Token = [ww_w("btn_end", line), ww_y("(", line)]
+    out.extend(cur)
+    out.add(ww_y(")", line))
+    pw_ok(out, nm)
+}
+
+fn pw_sh_a(nm: String) -> String {
+    if nm == "Ellipse" { return "an" }
+    "a"
+}
+
+# why a word of another shape is not here
+fn pw_sh_not(kind: Int, key: String) -> String {
+    if kind == 3 { return "a Line is  from (x, y) to (x, y)  or  length N with angle N, plus thickness, round ends, color, opacity, hover" }
+    if kind == 1 and key in ["width", "height"] { return "a Circle is round, so it has size N or radius N; for a width and a height that differ write Ellipse(..)" }
+    if key == "blur" { return "blur is for Rect and Circle" }
+    if key == "radius" { return "radius is for Rect (the corners) and Circle (its size)" }
+    if key == "to" { return "write it after from:  from (x, y) to (x, y)" }
+    if key in ["from", "length", "thickness", "round ends"] { return "that word is for a Line" }
+    if key in ["points", "inner"] { return "that word is for a Star" }
+    if key in ["image", "text", "hover_text"] { return "image / text / hover_text are for Rect (a Rect with text(..) is a display box)" }
+    "not for this shape"
+}
+
+# Rect( .. ) / Circle( .. ) ..  at toks[k] (a call, not  .Circle  /  fn Circle  /  struct Circle):  hit, the chain, where it ends
+fn pw_shape_at(toks: List of Token, k: Int) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if t.kind != "Word" or k + 1 >= n or not ww_sym(toks[k + 1], "(") { return PwLay(false, none, "", 0, 0, 0) }
+    let kind = pw_sh_index(t.text)
+    if kind < 0 { return PwLay(false, none, "", 0, 0, 0) }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and toks[k - 1].text in ["fn", "struct", "enum", "trait", "imp"])) { return PwLay(false, none, "", 0, 0, 0) }
+    let close = ww_close(toks, k + 1)
+    if close < 0 { return PwLay(false, none, "", 0, 0, 0) }
+    let items0 = ww_split_commas(slice(toks, k + 2, close))
+    let items: List of List of Token = []
+    if not (len(items0) == 1 and len(items0[0]) == 0) { items = items0 }
+    for it in items {
+        if not pw_sh_like(it) { return PwLay(false, none, "", 0, 0, 0) }
+    }
+    if pw_sh_defined(toks, t.text) { return PwLay(false, none, "", 0, 0, 0) }
+    let sh = pw_shape(items, t.line, kind)
+    if sh.err != "" { return PwLay(true, none, sh.err, t.line, 0, 0) }
+    PwLay(true, sh.toks, "", t.line, close + 1, close)
+}
+
+
+# ======================= Key(..) and the events of a widget written as a block  (B16, BOARD (dl) (dm) (dn)) =======================
+#   Key(Cmd and Shift and F).pressed { .. }     ==>   if key_event(3, 6, 0, 0, 0) { .. }       (libs/ui/keyboard.niv; mods: Cmd 1 Shift 2 Alt 4 Ctrl 8; key codes = place in kw_key_names + 1 = runtime_os/nvkeys.h)
+#   key(0) = pressed { .. }                      ==>   if key_event(0, 28, 0, 0, 0) { .. }       (the old Calculator way: one key, digits 0..9, Plus Star Percent = Shift + Equals / Num8 / Num5)
+#   Rect(..).clicked { .. }  at the start of a line   ==>   if Rect(..).clicked { .. }          (the widget is then written as always: btn_end(..).clicked)
+# The pass runs on the whole file before the nivui blocks are looked at, so Key works in nivui { }, in a fn and in any file.
+struct KwCombo {
+    err: String
+    mods: Int
+    k1: Int
+    k2: Int
+    k3: Int
+}
+
+fn kw_key_names() -> List of String {
+    ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "Num0", "Num1", "Num2", "Num3", "Num4", "Num5", "Num6", "Num7", "Num8", "Num9", "Pad0", "Pad1", "Pad2", "Pad3", "Pad4", "Pad5", "Pad6", "Pad7", "Pad8", "Pad9", "PadDot", "PadPlus", "PadMinus", "PadStar", "PadSlash", "PadEnter", "PadEquals", "PadClear", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "Up", "Down", "Left", "Right", "Space", "Enter", "Tab", "Escape", "Backspace", "Delete", "Home", "End", "PageUp", "PageDown", "Minus", "Equals", "LeftBracket", "RightBracket", "Backslash", "Semicolon", "Quote", "Comma", "Dot", "Slash", "Backtick", "CapsLock"]
+}
+
+fn kw_key_index(name: String) -> Int {
+    let names = kw_key_names()
+    for i in 0..len(names) {
+        if names[i] == name { return i + 1 }
+    }
+    0
+}
+
+fn kw_mod_bit(s: String) -> Int {
+    let l = s.lower()
+    if l == "cmd" or l == "command" { return 1 }
+    if l == "shift" { return 2 }
+    if l == "alt" or l == "option" { return 4 }
+    if l == "ctrl" or l == "control" { return 8 }
+    0
+}
+
+fn kw_event_index(s: String) -> Int {
+    if s == "pressed" { return 0 }
+    if s == "released" { return 1 }
+    if s == "held" { return 2 }
+    if s == "repeated" { return 3 }
+    -1
+}
+
+fn kw_widget_event(s: String) -> Bool {
+    s in ["clicked", "right_clicked", "middle_clicked", "double_clicked", "pressed", "released", "dragged", "hovered"]
+}
+
+fn kw_key_list_text() -> String {
+    "keys: A..Z  Num0..Num9  Pad0..Pad9 PadDot PadPlus PadMinus PadStar PadSlash PadEnter PadEquals PadClear  F1..F20  Up Down Left Right  Space Enter Tab Escape Backspace Delete Home End PageUp PageDown  Minus Equals LeftBracket RightBracket Backslash Semicolon Quote Comma Dot Slash Backtick CapsLock;  modifiers: Cmd Shift Alt Ctrl"
+}
+
+fn kw_fail(msg: String) -> KwCombo {
+    KwCombo(msg, 0, 0, 0, 0)
+}
+
+# the words between ( ) of Key( ): names joined by  and
+fn kw_combo(a: List of Token, old: Bool) -> KwCombo {
+    let n = len(a)
+    let head = "Key("
+    if old { head = "key(" }
+    if n == 0 { return kw_fail(head + " needs a key, like  Key(Cmd and S)  or  Key(Num5)  (" + kw_key_list_text() + ")") }
+    let mods = 0
+    let seen: List of String = []
+    let keys: List of Int = []
+    let i = 0
+    while i < n {
+        let t = a[i]
+        if i % 2 == 1 {
+            if t.kind == "Word" and t.text == "or" { return kw_fail("'or' inside " + head + " is not decided yet (Karan will say): write one " + head + "..) line for each key") }
+            if not (t.kind == "Word" and t.text == "and") { return kw_fail("keys are joined with  and  like  Key(Cmd and Shift and F), but here comes '" + t.text + "'") }
+            i += 1
+            continue
+        }
+        let name = t.text
+        if t.kind == "Int" and old and len(name) == 1 { name = "Num" + name }
+        if t.kind == "Int" and not old { return kw_fail("a key is a name, not a number: for the 5 of the top row write  Num5  (the 5 of the number block is  Pad5)") }
+        if t.kind != "Word" and not (t.kind == "Int" and old) { return kw_fail("write a key name here (a name, not '" + t.text + "'), like  Key(Cmd and S)") }
+        let extra = ""
+        if old {
+            if name == "Plus" {
+                name = "Equals"
+                extra = "Shift"
+            }
+            if name == "Star" {
+                name = "Num8"
+                extra = "Shift"
+            }
+            if name == "Percent" {
+                name = "Num5"
+                extra = "Shift"
+            }
+            if len(name) == 1 { name = name.upper() }
+        }
+        if extra != "" and not (extra in seen) {
+            seen.add(extra)
+            mods += 2
+        }
+        let bit = kw_mod_bit(name)
+        if bit > 0 {
+            let key_low = name.lower()
+            if key_low in seen { return kw_fail("the modifier " + name + " is written twice in " + head + ")") }
+            seen.add(key_low)
+            mods += bit
+        } else {
+            let code = kw_key_index(name)
+            if code == 0 {
+                let best = ""
+                let bd = 3
+                for w in kw_key_names() {
+                    let d = ww_dist(name, w)
+                    if d < bd {
+                        bd = d
+                        best = w
+                    }
+                }
+                let hint = ""
+                if best != "" { hint = " Did you mean  " + best + " ?" }
+                return kw_fail("'" + name + "' is not a key name." + hint + " The " + kw_key_list_text())
+            }
+            if code in keys { return kw_fail("the key " + name + " is written twice in " + head + ")") }
+            if len(keys) == 3 { return kw_fail(head + ") holds at most three keys besides the modifiers") }
+            keys.add(code)
+        }
+        i += 1
+    }
+    if n % 2 == 0 { return kw_fail("a key is missing after the last  and  in " + head + ")") }
+    let k1 = 0
+    let k2 = 0
+    let k3 = 0
+    if len(keys) > 0 { k1 = keys[0] }
+    if len(keys) > 1 { k2 = keys[1] }
+    if len(keys) > 2 { k3 = keys[2] }
+    KwCombo("", mods, k1, k2, k3)
+}
+
+fn kw_call(c: KwCombo, ev: Int, line: Int) -> List of Token {
+    let o: List of Token = [ww_w("key_event", line), ww_y("(", line)]
+    o.extend(pw_int(c.mods, line))
+    o.add(ww_y(",", line))
+    o.extend(pw_int(c.k1, line))
+    o.add(ww_y(",", line))
+    o.extend(pw_int(c.k2, line))
+    o.add(ww_y(",", line))
+    o.extend(pw_int(c.k3, line))
+    o.add(ww_y(",", line))
+    o.extend(pw_int(ev, line))
+    o.add(ww_y(")", line))
+    o
+}
+
+fn kw_prev_blocks(toks: List of Token, i: Int) -> Bool {
+    if i == 0 { return false }
+    let p = toks[i - 1]
+    ww_sym(p, ".") or (p.kind == "Word" and p.text in ["fn", "struct", "enum", "let", "for", "trait", "imp"])
+}
+
+fn kw_pre(toks: List of Token) -> WwResult {
+    let out: List of Token = []
+    let n = len(toks)
+    let found = false
+    let i = 0
+    let widgets = ["Button", "SButton", "Rect", "Circle", "Ellipse", "Line", "Triangle", "Star", "Text", "Link"]
+    while i < n {
+        let t = toks[i]
+        let starts_line = i == 0 or toks[i - 1].line != t.line
+        if t.kind == "Word" and (t.text == "Key" or t.text == "key") and i + 1 < n and ww_sym(toks[i + 1], "(") and not kw_prev_blocks(toks, i) {
+            let close = ww_close(toks, i + 1)
+            let old = t.text == "key"
+            if close > 0 {
+                let ev_at = -1
+                if not old and close + 2 < n and ww_sym(toks[close + 1], ".") and toks[close + 2].kind == "Word" { ev_at = close + 2 }
+                if old and close + 2 < n and ww_sym(toks[close + 1], "=") and toks[close + 2].kind == "Word" and kw_event_index(toks[close + 2].text) >= 0 { ev_at = close + 2 }
+                if ev_at > 0 or not old {
+                    let c = kw_combo(slice(toks, i + 2, close), old)
+                    let ev = -1
+                    if ev_at > 0 { ev = kw_event_index(toks[ev_at].text) }
+                    if c.err == "" and ev < 0 and not old {
+                        if ev_at > 0 and ev_at - close == 2 {
+                            return WwResult(true, out, "'" + toks[ev_at].text + "' is not a key event after Key(..): write  .pressed  .released  .held  or  .repeated", t.line, false)
+                        }
+                        return WwResult(true, out, "Key(..) needs an event after it: Key(F).pressed { }  /  .released  /  .held  /  .repeated", t.line, false)
+                    }
+                    if ev >= 0 or old {
+                        if c.err != "" { return WwResult(true, out, c.err, t.line, false) }
+                        if old and starts_line { out.add(ww_w("if", t.line)) }
+                        if not old and starts_line and ev_at + 1 < n and ww_sym(toks[ev_at + 1], lb()) { out.add(ww_w("if", t.line)) }
+                        out.extend(kw_call(c, ev, t.line))
+                        found = true
+                        i = ev_at + 1
+                        continue
+                    }
+                }
+            }
+        }
+        if t.kind == "Word" and t.text in widgets and starts_line and i + 1 < n and ww_sym(toks[i + 1], "(") and not kw_prev_blocks(toks, i) {
+            let wc = ww_close(toks, i + 1)
+            if wc > 0 and wc + 3 < n and ww_sym(toks[wc + 1], ".") and toks[wc + 2].kind == "Word" and kw_widget_event(toks[wc + 2].text) and ww_sym(toks[wc + 3], lb()) {
+                out.add(ww_w("if", t.line))
+                found = true
+            }
+        }
+        out.add(t)
+        i += 1
+    }
+    WwResult(found, out, "", 0, false)
+}
+
+
+# ======================= List / Tree / Table / Grid / Fold and Row / Section / Cell  (B12, UI_GAPS B) =======================
+# List("files", row height 28, selection many, reorder, rename, menu "Delete").show { Row(name, icon "a.svg", extra "3 KB", badge 2) }
+#   ==>  if lst_begin(lst_menu(lst_renamable(lst_reorder(lst_selection(lst_row_height(lst_head("files", 0), float(28)), 2))), "Delete")) { lst_row_end(row_badge(row_extra(row_icon(row_new(name), "a.svg"), "3 KB"), float(2))) lst_end() }
+# Tree("id", ..) (kind 1), Table("id", column "Name" 200, column "Qty" 80 right, sort, resize, ..) (kind 2), Grid("id", columns 4, cell size (90, 90), gap 8) (kind 3): the same head.
+# Fold("src", icon "folder.svg", open, badge 2, extra "3").show { .. }  ==>  if fold_begin(fold_badge(fold_open(fold_icon(fold_new("src"), "folder.svg")), float(2))) { .. fold_end() }
+# Row(a, b, c, icon .., extra .., badge N, indent N, bold) / Cell(..) (the same) / Section("Today", badge N): ONE call chain  lst_row_end(..)  (libs/ui/list.niv).  A Row is made a widget when it is
+# written inside a List / Tree / Table / Grid / Fold block, or when one of its words (icon extra badge indent bold) is there - so a program's own  Row(a, b)  elsewhere is left alone.
+
+fn pw_ls_heads() -> List of String {
+    ["List", "Tree", "Table", "Grid", "Fold"]
+}
+
+fn pw_ls_kind(name: String) -> Int {
+    if name == "Tree" { return 1 }
+    if name == "Table" { return 2 }
+    if name == "Grid" { return 3 }
+    0
+}
+
+fn pw_ls_words(name: String) -> String {
+    if name == "Fold" { return "icon " + dq() + "folder.svg" + dq() + ", open, badge 3, extra " + dq() + "12" + dq() }
+    let w = "row height 28, selection none / one / many, reorder, rename, menu " + dq() + "Delete" + dq()
+    if name == "Table" { return "column " + dq() + "Name" + dq() + " 200 [left / center / right] [min 60], sort, resize, " + w }
+    if name == "Grid" { return "columns 4, cell size (90, 90), gap 8, " + w }
+    w
+}
+
+fn pw_ls_keys(name: String) -> List of String {
+    if name == "Fold" { return ["icon", "open", "badge", "extra"] }
+    let k = ["row height", "selection", "reorder", "rename", "menu"]
+    if name == "Table" { k.extend(["column", "sort", "resize"]) }
+    if name == "Grid" { k.extend(["columns", "cell size", "gap"]) }
+    k
+}
+
+# the key of one clause: two-word keys first
+fn pw_ls_key(c: List of Token) -> String {
+    if len(c) > 1 and c[0].kind == "Word" and c[1].kind == "Word" {
+        let two = c[0].text + " " + c[1].text
+        if two in ["row height", "cell size"] { return two }
+    }
+    if c[0].kind == "Word" { return c[0].text }
+    ""
+}
+
+fn pw_ls_expr(key: String, rest: List of Token, cur: List of Token, fname: String, line: Int) -> WwClause {
+    if len(rest) == 0 { return pw_fail(key, key + " needs a number, a variable or an expression after it, like  " + key + " 28") }
+    pw_ok(pw_call(fname, cur, [ww_float(rest, line)], line), key)
+}
+
+fn pw_ls_flag(key: String, rest: List of Token, cur: List of Token, fname: String, line: Int) -> WwClause {
+    if len(rest) != 0 { return pw_fail(key, key + " is written alone, with nothing after it") }
+    pw_ok(pw_call(fname, cur, pw_noargs(), line), key)
+}
+
+# a list of expression tokens as one text argument: a "text in quotes" stays, everything else is wrapped in text(..)
+fn pw_ls_text(a: List of Token, line: Int) -> List of Token {
+    if len(a) == 1 and a[0].kind == "Str" { return a }
+    let out: List of Token = [ww_w("text", line), ww_y("(", line)]
+    out.extend(a)
+    out.add(ww_y(")", line))
+    out
+}
+
+# one clause of a List / Tree / Table / Grid head
+fn pw_ls_clause(name: String, c: List of Token, cur: List of Token, line: Int) -> WwClause {
+    let key = pw_ls_key(c)
+    let rest = slice(c, 1, len(c))
+    if key == "row height" { rest = slice(c, 2, len(c)) }
+    if key == "cell size" { rest = slice(c, 2, len(c)) }
+    let ok = key in pw_ls_keys(name)
+    if not ok {
+        let others = ""
+        if key in ["column", "sort", "resize"] { others = " (" + key + " is a Table word)" }
+        if key in ["columns", "cell size", "gap"] { others = " (" + key + " is a Grid word)" }
+        if key in ["icon", "open", "badge", "extra"] { others = " (" + key + " is a Fold word)" }
+        return pw_fail(key, "'" + key + "' is not a " + name + " word" + others + ". The " + name + " words are: " + pw_ls_words(name))
+    }
+    if name == "Fold" {
+        if key == "icon" {
+            if len(rest) == 0 { return pw_fail(key, "icon needs the picture file in quotes, like  icon " + dq() + "folder.svg" + dq()) }
+            return pw_ok(pw_call("fold_icon", cur, [rest], line), key)
+        }
+        if key == "open" { return pw_ls_flag(key, rest, cur, "fold_open", line) }
+        if key == "badge" { return pw_ls_expr(key, rest, cur, "fold_badge", line) }
+        if key == "extra" {
+            if len(rest) == 0 { return pw_fail(key, "extra needs a text, like  extra " + dq() + "12" + dq()) }
+            return pw_ok(pw_call("fold_extra", cur, [pw_ls_text(rest, line)], line), key)
+        }
+    }
+    if key == "row height" { return pw_ls_expr(key, rest, cur, "lst_row_height", line) }
+    if key == "gap" { return pw_ls_expr(key, rest, cur, "lst_gap", line) }
+    if key == "columns" { return pw_ls_expr(key, rest, cur, "lst_grid_cols", line) }
+    if key == "reorder" { return pw_ls_flag(key, rest, cur, "lst_reorder", line) }
+    if key == "rename" { return pw_ls_flag(key, rest, cur, "lst_renamable", line) }
+    if key == "sort" { return pw_ls_flag(key, rest, cur, "lst_sort", line) }
+    if key == "resize" { return pw_ls_flag(key, rest, cur, "lst_resize", line) }
+    if key == "selection" {
+        if len(rest) != 1 or rest[0].kind != "Word" or not (rest[0].text in ["none", "one", "many"]) { return pw_fail(key, "selection is  none,  one  or  many,  like  selection many") }
+        let m = 1
+        if rest[0].text == "none" { m = 0 }
+        if rest[0].text == "many" { m = 2 }
+        return pw_ok(pw_call("lst_selection", cur, [[Token("Int", text(m), line)]], line), key)
+    }
+    if key == "menu" {
+        if len(rest) == 0 { return pw_fail(key, "menu needs the items in quotes, like  menu " + dq() + "Delete" + dq() + " " + dq() + "Copy" + dq()) }
+        let c2 = cur
+        for r in rest {
+            if r.kind != "Str" { return pw_fail(key, "menu items are texts in quotes, like  menu " + dq() + "Delete" + dq() + " " + dq() + "Copy" + dq()) }
+            c2 = pw_call("lst_menu", c2, [[r]], line)
+        }
+        return pw_ok(c2, key)
+    }
+    if key == "cell size" {
+        let nr = len(rest)
+        if nr == 0 { return pw_fail(key, "cell size needs a size, like  cell size (90, 90)  or  cell size 90") }
+        if ww_sym(rest[0], "(") and ww_close(rest, 0) == nr - 1 {
+            let two = ww_split_commas(slice(rest, 1, nr - 1))
+            if len(two) != 2 or len(two[0]) == 0 or len(two[1]) == 0 { return pw_fail(key, "cell size (w, h) needs two numbers, like  cell size (90, 60)") }
+            return pw_ok(pw_call("lst_grid_cell", cur, [ww_float(two[0], line), ww_float(two[1], line)], line), key)
+        }
+        return pw_ok(pw_call("lst_grid_cell", cur, [ww_float(rest, line), ww_float(rest, line)], line), key)
+    }
+    if key == "column" {
+        # column "Name" 200 right min 60
+        if len(rest) < 2 or rest[0].kind != "Str" { return pw_fail(key, "a column is written  column " + dq() + "Name" + dq() + " 200  (title in quotes, then its width; also  left / center / right  and  min 60)") }
+        let align = 0
+        let wtoks: List of Token = []
+        let mtoks: List of Token = []
+        let in_min = false
+        for q in 1..len(rest) {
+            let x = rest[q]
+            if x.kind == "Word" and x.text in ["left", "center", "right"] and not (q > 1 and ww_sym(rest[q - 1], ".")) {
+                align = 0
+                if x.text == "center" { align = 1 }
+                if x.text == "right" { align = 2 }
+                in_min = false
+            } else if x.kind == "Word" and x.text == "min" {
+                in_min = true
+            } else if in_min {
+                mtoks.add(x)
+            } else {
+                wtoks.add(x)
+            }
+        }
+        if len(wtoks) == 0 { return pw_fail(key, "a column needs its width after the title, like  column " + dq() + "Name" + dq() + " 200") }
+        if len(wtoks) > 1 and (wtoks[0].kind == "Int" or wtoks[0].kind == "Float") and wtoks[1].kind == "Word" { return pw_fail(key, "'" + wtoks[1].text + "' is not a column word: after the width a column has  left / center / right  and  min 60") }
+        let mn: List of Token = [ww_w("float", line), ww_y("(", line), Token("Int", "40", line), ww_y(")", line)]
+        if len(mtoks) > 0 { mn = ww_float(mtoks, line) }
+        return pw_ok(pw_call("lst_column", cur, [[rest[0]], ww_float(wtoks, line), [Token("Int", text(align), line)], mn], line), key)
+    }
+    pw_fail(key, "'" + key + "' is not a " + name + " word. The " + name + " words are: " + pw_ls_words(name))
+}
+
+# List(..).show { / Tree / Table / Grid / Fold:  the head becomes  if lst_begin(chain) {  (the end  lst_end()  / fold_end()  is put before the closing brace)
+fn pw_list_head(toks: List of Token, k: Int) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if not (t.kind == "Word" and t.text in pw_ls_heads() and k + 1 < n and ww_sym(toks[k + 1], "(")) { return PwLay(false, none, "", 0, 0, 0) }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and (toks[k - 1].text == "fn" or toks[k - 1].text == "struct" or toks[k - 1].text == "let"))) { return PwLay(false, none, "", 0, 0, 0) }
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return PwLay(true, none, t.text + "( is not closed - write ) at its end", t.line, 0, 0) }
+    let name = t.text
+    let has_show = pclose + 3 < n and ww_sym(toks[pclose + 1], ".") and toks[pclose + 2].kind == "Word" and toks[pclose + 2].text == "show" and ww_sym(toks[pclose + 3], lb())
+    if not has_show {
+        if name == "List" { return PwLay(false, none, "", 0, 0, 0) }
+        return PwLay(true, none, "write  " + name + "(..).show " + lb() + " Row(..) " + rb() + "  - what is written inside the show are its rows (" + name + " words: " + pw_ls_words(name) + ")", t.line, 0, 0)
+    }
+    let close = ww_close(toks, pclose + 3)
+    if close < 0 { return PwLay(true, none, name + " show " + lb() + " is not closed - write " + rb() + " at its end", t.line, 0, 0) }
+    let ln = t.line
+    let items = ww_split_commas(slice(toks, k + 2, pclose))
+    if len(items) == 0 or len(items[0]) == 0 {
+        if name == "Fold" { return PwLay(true, none, "Fold( needs the title first, like  Fold(" + dq() + "src" + dq() + ").show " + lb() + " .. " + rb(), t.line, 0, 0) }
+        return PwLay(true, none, name + "( needs its id first (a name in quotes, the list is known by it), like  " + name + "(" + dq() + "files" + dq() + ", row height 28).show " + lb() + " .. " + rb(), t.line, 0, 0)
+    }
+    let first = items[0]
+    let cur: List of Token = []
+    if name == "Fold" {
+        cur = [ww_w("fold_new", ln), ww_y("(", ln)]
+        cur.extend(pw_ls_text(first, ln))
+        cur.add(ww_y(")", ln))
+    } else {
+        cur = [ww_w("lst_head", ln), ww_y("(", ln)]
+        cur.extend(pw_ls_text(first, ln))
+        cur.add(ww_y(",", ln))
+        cur.add(Token("Int", text(pw_ls_kind(name)), ln))
+        cur.add(ww_y(")", ln))
+    }
+    let keys: List of String = []
+    for q in 1..len(items) {
+        let c = items[q]
+        if len(c) == 0 { return PwLay(true, none, "a " + name + " word is missing between two commas", t.line, 0, 0) }
+        let cl = pw_ls_clause(name, c, cur, ln)
+        if cl.err != "" { return PwLay(true, none, cl.err, t.line, 0, 0) }
+        if cl.key in keys and not (cl.key in ["menu", "column"]) { return PwLay(true, none, "'" + cl.key + "' is written twice in this " + name, t.line, 0, 0) }
+        keys.add(cl.key)
+        cur = cl.toks
+    }
+    if name == "Table" and not ("column" in keys) { return PwLay(true, none, "a Table needs its columns, like  Table(" + dq() + "inv" + dq() + ", column " + dq() + "Name" + dq() + " 200, column " + dq() + "Qty" + dq() + " 80 right).show " + lb() + " Row(" + dq() + "Milk" + dq() + ", " + dq() + "2" + dq() + ") " + rb(), t.line, 0, 0) }
+    let head: List of Token = [ww_w("if", ln)]
+    if name == "Fold" { head.add(ww_w("fold_begin", ln)) } else { head.add(ww_w("lst_begin", ln)) }
+    head.add(ww_y("(", ln))
+    head.extend(cur)
+    head.add(ww_y(")", ln))
+    head.add(ww_y(lb(), ln))
+    PwLay(true, head, "", t.line, pclose + 4, close)
+}
+
+# lst_end() / fold_end()  on a line of its own, just before the } of the block
+fn pw_blk_end(fname: String, close_line: Int, depth: Int) -> List of Token {
+    let ln = 260000 + depth * 2 + close_line
+    [Token("Word", fname, ln), Token("Sym", "(", ln), Token("Sym", ")", ln)]
+}
+
+fn pw_row_words() -> List of String {
+    ["icon", "extra", "badge", "indent", "bold"]
+}
+
+# is this clause of Row( .. ) one of our words (icon .. bold) and not a plain value?
+fn pw_row_is_word(c: List of Token) -> Bool {
+    if len(c) == 0 or c[0].kind != "Word" or not (c[0].text in pw_row_words()) { return false }
+    if c[0].text == "bold" { return len(c) == 1 }
+    if len(c) < 2 { return false }
+    let s = c[1]
+    if s.kind == "Sym" and s.text in [".", "(", "[", ")", "+", "-", "*", "/", "%", "==", "!=", "<", ">", "=", ","] { return false }
+    true
+}
+
+# Row(a, b, c, icon .., extra .., badge N, indent N, bold) / Cell(..) / Section("title", badge N)  ->  lst_row_end(chain)
+fn pw_row_at(toks: List of Token, k: Int, in_list: Bool) -> PwLay {
+    let none: List of Token = []
+    let n = len(toks)
+    let t = toks[k]
+    if not (t.kind == "Word" and t.text in ["Row", "Cell", "Section"] and k + 1 < n and ww_sym(toks[k + 1], "(")) { return PwLay(false, none, "", 0, 0, 0) }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and (toks[k - 1].text == "fn" or toks[k - 1].text == "struct" or toks[k - 1].text == "enum"))) { return PwLay(false, none, "", 0, 0, 0) }
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return PwLay(false, none, "", 0, 0, 0) }
+    let items = ww_split_commas(slice(toks, k + 2, pclose))
+    let has_word = false
+    for it in items { if pw_row_is_word(it) { has_word = true } }
+    if not in_list and not has_word { return PwLay(false, none, "", 0, 0, 0) }
+    let name = t.text
+    let ln = t.line
+    let shape = name + "(" + dq() + "name" + dq() + ", icon " + dq() + "file.svg" + dq() + ", extra " + dq() + "3 KB" + dq() + ", badge 2)"
+    if len(items) == 0 or len(items[0]) == 0 or pw_row_is_word(items[0]) { return PwLay(true, none, name + "( needs the name (the text of the row) first, written like  " + shape, t.line, 0, 0) }
+    let cur: List of Token = []
+    if name == "Section" { cur = [ww_w("sec_new", ln), ww_y("(", ln)] } else { cur = [ww_w("row_new", ln), ww_y("(", ln)] }
+    cur.extend(pw_ls_text(items[0], ln))
+    cur.add(ww_y(")", ln))
+    let keys: List of String = []
+    for q in 1..len(items) {
+        let c = items[q]
+        if len(c) == 0 { return PwLay(true, none, "a " + name + " word is missing between two commas", t.line, 0, 0) }
+        if pw_row_is_word(c) {
+            let key = c[0].text
+            let rest = slice(c, 1, len(c))
+            if name == "Section" and key != "badge" { return PwLay(true, none, "'" + key + "' is not a Section word: a Section has a title and  badge N  - like  Section(" + dq() + "Today" + dq() + ", badge 3)", t.line, 0, 0) }
+            if key in keys { return PwLay(true, none, "'" + key + "' is written twice in this " + name, t.line, 0, 0) }
+            keys.add(key)
+            if key == "icon" { cur = pw_call("row_icon", cur, [rest], ln) }
+            else if key == "extra" { cur = pw_call("row_extra", cur, [pw_ls_text(rest, ln)], ln) }
+            else if key == "badge" { cur = pw_call("row_badge", cur, [ww_float(rest, ln)], ln) }
+            else if key == "indent" { cur = pw_call("row_indent", cur, [ww_float(rest, ln)], ln) }
+            else { cur = pw_call("row_bold", cur, pw_noargs(), ln) }
+        } else {
+            if name == "Section" { return PwLay(true, none, "a Section has only its title and  badge N  (this is the second text): " + shape, t.line, 0, 0) }
+            if len(c) >= 2 and c[0].kind == "Word" and c[1].kind == "Word" { return PwLay(true, none, "'" + c[0].text + "' is not a " + name + " word. The " + name + " words are: icon " + dq() + "file.svg" + dq() + ", extra " + dq() + "3 KB" + dq() + ", badge 2, indent 1, bold  (any other value is the text of the next column)", t.line, 0, 0) }
+            cur = pw_call("row_cell", cur, [pw_ls_text(c, ln)], ln)
+        }
+    }
+    let out: List of Token = [ww_w("lst_row_end", ln), ww_y("(", ln)]
+    out.extend(cur)
+    out.add(ww_y(")", ln))
+    PwLay(true, out, "", t.line, pclose + 1, pclose)
+}

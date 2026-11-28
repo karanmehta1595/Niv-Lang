@@ -1,0 +1,26 @@
+# By hand on a Mac (opens a real window; one heavy job at a time, Mac has 8 GB):
+#   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && nivc run panel_check.niv
+# Look at (B2a, panels):
+#   - a rounded window (radius 18): the window's corners cut the panels too; the orange bottom bar spans the whole width (it is written before the left one)
+#   - top bar 44 (grey), bottom bar 28 (orange, alpha 60), left side bar 150 between them (stroke line on its right edge), centre = what is left (white, dark in dark mode)
+#   - the red box on the right is  free : it floats over the right edge and takes no room (the centre still reaches the edge);  opacity 55 = see-through
+#   - the green panel (opacity 0) must NOT show at all, and the room it asks for (60) is still taken from the centre
+#   - change System Settings > Appearance light/dark: the colours with  light(..) dark(..)  change live
+#   - drag the window bigger/smaller: panels follow (left/top/bottom/right keep their size, the centre grows)
+# The same text without a window:  NV_WIN_DUMP=1 nivc run panel_check.niv   (and NV_WIN_DARK=1 pretends dark mode)
+window {
+    title "B2a panels"
+    size 720 460
+    radius 18
+    theme default
+}
+nivui {
+    let edge = "000000"
+    if is_dark { edge = "FFFFFF" }
+    Panel(top, fixed size 44, color light("E8E8ED") dark("2C2C2E"), stroke bottom 1, stroke color "808080")
+    Panel(bottom, fixed size 28, color rgba(255, 149, 0, 60), radius bl 18 br 18)
+    Panel(left, fixed size 150, range (120, 300), color light("F2F2F7") dark("242426"), stroke right 1, stroke color "808080", padding left 12 top 10)
+    Panel(right, fixed size 90, free, color "FF3B30", opacity 55, radius 14)
+    Panel(right, fixed size 60, color "34C759", opacity 0)
+    Panel(center, color light("FFFFFF") dark("1C1C1E"), stroke 2, stroke color edge, radius 10)
+}

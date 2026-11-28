@@ -1,0 +1,7 @@
+9 Box(9)
+1 Node { value: 1, next: some(Box(Node { value: 2, next: none })) }
+2 Many("hi")
+x
+1
+[1, 2] [9]
+exit 0

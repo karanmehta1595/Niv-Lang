@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niv-Lang: a simple language that builds real apps</title>
+<meta name="description" content="Niv-Lang is a simple programming language, written in itself. Install on Mac in one line.">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Niv-Lang for AI">
+<style>
+:root{--bg:#121213;--card:#1b1b1d;--line:#2c2c2f;--text:#f2f2f3;--dim:#9a9aa0;--acc:#ff9100}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.learn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;transition:.2s}
+.learn:hover{background:rgba(255,255,255,.14);transform:translateY(-1px)}
+.learn svg{width:18px;height:18px}
+header{padding:36px 0 20px}
+/* ===== glowing title ===== */
+@keyframes flow{to{background-position:300% 0}}
+.glow{position:relative;display:inline-block;margin:0;font-size:72px;line-height:1.1;letter-spacing:-2px;font-weight:800;
+  background:linear-gradient(90deg,#ff9100,#ff3d71,#a855f7,#3b82f6,#22d3ee,#34d399,#ff9100);background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 8s linear infinite}
+.glow::after{content:attr(data-t);position:absolute;inset:0;z-index:-1;background:inherit;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:blur(22px);opacity:.75;animation:inherit}
+.tag{font-size:20px;color:var(--dim);margin:10px 0 0}
+section{padding:28px 0}
+h2{font-size:22px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tab{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:999px;padding:6px 16px;font:inherit;cursor:pointer}
+.tab.on{background:var(--acc);color:#000;border-color:var(--acc);font-weight:600}
+.det{margin-left:auto;font-size:13px;color:var(--dim)}
+.cmdrow{display:flex;gap:10px;align-items:stretch}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+.cmd{flex:1;background:#0b0b0c;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.copy{background:var(--acc);color:#000;border:0;border-radius:10px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}
+.copy:disabled{background:var(--line);color:var(--dim);cursor:default}
+.note{color:var(--dim);font-size:14px;margin:10px 0 0}
+pre{background:#0b0b0c;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0}
+.btn{display:inline-block;background:var(--acc);color:#000;text-decoration:none;font-weight:600;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.off{background:var(--line);color:var(--dim);pointer-events:none}
+.learnrow{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.learnrow ul{flex:1;min-width:220px;padding-left:20px;margin:0}
+footer{padding:36px 0 56px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-top:20px}
+
+/* ===== the book ===== */
+.stage{perspective:1400px;display:flex;justify-content:center;padding:10px 0 18px}
+.book{position:relative;width:240px;height:330px;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1);cursor:pointer;transform:rotateY(-14deg) rotateX(3deg)}
+.book.back{transform:rotateY(166deg) rotateX(3deg)}
+.book:hover{filter:drop-shadow(0 20px 30px rgba(0,0,0,.6))}
+.face{position:absolute;inset:0;border-radius:6px 14px 14px 6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;padding:22px 20px 18px 30px;display:flex;flex-direction:column}
+.front{background:radial-gradient(120% 80% at 80% 0%,#2a2140 0%,#16161a 55%,#0d0d10 100%);border:1px solid #34343b}
+.front::before,.rear::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(0,0,0,.35))}
+.rear{transform:rotateY(180deg);background:linear-gradient(160deg,#17171b,#0d0d10);border:1px solid #34343b}
+.bt{font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-1px;margin-top:30px;background:linear-gradient(90deg,#ff9100,#ff3d71,#a855f7,#3b82f6,#22d3ee,#ff9100);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 8s linear infinite}
+.bs{color:#d4d4da;font-size:15px;margin-top:10px}
+.bm{margin-top:auto;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8a8a93;border-top:1px solid #2c2c33;padding-top:10px}
+.bm b{color:var(--acc);font-weight:600}
+.rear h4{margin:26px 0 8px;font-size:15px}
+.rear p,.rear li{font-size:12.5px;color:#c3c3ca;line-height:1.5}
+.rear ul{padding-left:16px;margin:6px 0}
+.hint{text-align:center;color:var(--dim);font-size:13px;margin:0 0 14px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ===== modal ===== */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.open{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 26px 22px;max-width:520px;width:100%;position:relative;max-height:94vh;overflow:auto}
+.x{position:absolute;right:14px;top:12px;background:transparent;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}
+.ai code{background:#0b0b0c;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.promptbox{margin-top:12px}
+
+/* ===== feedback ===== */
+.fab{position:fixed;right:18px;bottom:18px;z-index:40;background:var(--acc);color:#000;border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.seg{display:flex;gap:6px;margin:6px 0 14px}
+.seg button{flex:1;border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:10px;padding:8px 6px;font:inherit;font-size:14px;cursor:pointer}
+.seg button.on{background:rgba(255,145,0,.16);border-color:var(--acc);color:var(--text);font-weight:600}
+.stars{display:flex;gap:4px;margin:4px 0 14px}
+.stars button{background:transparent;border:0;font-size:30px;line-height:1;color:#3a3a40;cursor:pointer;padding:0 2px}
+.stars button.on{color:var(--acc)}
+.fl{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
+.in{width:100%;background:#0b0b0c;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font:inherit;margin-bottom:12px}
+.in:focus{outline:none;border-color:var(--acc)}
+textarea.in{min-height:110px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.msg{font-size:14px;margin:10px 0 0;min-height:20px}
+.msg.ok{color:#34d399}.msg.err{color:#ff6b6b}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+@media(max-width:520px){.glow{font-size:52px}.cmdrow{flex-direction:column}.copy{padding:12px}}
+@media(prefers-reduced-motion:reduce){.glow,.bt{animation:none}.book{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <button class="learn" id="learnTop" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>
+    Learn Niv-Lang
+  </button>
+  <span></span>
+</nav>
+
+<header>
+  <h1 class="glow" data-t="Niv-Lang">Niv-Lang</h1>
+  <p class="tag">A simple language for real apps. Short to write, clear errors, no boilerplate.</p>
+</header>
+
+<section>
+  <h2>Install</h2>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab" data-os="mac">macOS</button>
+      <button class="tab" data-os="win">Windows</button>
+      <button class="tab" data-os="lin">Linux</button>
+      <span class="det" id="det"></span>
+    </div>
+    <div id="mac">
+      <div class="cmdrow">
+        <div class="cmd" id="cmd"></div>
+        <button class="copy" id="copy">Copy</button>
+      </div>
+      <p class="note" id="macnote"></p>
+    </div>
+    <div id="win" hidden><p style="margin:0">Windows is coming soon.</p></div>
+    <div id="lin" hidden><p style="margin:0">Linux is coming soon.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>A first look</h2>
+  <pre>fn double(x) -> x * 2
+let name = "Karan"
+print("Hello {name}", double(21))</pre>
+  <p class="note">Run it with <code>niv run</code>. Niv-Lang's compiler is written in Niv-Lang itself.</p>
+</section>
+
+<section>
+  <h2>Learn Niv-Lang</h2>
+  <div class="card learnrow">
+    <ul>
+      <li>How to use it, and how to learn it, in one book.</li>
+      <li>Every feature has a short way and a long way. Write whichever you like.</li>
+      <li>Mistakes give a clear message, or an automatic fix with a warning. Nothing fails silently.</li>
+    </ul>
+    <button class="btn" id="learnMid">Open the book</button>
+  </div>
+</section>
+
+<section class="ai">
+  <h2>For AI assistants</h2>
+  <div class="card">
+    <p style="margin-top:0">Any AI (ChatGPT, Claude, Gemini, anything that can open a link) can read Niv-Lang and write code in it. Give it this prompt:</p>
+    <div class="cmdrow promptbox">
+      <div class="cmd" id="aiPrompt" style="white-space:normal"></div>
+      <button class="copy" id="aiCopy">Copy</button>
+    </div>
+    <p class="note">Plain-text files for machines: <a href="llms.txt" style="color:var(--acc)">llms.txt</a> (short index) and <a href="llms-full.txt" style="color:var(--acc)">llms-full.txt</a> (the full guide with rules).</p>
+  </div>
+</section>
+
+<section>
+  <h2>Your feedback</h2>
+  <div class="card learnrow">
+    <ul><li>Tell us what you liked, what is missing, or what broke.</li><li>A suggestion, a review or a bug report: all of it helps Niv-Lang get better.</li></ul>
+    <button class="btn" id="fbMid">Share feedback</button>
+  </div>
+</section>
+
+<footer><span id="foot"></span></footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Learn Niv-Lang">
+  <div class="sheet">
+    <button class="x" id="close" aria-label="Close">&times;</button>
+    <div class="stage"><div class="book" id="book">
+      <div class="face front">
+        <div class="bt">Niv-Lang</div>
+        <div class="bs">Use it. Learn it.</div>
+        <div class="bm"><b>fn</b> double(x) -&gt; x * 2<br><b>let</b> name = "Karan"<br>print("Hello {name}", double(21))</div>
+      </div>
+      <div class="face rear">
+        <h4>Inside this book</h4>
+        <ul>
+          <li>Your first program and variables</li>
+          <li>Types, text, lists, maps</li>
+          <li>Functions and structs</li>
+          <li>Building windows and buttons</li>
+          <li>Clear errors, safe fixes</li>
+        </ul>
+        <p>Every feature has a short way and a long way. Write whichever you like.</p>
+        <div class="bm"><b>niv</b> run &nbsp;·&nbsp; written in itself<br>macOS first</div>
+      </div>
+    </div></div>
+    <p class="hint" id="hint">Tap the book to turn it over</p>
+    <div class="actions">
+      <a class="btn" id="pdfOpen" href="#" target="_blank" rel="noopener">Open the PDF</a>
+      <a class="btn ghost" id="pdfDl" href="#" download>Download</a>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab" aria-haspopup="dialog">Feedback</button>
+
+<div class="modal" id="fbModal" role="dialog" aria-modal="true" aria-label="Feedback">
+  <div class="sheet">
+    <button class="x" id="fbClose" aria-label="Close">&times;</button>
+    <h2 style="margin-top:0">Share your experience</h2>
+    <form id="fbForm" autocomplete="off">
+      <label class="fl">What is it?</label>
+      <div class="seg" id="fbType">
+        <button type="button" class="on" data-v="Suggestion">Suggestion</button>
+        <button type="button" data-v="Review">Review</button>
+        <button type="button" data-v="Bug">Bug</button>
+      </div>
+      <label class="fl">How is your experience? (optional)</label>
+      <div class="stars" id="fbStars"></div>
+      <label class="fl" for="fbText">Your message</label>
+      <textarea class="in" id="fbText" maxlength="3000" placeholder="Write here. Short is fine." required></textarea>
+      <div class="two">
+        <div><label class="fl" for="fbName">Name (optional)</label><input class="in" id="fbName" maxlength="80"></div>
+        <div><label class="fl" for="fbMail">Email (optional, only if you want a reply)</label><input class="in" id="fbMail" type="email" maxlength="120"></div>
+      </div>
+      <input class="hp" id="fbHp" tabindex="-1" aria-hidden="true">
+      <button class="btn" id="fbSend" type="submit" style="width:100%">Send</button>
+      <p class="msg" id="fbMsg"></p>
+      <p class="note" id="fbNote"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ===== The only place to edit. Leave REPO_URL empty until the GitHub repo is public. ===== */
+const SITE = {
+  REPO_URL: "https://github.com/karanmehta1595/Niv-Lang",
+  INSTALL_DIR: "~/niv",
+  INSTALL_SCRIPT: "selfhost/pkg/install.sh",
+  INSTALL_SCRIPT2: "selfhost/pkg/tools/build_os.sh",  // builds the window / UI layer
+  FEEDBACK_ENDPOINT: "",     // optional: a Formspree address like "https://formspree.io/f/xxxxxxx" (then feedback comes to your email)
+  PDF: "niv-guide.pdf",      // file placed next to index.html
+  FOOTER: "Niv-Lang · macOS first"
+};
+/* ========================================================================================= */
+const $=id=>document.getElementById(id);
+const cmdEl=$("cmd"), copyBtn=$("copy"), note=$("macnote");
+if(SITE.REPO_URL){
+  const c=`git clone ${SITE.REPO_URL} ${SITE.INSTALL_DIR} && bash ${SITE.INSTALL_DIR}/${SITE.INSTALL_SCRIPT} && bash ${SITE.INSTALL_DIR}/${SITE.INSTALL_SCRIPT2}`;
+  cmdEl.textContent=c;
+  note.innerHTML='Needs Xcode command line tools (<code>xcode-select --install</code>). Then add <code>export PATH="$HOME/.niv:$PATH"</code> to your shell.';
+  copyBtn.onclick=()=>navigator.clipboard.writeText(c).then(()=>{copyBtn.textContent="Copied";setTimeout(()=>copyBtn.textContent="Copy",1500)});
+}else{
+  cmdEl.textContent="Install command coming soon";
+  copyBtn.disabled=true; note.textContent="The repository is not public yet.";
+}
+/* the system is detected, the tab is picked for you */
+function show(os){
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.os===os));
+  ["mac","win","lin"].forEach(id=>$(id).hidden=(id!==os));
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>show(t.dataset.os));
+(function(){
+  const ua=(navigator.userAgentData&&navigator.userAgentData.platform||"")+" "+navigator.userAgent;
+  let os="mac", name="macOS";
+  if(/Windows/i.test(ua)){os="win";name="Windows"}
+  else if(/Android|Linux|X11|CrOS/i.test(ua)&&!/Macintosh|iPhone|iPad/i.test(ua)){os="lin";name="Linux"}
+  show(os); $("det").textContent="Detected: "+name;
+})();
+/* book + modal */
+const modal=$("modal"), book=$("book"), hint=$("hint");
+const openM=()=>{modal.classList.add("open");book.classList.remove("back");hint.textContent="Tap the book to turn it over"};
+const closeM=()=>modal.classList.remove("open");
+$("learnTop").onclick=openM; $("learnMid").onclick=openM; $("close").onclick=closeM;
+modal.addEventListener("click",e=>{if(e.target===modal)closeM()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+book.onclick=()=>{book.classList.toggle("back");hint.textContent=book.classList.contains("back")?"Tap again for the front cover":"Tap the book to turn it over"};
+["pdfOpen","pdfDl"].forEach(id=>$(id).href=SITE.PDF);
+if(location.protocol.startsWith("http")) fetch(SITE.PDF,{method:"HEAD"}).then(r=>{if(!r.ok)throw 0}).catch(()=>{
+  $("pdfOpen").textContent="PDF coming soon"; ["pdfOpen","pdfDl"].forEach(id=>$(id).classList.add("off"));
+});
+const aiUrl=(location.protocol.startsWith("http")?location.origin+location.pathname.replace(/[^/]*$/,""):"https://YOUR-SITE/")+"llms-full.txt";
+const aiText="Read "+aiUrl+" completely. It is the guide of Niv-Lang, a new programming language you do not know yet. Then write Niv-Lang code for: <what I want>. Use only what the guide shows, and say so if something is not in it.";
+$("aiPrompt").textContent=aiText;
+$("aiCopy").onclick=()=>navigator.clipboard.writeText(aiText).then(()=>{$("aiCopy").textContent="Copied";setTimeout(()=>$("aiCopy").textContent="Copy",1500)});
+/* feedback window */
+const fbM=$("fbModal"); let fbType="Suggestion", fbStar=0;
+const fbOpen=()=>{fbM.classList.add("open");$("fbMsg").textContent="";$("fbMsg").className="msg"};
+["fab","fbMid"].forEach(id=>$(id).onclick=fbOpen);
+$("fbClose").onclick=()=>fbM.classList.remove("open");
+fbM.addEventListener("click",e=>{if(e.target===fbM)fbM.classList.remove("open")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fbM.classList.remove("open")});
+document.querySelectorAll("#fbType button").forEach(b=>b.onclick=()=>{fbType=b.dataset.v;document.querySelectorAll("#fbType button").forEach(x=>x.classList.toggle("on",x===b))});
+const starsEl=$("fbStars");
+for(let i=1;i<=5;i++){const b=document.createElement("button");b.type="button";b.textContent="\u2605";b.setAttribute("aria-label",i+" star");
+  b.onclick=()=>{fbStar=(fbStar===i?0:i);[...starsEl.children].forEach((c,k)=>c.classList.toggle("on",k<fbStar))};starsEl.appendChild(b)}
+$("fbNote").textContent= SITE.FEEDBACK_ENDPOINT ? "Your message is sent to the Niv-Lang team." : (SITE.REPO_URL ? "This opens a pre-filled GitHub issue; you need a free GitHub account to post it." : "Feedback is not connected yet.");
+if(!SITE.FEEDBACK_ENDPOINT&&!SITE.REPO_URL){$("fbSend").disabled=true;$("fbSend").classList.add("off")}
+$("fbForm").onsubmit=async e=>{
+  e.preventDefault(); const msg=$("fbMsg"), text=$("fbText").value.trim();
+  if($("fbHp").value) return;                       /* a bot filled the hidden box */
+  if(text.length<3){msg.className="msg err";msg.textContent="Please write a message.";return}
+  const data={type:fbType,stars:fbStar||"",message:text,name:$("fbName").value.trim(),email:$("fbMail").value.trim(),page:location.href.slice(0,200)};
+  if(SITE.FEEDBACK_ENDPOINT){
+    msg.className="msg";msg.textContent="Sending...";
+    try{const r=await fetch(SITE.FEEDBACK_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
+      if(!r.ok)throw 0; msg.className="msg ok";msg.textContent="Thank you! Your feedback was sent.";$("fbForm").reset();fbStar=0;[...starsEl.children].forEach(c=>c.classList.remove("on"))}
+    catch(_){msg.className="msg err";msg.textContent="Could not send. Please try again in a moment."}
+  }else if(SITE.REPO_URL){
+    const t=encodeURIComponent("["+data.type+"] "+text.slice(0,60));
+    const body=encodeURIComponent((data.stars?"Rating: "+data.stars+"/5\n\n":"")+text+(data.name?"\n\n- "+data.name:""));
+    window.open(SITE.REPO_URL.replace(/\/$/,"")+"/issues/new?title="+t+"&body="+body,"_blank","noopener");
+  }
+};
+$("foot").textContent=SITE.FOOTER;
+</script>
+</body>
+</html>

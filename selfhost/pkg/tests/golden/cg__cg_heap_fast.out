@@ -1,0 +1,13 @@
+Heap [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9, 9, 10, 10]
+some(0)
+some(0)
+some(0)
+20
+some(-4)
+Heap ["apple", "apple", "fig", "kiwi", "pear", "zebra"]
+some("apple")
+100000
+some(0)
+some(1)
+4999997507
+exit 0

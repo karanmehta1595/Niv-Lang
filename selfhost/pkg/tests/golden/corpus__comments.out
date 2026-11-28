@@ -1,0 +1,6 @@
+5 7 http://x.com // not a comment /* nor this */
+/
+x
+y
+1
+exit 0

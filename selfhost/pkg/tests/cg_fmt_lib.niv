@@ -1,0 +1,36 @@
+import { files, args, env, path }
+let pi = 3.14159
+let n = 42
+let name = "Karan"
+print("{pi:.2}|{pi:8.2}|{pi:<8.1}|{pi:^9.2}|{pi:>9.2}")
+print("{n:5}|{n:<5}|{n:^5}|{n:05}|{n:+}|{n:*^9}")
+print("{name:?}|{name:>10}|{name:.3}|{name:*^11}")
+print("{float(n):.2}|{n:x}|{n:X}|{n:o}|{-n:05}|{pi:+.1}")
+let r = files.write("/tmp/hello.txt", "line one\nline two\n")
+match r {
+    ok _ { print("written") }
+    fail m { print("problem:", m) }
+}
+files.append("/tmp/hello.txt", "line three\n")
+let t = files.read("/tmp/hello.txt")
+match t {
+    ok s { print(s.words()) }
+    fail m { print(m) }
+}
+print(files.read("/tmp/nope.txt"))
+print(files.exists("/tmp/hello.txt"), files.exists("/tmp/zzz"))
+print(args.count(), args.get(0), args.get(5))
+print(env.has("HOME"), env.get("NIV_NOPE_X"))
+print(path.join("a", "b", "c.txt"))
+let xs = ["a", "b", "c"]
+let x = xs.remove(1)
+print(x, xs, int('A'))
+let q = fail_test()
+fn fail_test() -> Result of Int {
+    fail("boom")
+}
+print(q.message())
+if len(xs) > 1 {
+    panic("stop here")
+}
+print("not reached")

@@ -1,0 +1,7 @@
+# theme light(..) dark(..): a different colour for each mode (light: warm white, dark: deep blue), written in two different ways.
+# Change System Settings > Appearance while it is open: the colour must change live.
+window {
+    title "theme light + dark"
+    size 360 220
+    theme light("#FFF4E0") dark(rgb(10, 20, 60))
+}

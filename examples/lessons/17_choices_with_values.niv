@@ -1,0 +1,35 @@
+# Lesson 17 - choices that carry values
+
+# A plain enum is a list of choices. A choice can also carry values:
+enum Shape {
+    Circle(r)          # a circle carries its radius
+    Rect(w, h)         # a rectangle carries width and height
+    Empty              # this one carries nothing
+}
+
+# match looks at which choice it is, and gives the values a name:
+fn area(shape) {
+    match shape {
+        Circle(r) { return 3.14 * r * r }
+        Rect(w, h) { return w * h }
+        err { return 0.0 }
+    }
+}
+
+print(area(Circle(2.0)))        # 12.56
+print(area(Rect(3.0, 4.0)))     # 12.0
+print(area(Empty))              # 0.0
+
+# A choice can hold another one of its own kind (a tree):
+enum Sum {
+    Number(value: Int)
+    Plus(left, right)
+}
+
+fn total(s) -> Int {
+    match s {
+        Number(v) { return v }
+        Plus(a, b) { return total(a) + total(b) }
+    }
+}
+print(total(Plus(Number(1), Plus(Number(2), Number(3)))))   # 6

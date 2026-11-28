@@ -1,0 +1,2 @@
+error 7: 'info' is a function input or a loop value, so its fields cannot change - make a copy first: let copy = info
+error 8: 'info' is a function input or a loop value, so its fields cannot change - make a copy first: let copy = info

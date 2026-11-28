@@ -1,0 +1,42 @@
+# ui package (Niv): Hold(..) and Scroll(..) inside  Panel(..).show { }  (B6, BOARD cx: the nivui hold / release design).
+# nivc (src/uiwords.niv) turns them into calls of these functions:
+#   Hold("top", top 48, color default).show { .. }   ==>   Panel(top, fixed size 48, color default).show { scr_hold_here("top")  .. }     (a Hold is a Panel inside the panel, BOARD cq)
+#   Scroll(hold "top", "status", release up, release down).show { .. }
+#        ==>   if scr_begin(scr_down(scr_up(scr_hold(scr_hold(scr_new(), "top"), "status")))) { ..  scr_end() }
+# What is written inside a Scroll scrolls (in the room of the panel); the OS layer (runtime_os/nvbtn.c) keeps the offset between frames.
+
+# the first thing in the show { } of a Hold("top", ..): this panel is the hold with that id
+fn scr_hold_here(id: String) -> Int {
+    __c_scr_hold_here(id)
+}
+
+fn scr_new() -> Int {
+    __c_scr_new()
+}
+
+# hold "top" (and the ids after it): the holds the Scroll runs under
+fn scr_hold(s: Int, id: String) -> Int {
+    __c_scr_hold(s, id)
+}
+
+# release up: the content runs up under the holds above;  release down: down under the holds below
+fn scr_up(s: Int) -> Int {
+    __c_scr_flag(s, 0, 1)
+}
+
+fn scr_down(s: Int) -> Int {
+    __c_scr_flag(s, 1, 1)
+}
+
+# coverage "main": a name for the whole area of the Scroll (also the part under the holds)
+fn scr_cover(s: Int, name: String) -> Int {
+    __c_scr_cover(s, name)
+}
+
+fn scr_begin(s: Int) -> Bool {
+    __c_scr_begin(s) == 1
+}
+
+fn scr_end() -> Int {
+    __c_scr_end()
+}

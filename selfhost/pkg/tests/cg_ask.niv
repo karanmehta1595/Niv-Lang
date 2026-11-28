@@ -1,0 +1,22 @@
+let name = ask("Your name? ")
+let age = ask_int("Your age? ")
+print("Hello {name}, next year you will be {age + 1}")
+let f = ask_float("Float: ")
+let c = ask_char("Char: ")
+let b = ask_bool("Yes? ")
+let u = ask_u("Unsigned: ")
+print(f, c, b, u)
+let total = 0
+forever {
+    let n = said_int("number (stop = quit): ", "stop")
+    total += n
+    print("running", total)
+}
+print("total {total}")
+let w = said("word: ")
+print("after word", w)
+repeat 3 {
+    let x = said_float("x: ")
+    print("x", x)
+}
+print("unreachable?")

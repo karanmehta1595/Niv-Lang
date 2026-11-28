@@ -1,0 +1,24 @@
+some("Karan") some(30)
+some("Indore") some("en")
+none
+language some("hi")
+language some("en")
+["name", "age", "home", "langs"]
+{
+  "name": "Karan",
+  "age": 30,
+  "home": {
+    "city": "Indore"
+  },
+  "langs": [
+    "hi",
+    "en"
+  ]
+}
+fail("not valid json at line 1, column 7: the text ended too early")
+{"name":"Neha","langs":["hi","en"],"score":9.5}
+{"a":1,"b":2}
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+900150983cd24fb0d6963f7d28e17f72
+SGVsbG8sIE5pdiE= ok("Hello, Niv!")
+exit 0

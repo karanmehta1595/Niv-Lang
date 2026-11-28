@@ -1,0 +1,19 @@
+# Lesson 12 - your first window.
+# `window { }` is the window itself (title, size). `nivui { }` is what is inside it.
+# A name made with let inside nivui { } is remembered by the window and the block is drawn again whenever something changes.
+# Needs the window toolkit: the first run takes a few minutes, after that it is fast.
+
+window {
+    title "My first window"
+    size 520 400
+}
+
+nivui {
+    let count = 0
+    Panel(center).show {
+        let add = Button(size (160, 36), text(Text("Add one")))
+        let again = Button(size (160, 36), text(Text("Start again")))
+        if add.clicked { count += 1 }
+        if again.clicked { count = 0 }
+    }
+}

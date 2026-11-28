@@ -1,0 +1,4 @@
+let xs = [3, 1, 2]
+print(xs.sorted(), xs.unique(), xs.reversed())
+xs.reverse()
+print(xs)

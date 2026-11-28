@@ -1,0 +1,561 @@
+######## List and Row: the shortcut and the longcut
+== SHORTCUT: List(id).show { Row(name) }
+  opacity: opaque
+widgets: 4 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 800 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 800 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 800 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+exit 0
+== LONGCUT: row height, icon, extra, badge, Section with a badge
+nivui: image file 'a.svg' is not found (a path is from the folder the program is run in) - the button is drawn without it
+  opacity: opaque
+widgets: 5 buttons, 1 texts, 1 rects
+text 1 in panel 1: rect 0 0 756 32
+  text: "Today", color default, size 12, bold extra
+button 2 in panel 1: rect 756 0 44 32
+  text: "2", color default, size 11, bold high
+button 3 in panel 1: rect 0 32 800 32
+  text 1: "Alpha", color default
+  text 2: "3 KB", color default, size 12
+button 4 in panel 1: rect 0 64 800 32
+  text: "Beta", color default, bold extra
+button 5 in panel 1: rect 0 96 756 32
+  text: "Gamma", color default
+button 6 in panel 1: rect 756 96 44 32
+  text: "3", color default, size 11, bold high
+Rect 7 in panel 1: rect 0 127 1 1
+exit 0
+== a program may use its own Row events (clicked, index) and for-loops
+  opacity: opaque
+widgets: 3 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text: "Item 0", color default
+button 2 in panel 1: rect 0 28 800 28
+  text: "Item 1", color default
+button 3 in panel 1: rect 0 56 800 28
+  text: "Item 2", color default
+Rect 4 in panel 1: rect 0 83 1 1
+exit 0
+== a virtual list: 2000 rows make about 30 widgets, not 2000
+  opacity: opaque
+widgets: 30 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text 1: "Item 0", color default
+  text 2: "0", color default, size 12
+button 2 in panel 1: rect 0 28 800 28
+  text 1: "Item 1", color default
+  text 2: "3", color default, size 12
+button 3 in panel 1: rect 0 56 800 28
+  text 1: "Item 2", color default
+  text 2: "6", color default, size 12
+button 4 in panel 1: rect 0 84 800 28
+  text 1: "Item 3", color default
+  text 2: "9", color default, size 12
+button 5 in panel 1: rect 0 112 800 28
+  text 1: "Item 4", color default
+  text 2: "12", color default, size 12
+button 6 in panel 1: rect 0 140 800 28
+  text 1: "Item 5", color default
+  text 2: "15", color default, size 12
+button 7 in panel 1: rect 0 168 800 28
+  text 1: "Item 6", color default
+  text 2: "18", color default, size 12
+button 8 in panel 1: rect 0 196 800 28
+  text 1: "Item 7", color default
+  text 2: "21", color default, size 12
+button 9 in panel 1: rect 0 224 800 28
+  text 1: "Item 8", color default
+  text 2: "24", color default, size 12
+button 10 in panel 1: rect 0 252 800 28
+  text 1: "Item 9", color default
+  text 2: "27", color default, size 12
+button 11 in panel 1: rect 0 280 800 28
+  text 1: "Item 10", color default
+  text 2: "30", color default, size 12
+button 12 in panel 1: rect 0 308 800 28
+  text 1: "Item 11", color default
+  text 2: "33", color default, size 12
+button 13 in panel 1: rect 0 336 800 28
+  text 1: "Item 12", color default
+  text 2: "36", color default, size 12
+button 14 in panel 1: rect 0 364 800 28
+  text 1: "Item 13", color default
+  text 2: "39", color default, size 12
+button 15 in panel 1: rect 0 392 800 28
+  text 1: "Item 14", color default
+  text 2: "42", color default, size 12
+button 16 in panel 1: rect 0 420 800 28
+  text 1: "Item 15", color default
+  text 2: "45", color default, size 12
+button 17 in panel 1: rect 0 448 800 28
+  text 1: "Item 16", color default
+  text 2: "48", color default, size 12
+button 18 in panel 1: rect 0 476 800 28
+  text 1: "Item 17", color default
+  text 2: "51", color default, size 12
+button 19 in panel 1: rect 0 504 800 28
+  text 1: "Item 18", color default
+  text 2: "54", color default, size 12
+button 20 in panel 1: rect 0 532 800 28
+  text 1: "Item 19", color default
+  text 2: "57", color default, size 12
+button 21 in panel 1: rect 0 560 800 28
+  text 1: "Item 20", color default
+  text 2: "60", color default, size 12
+button 22 in panel 1: rect 0 588 800 28
+  text 1: "Item 21", color default
+  text 2: "63", color default, size 12
+button 23 in panel 1: rect 0 616 800 28
+  text 1: "Item 22", color default
+  text 2: "66", color default, size 12
+button 24 in panel 1: rect 0 644 800 28
+  text 1: "Item 23", color default
+  text 2: "69", color default, size 12
+button 25 in panel 1: rect 0 672 800 28
+  text 1: "Item 24", color default
+  text 2: "72", color default, size 12
+button 26 in panel 1: rect 0 700 800 28
+  text 1: "Item 25", color default
+  text 2: "75", color default, size 12
+button 27 in panel 1: rect 0 728 800 28
+  text 1: "Item 26", color default
+  text 2: "78", color default, size 12
+button 28 in panel 1: rect 0 756 800 28
+  text 1: "Item 27", color default
+  text 2: "81", color default, size 12
+button 29 in panel 1: rect 0 784 800 28
+  text 1: "Item 28", color default
+  text 2: "84", color default, size 12
+button 30 in panel 1: rect 0 812 800 28
+  text 1: "Item 29", color default
+  text 2: "87", color default, size 12
+Rect 31 in panel 1: rect 0 55999 1 1
+exit 0
+######## selection: one, many, none; mouse and keys
+== selection none: a click selects nothing [NV_WIN_FRAMES=4 NV_WIN_MOUSE=click 50,40]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 71.50 16.90
+  text: "sel -1 n 0", color default
+exit 0
+== no selection word: the same as selection one [NV_WIN_FRAMES=4 NV_WIN_MOUSE=click 50,40]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 1 n 1", color default
+exit 0
+== selection one: a click selects one row [NV_WIN_FRAMES=4 NV_WIN_MOUSE=click 50,40]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 1 n 1", color default
+exit 0
+== selection many: Cmd-click adds a row [NV_WIN_FRAMES=5 NV_WIN_MOUSE=click 50,20 NV_WIN_KEYS3=down Cmd NV_WIN_MOUSE4=click 50,70]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  opacity: 14
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  opacity: 14
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 0 n 2", color default
+exit 0
+== selection many: Shift-click selects a range [NV_WIN_FRAMES=5 NV_WIN_MOUSE=click 50,20 NV_WIN_KEYS3=down Shift NV_WIN_MOUSE4=click 50,70]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  opacity: 14
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  opacity: 14
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 0 n 3", color default
+exit 0
+== keys: Down moves the selection [NV_WIN_FRAMES=5 NV_WIN_MOUSE=click 50,40 NV_WIN_KEYS4=tap Down]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  opacity: 14
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 2 n 1", color default
+exit 0
+== keys: Shift+Down extends it [NV_WIN_FRAMES=5 NV_WIN_MOUSE=click 50,40 NV_WIN_KEYS4=tap Shift+Down]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  opacity: 14
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 1 n 2", color default
+exit 0
+== keys: Cmd+A selects all [NV_WIN_FRAMES=5 NV_WIN_MOUSE=click 50,40 NV_WIN_KEYS4=tap Cmd+A]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  opacity: 14
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  opacity: 14
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  opacity: 14
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 0 n 4", color default
+exit 0
+== keys with selection one: Cmd+A selects nothing more than one [NV_WIN_FRAMES=5 NV_WIN_MOUSE=click 50,40 NV_WIN_KEYS4=tap Cmd+A]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 64.35 16.90
+  text: "sel 1 n 1", color default
+exit 0
+######## right-click menu, rename, reorder
+== a right click opens the menu at the pointer: Rename + the program's words [NV_WIN_FRAMES=3 NV_WIN_MOUSE=rclick 50,40]
+  opacity: opaque
+widgets: 7 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 800 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 800 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 800 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+button 6 in panel 1: rect 50 40 150 28
+  text: "Rename", color default
+button 7 in panel 1: rect 50 68 150 28
+  text: "Delete", color default
+button 8 in panel 1: rect 50 96 150 28
+  text: "Copy", color default
+exit 0
+== menu: a pick is told to the program [NV_WIN_FRAMES=3 NV_WIN_MOUSE=rclick 50,40 NV_WIN_MOUSE3=click 100,50]
+  opacity: opaque
+widgets: 6 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+button 6 in panel 1: rect 50 40 150 28
+  opacity: 8
+  text: "Delete", color default
+button 7 in panel 1: rect 50 68 150 28
+  text: "Copy", color default
+text 8 in panel 2: rect 500 0 264.55 16.90
+  text: "menu -1 [Delete] ren -1  moved -1->-1", color default
+exit 0
+== menu: Esc closes it [NV_WIN_FRAMES=4 NV_WIN_MOUSE=rclick 50,40 NV_WIN_KEYS3=tap Esc]
+  opacity: opaque
+widgets: 4 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 800 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 800 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 800 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+exit 0
+== rename: Rename opens a TextBox on the row [NV_WIN_FRAMES=5 NV_WIN_MOUSE=rclick 50,40 NV_WIN_MOUSE3=click 100,50]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 textboxes, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 14 28
+textbox 3 in panel 1: rect 14 28 282 24
+  text: "B" (1 letters, 1 line)
+button 4 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 5 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 6 in panel 1: rect 0 111 1 1
+text 7 in panel 2: rect 500 0 221.65 16.90
+  text: "menu -1 [] ren -1  moved -1->-1", color default
+exit 0
+== rename: Enter keeps the new name (the program stores it) [NV_WIN_FRAMES=6 NV_WIN_MOUSE=rclick 50,40 NV_WIN_MOUSE3=click 100,50 NV_WIN_KEYS5=type X NV_WIN_KEYS6=tap Enter]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 textboxes, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 14 28
+textbox 3 in panel 1: rect 14 28 282 24
+  text: "BX" (2 letters, 1 line)
+button 4 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 5 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 6 in panel 1: rect 0 111 1 1
+text 7 in panel 2: rect 500 0 228.80 16.90
+  text: "menu -1 [] ren 1 BX moved -1->-1", color default
+exit 0
+== rename: Esc cancels [NV_WIN_FRAMES=7 NV_WIN_MOUSE=rclick 50,40 NV_WIN_MOUSE3=click 100,50 NV_WIN_KEYS5=type X NV_WIN_KEYS6=tap Esc]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  opacity: 14
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 221.65 16.90
+  text: "menu -1 [] ren -1  moved -1->-1", color default
+exit 0
+== rename: F2 on the selected row [NV_WIN_FRAMES=6 NV_WIN_MOUSE=click 50,40 NV_WIN_KEYS4=tap F2]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 textboxes, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 14 28
+textbox 3 in panel 1: rect 14 28 282 24
+  text: "B" (1 letters, 1 line)
+button 4 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 5 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 6 in panel 1: rect 0 111 1 1
+text 7 in panel 2: rect 500 0 221.65 16.90
+  text: "menu -1 [] ren -1  moved -1->-1", color default
+exit 0
+== reorder: dragging row 0 down two rows tells moved 0->2 [NV_WIN_FRAMES=7 NV_WIN_MOUSE3=down 50,20 NV_WIN_MOUSE4=dragto 50,40 NV_WIN_MOUSE5=dragto 50,76 NV_WIN_MOUSE6=up 50,76]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 207.35 16.90
+  text: "menu -1 [] ren -1  moved 0->2", color default
+exit 0
+== no reorder word: the same drag moves nothing [NV_WIN_FRAMES=7 NV_WIN_MOUSE3=down 50,20 NV_WIN_MOUSE4=dragto 50,40 NV_WIN_MOUSE5=dragto 50,76 NV_WIN_MOUSE6=up 50,76]
+  opacity: opaque
+widgets: 4 buttons, 1 texts, 1 rects
+button 1 in panel 1: rect 0 0 300 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 300 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 300 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 300 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+text 6 in panel 2: rect 500 0 221.65 16.90
+  text: "menu -1 [] ren -1  moved -1->-1", color default
+exit 0
+######## Grid and Cell
+== SHORTCUT: Grid(id).show { Cell(name) }
+  opacity: opaque
+widgets: 3 buttons, 1 rects
+button 1 in panel 1: rect 0 0 100 100
+  text: "a", color default, size 12
+button 2 in panel 1: rect 0 108 100 100
+  text: "b", color default, size 12
+button 3 in panel 1: rect 0 216 100 100
+  text: "c", color default, size 12
+Rect 4 in panel 1: rect 0 323 1 1
+exit 0
+== LONGCUT: cell size, columns, gap, selection many; a click selects [NV_WIN_FRAMES=4 NV_WIN_CLICK=4]
+  opacity: opaque
+widgets: 5 buttons, 1 rects
+button 1 in panel 1: rect 0 0 100 80
+  text: "a", color default, size 12
+button 2 in panel 1: rect 104 0 100 80
+  text: "b", color default, size 12
+button 3 in panel 1: rect 208 0 100 80
+  text: "c", color default, size 12
+button 4 in panel 1: rect 0 84 100 80
+  opacity: 14
+  text: "d", color default, size 12
+button 5 in panel 1: rect 104 84 100 80
+  text: "e", color default, size 12
+Rect 6 in panel 1: rect 0 167 1 1
+exit 0
+######## wrong words: every one has its clear error
+== wrong: List without an id
+error: List( needs its id first (a name in quotes, the list is known by it), like  List("files", row height 28).show { .. }
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         List().show {
+  |         ^^^^^^^^^^^^^
+exit 1
+== wrong: an unknown List word
+error: 'colour' is not a List word. The List words are: row height 28, selection none / one / many, reorder, rename, menu "Delete"
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         List("k", colour red).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: selection with an unknown kind
+error: selection is  none,  one  or  many,  like  selection many
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         List("k", selection some).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: row height is not a number
+error: row height needs a number, a variable or an expression after it, like  row height 28
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         List("k", row height).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: menu without a word
+error: menu needs the items in quotes, like  menu "Delete" "Copy"
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         List("k", menu).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: Grid with an unknown word
+error: 'cell' is not a Grid word. The Grid words are: columns 4, cell size (90, 90), gap 8, row height 28, selection none / one / many, reorder, rename, menu "Delete"
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         Grid("g", cell 100 by 80).show {
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: Row outside a List
+error: unknown function 'Row'
+      --> one.niv:100001
+       |
+100001 | 
+       | ^
+exit 1
+== Cell in a List is the same as a Row (no error)
+  opacity: opaque
+widgets: 1 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text: "a", color default
+Rect 2 in panel 1: rect 0 27 1 1
+exit 0
+== wrong: an unknown Row word
+error: 'colour' is not a Row word. The Row words are: icon "file.svg", extra "3 KB", badge 2, indent 1, bold  (any other value is the text of the next column)
+ --> one.niv:5
+  |
+4 |         List("k").show {
+5 |             Row("A", colour red)
+  |             ^^^^^^^^^^^^^^^^^^^^
+exit 1
+== wrong: List inside a Scroll: Karan will say
+error: a List inside a Scroll or another List: Karan will say how they work together (a List scrolls by itself)
+ --> one.niv:5
+  |
+4 |         Scroll().show {
+5 |             List("k").show {
+  |             ^^^^^^^^^^^^^^^^
+exit 1
+######## a List and the words around it
+== a List with a Panel word color invert (a List is a Scroll: it can hold widgets of the panel before it) [NV_WIN_FRAMES=2]
+  opacity: opaque
+widgets: 4 buttons, 1 rects
+button 1 in panel 1: rect 0 0 800 28
+  text: "A", color default
+button 2 in panel 1: rect 0 28 800 28
+  text: "B", color default
+button 3 in panel 1: rect 0 56 800 28
+  text: "C", color default
+button 4 in panel 1: rect 0 84 800 28
+  text: "D", color default
+Rect 5 in panel 1: rect 0 111 1 1
+exit 0

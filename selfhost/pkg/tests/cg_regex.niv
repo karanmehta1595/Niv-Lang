@@ -1,0 +1,14 @@
+import { regex }
+let tests = ["a|b|c", "^(\\d{3})-(\\d{4})$", "(a*)*b", "(a|ab)(c|bcd)(d*)", "x*", "\\bcat\\b", "[^aeiou ]+", "[a-c\\d]+", "(?:ab)+(c)?", "a.c", "colou?r", "(\\w+)\\s(\\w+)"]
+let texts = ["xxb", "555-1234", "aaab", "abcd", "", "a cat sat", "hello world", "zz a1b2c3 y", "ababc", "a\nc abc", "color colour", "hello big world"]
+for p in tests {
+    for t in texts {
+        print(p, "|", t, "|", regex.find(p, t), regex.matches(p, t), regex.groups(p, t))
+    }
+}
+print(regex.find_all("x*", "axxb"))
+print(regex.replace("x*", "axxb", "-"))
+print(regex.split("x*", "axxb"))
+print(regex.replace("(a)(b)?", "ab a", "[$1$2$0$9]"))
+print(regex.find_all("\\w+", "one two  three"))
+print(regex.find("(a+)+$", "aaaaaaaaaaaaaaaaaaaab"))

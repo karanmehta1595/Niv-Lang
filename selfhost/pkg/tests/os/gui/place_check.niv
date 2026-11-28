@@ -1,0 +1,24 @@
+# B3 place_check (BOARD ci): by hand on the Mac.   cd ~/Desktop/Codes/Calculator_Practice/Niv/selfhost/pkg/tests/os/gui && niv run place_check.niv
+# Each button is 150 x 40 with a thin stroke so its edges show.  What to see (the picture is the small ring dot.svg, 16 px):
+#   1  image left 10                         the ring 10 px from the left edge, vertically in the middle;  text "left 10" in the middle
+#   2  image right 6, bottom 4               the ring at the bottom right corner
+#   3  text left 8                           the text starts 8 px from the left edge (left aligned)
+#   4  text right 8, top 2                   the text at the top right
+#   5  image left 8 + text right 8           the ring on the left, the text on the right
+#   6  image center + text center            both in the middle (one on top of the other: that is what Karan expects)
+# Nothing written = the middle (as before).  Close the window with Cmd+Q.
+window {
+    title "place_check"
+    size 260 420
+}
+nivui {
+    Panel(left, fixed size 200).show {
+        let p1 = Button(size (150, 40), stroke 1, image(Image("dot.svg", size (16)), left 10), text(Text("left 10")))
+        let p2 = Button(size (150, 40), stroke 1, image(Image("dot.svg", size (16)), right 6, bottom 4))
+        let p3 = Button(size (150, 40), stroke 1, text(Text("left 8"), left 8))
+        let p4 = Button(size (150, 40), stroke 1, text(Text("right 8"), right 8, top 2))
+        let p5 = Button(size (150, 40), stroke 1, image(Image("dot.svg", size (16)), left 8), text(Text("right 8"), right 8))
+        let p6 = Button(size (150, 40), stroke 1, image(Image("dot.svg", size (16)), center), text(Text("both"), center))
+    }
+    Panel(center)
+}

@@ -1,0 +1,35 @@
+# Lesson 43: the LLVM way - llvm_structs
+# Compare:  niv run FILE   and   niv run --llvm FILE   (same output)
+
+struct Point {
+    x: Float is 0.0
+    y: Float is 0.0
+    fn len2() -> Float { x * x + y * y }
+    fn scale(k: Float) {
+        x = x * k
+        y = y * k
+    }
+}
+struct Student {
+    name: String is ""
+    marks: Int is 0
+    pos: Point
+}
+fn grade(s: Student) -> String {
+    if s.marks >= 50 { "pass" } else { "fail" }
+}
+let p = Point(3.0, 4.0)
+print(p.x, p.y, p.len2())
+p.scale(2.0)
+print(p.x, p.len2())
+let s = Student("Asha", 80, p)
+print(s.name, s.marks, grade(s), s.pos.x)
+s.marks = 20
+s.marks += 5
+s.pos.y = 1.5
+print(s.marks, grade(s), s.pos.y)
+let t = s
+t.marks = 99
+print(s.marks, t.marks)
+let e = Student()
+print(e.name, e.marks, e.pos.x)

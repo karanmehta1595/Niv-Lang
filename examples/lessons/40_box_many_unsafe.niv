@@ -1,0 +1,30 @@
+# Lesson 40: Box, Many and unsafe
+
+# Box = one value kept in its own box. get() reads, set() changes.
+let b: Box of Int = new_box(5)
+print(b.get())
+b.set(9)
+print(b.get())
+
+# A Box lets a struct hold itself (a chain of nodes)
+struct Node {
+    value: Int
+    next: Option of Box of Node
+}
+let last = Node(2, none)
+let first = Node(1, some(new_box(last)))
+print(first.value)
+
+# Many = one value with many names. share() gives another name.
+let a = new_many("hi")
+let c = a.share()
+print(a.owners())
+c.set("changed")
+print(a.get())
+print(a.same(c))
+
+# unsafe { } = a block where you promise to be careful.
+# Normal Niv never needs it. Programs without it are fully safe.
+unsafe {
+    print("careful here")
+}

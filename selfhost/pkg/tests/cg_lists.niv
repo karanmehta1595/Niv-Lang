@@ -1,0 +1,59 @@
+struct Item {
+    name: String
+    tags: List of String
+    qty: Int
+}
+enum Cmd {
+    Go(n: Int)
+    Say(w: String)
+    Stop
+}
+fn total(xs: List of Int) -> Int {
+    let t = 0
+    for x in xs { t += x }
+    t
+}
+fn pair(a: Int, b: Int) -> (Int, Int) { (b, a) }
+fn firsts(items: List of Item) -> List of String {
+    let out: List of String = []
+    for it in items { out.add(it.name) }
+    out
+}
+let nums = [5, 3, 9, 1]
+print(nums, len(nums), total(nums), nums[0], nums[-1])
+nums.add(7)
+nums[1] = 30
+nums[2] += 1
+let copy = nums
+copy.add(100)
+print(nums, copy)
+nums.sort()
+print(nums, nums.contains(9), 3 in nums, 4 not in nums)
+let words = ["pear", "apple", "fig"]
+words.sort()
+print(words.join(" | "), words)
+for i, w in words { print(i, w) }
+let empty: List of Float = []
+empty.add(1.5)
+print(empty, empty.is_empty())
+let (a, b) = pair(1, 2)
+print(a, b, pair(3, 4), pair(5, 6).0)
+let t = (1, "x", true)
+print(t, t.1)
+let box = Item("crate", ["a", "b"], 3)
+box.tags.add("c")
+print(box, box.tags[2])
+let list2 = [Item("p", [], 1), Item("q", ["z"], 2)]
+print(firsts(list2), list2[1].qty)
+let cmds = [Go(3), Say("hi"), Stop]
+print(cmds)
+let grid = [[1, 2], [3, 4]]
+grid[1][0] = 9
+print(grid, grid[1][0], text(grid))
+match (a, b) {
+    (2, y) { print("two", y) }
+    err { print("other") }
+}
+print("{nums} and {words}")
+let bad = [1, 2]
+print(bad[5])

@@ -1,0 +1,11 @@
+struct Info {
+    owner: String
+    n: Int
+}
+
+fn g(info: Info) -> String {
+    owner = ""
+    owner = owner + "!"
+    return owner
+}
+print(g(Info("me", 1)))

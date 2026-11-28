@@ -1,0 +1,2 @@
+This file runs fine until you remove a #
+exit 0

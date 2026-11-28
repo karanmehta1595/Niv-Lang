@@ -1,0 +1,107 @@
+fn is_prime(n: Int) -> Bool {
+    if n < 2 {
+        return false
+    }
+    let d = 2
+    while d * d <= n {
+        if n % d == 0 {
+            return false
+        }
+        d = d + 1
+    }
+    return true
+}
+
+fn gcd(a: Int, b: Int) -> Int {
+    let x = a
+    let y = b
+    while y != 0 {
+        let t = y
+        y = x % y
+        x = t
+    }
+    return x
+}
+
+fn collatz(n: Int) -> Int {
+    let steps = 0
+    let x = n
+    while x != 1 {
+        if x % 2 == 0 {
+            x = x / 2
+        } else {
+            x = 3 * x + 1
+        }
+        steps = steps + 1
+    }
+    return steps
+}
+
+fn digit_sum(n: Int) -> Int {
+    let total = 0
+    let x = n
+    while x > 0 {
+        total = total + x % 10
+        x = x / 10
+    }
+    return total
+}
+
+print("primes up to 50:")
+let line = ""
+for i in 0..=50 {
+    if is_prime(i) {
+        line = line + text(i) + " "
+    }
+}
+print(line)
+
+print("gcd(48, 18) =", gcd(48, 18))
+print("gcd(17, 5) =", gcd(17, 5))
+print("collatz(27) steps =", collatz(27))
+print("digit_sum(98765) =", digit_sum(98765))
+
+print("fizzbuzz 1..15:")
+for i in 1..=15 {
+    if i % 15 == 0 {
+        print("FizzBuzz")
+    } elif i % 3 == 0 {
+        print("Fizz")
+    } elif i % 5 == 0 {
+        print("Buzz")
+    } else {
+        print(i)
+    }
+}
+
+print("table:")
+for r in 1..=4 {
+    let row = ""
+    for c in 1..=4 {
+        row = row + "{r * c:4}"
+    }
+    print(row)
+}
+
+print("break/continue:")
+let total = 0
+for i in 0..100 {
+    if i % 2 == 0 {
+        continue
+    }
+    if i > 15 {
+        break
+    }
+    total = total + i
+}
+print("sum of odd numbers up to 15 =", total)
+
+print("nested break only leaves the inner loop:")
+for a in 1..=3 {
+    for b in 1..=3 {
+        if b == 2 {
+            break
+        }
+        print("a={a} b={b}")
+    }
+}

@@ -1,0 +1,36 @@
+# Lesson 25: text in any language, and number rules
+
+# Text is Unicode: Hindi, accents and emoji all work, letters are counted as characters.
+let s = "नमस्ते"
+print(s, len(s))              # नमस्ते 6   (6 characters; a letter with a matra is one character)
+print(byte_len(s))            # 18         (bytes in memory)
+print(letters(s))             # 3          (नमस्ते = न म स्ते, the way a reader counts)
+print(letter_list(s))
+let e = "héllo 😀"
+print(len(e), e.reverse())    # 7 😀 olléh
+for c in "रा" { print(c) }
+
+# Numbers: a result that does not fit stops the program with a clear message
+# (it never silently wraps around).
+let small: u8 = 250
+# small + 10   ->  a number got too big or too small for its size (add with overflow)...
+print(small)
+
+# Bit operations are written with words, not symbols (& is for borrowing):
+let x = 6
+print(bit_and(x, 3))          # 2
+print(bit_or(x, 1))           # 7
+print(bit_xor(x, 5))          # 3
+print(shift_left(x, 2))       # 24
+print(shift_right(x, 1))      # 3
+print(bit_not(x))             # -7
+
+# 5 / 0 with whole numbers: Niv says it before running if you write a plain 0,
+# and stops with a clear message if the 0 comes from a variable.
+
+# Names can be in Hindi too (or any language)
+let नाम = "राम"
+fn जोड़ो(अ, ब) {
+    अ + ब
+}
+print("नाम: {नाम}, जोड़: {जोड़ो(2, 3)}")    # नाम: राम, जोड़: 5

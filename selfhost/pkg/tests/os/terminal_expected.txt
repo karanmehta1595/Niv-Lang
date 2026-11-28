@@ -1,0 +1,494 @@
+######## the engine alone (term_test.c)
+term_test: 127 checks, 0 failed
+######## Terminal(..) : right words
+== echo in a shell program
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: a
+  run: echo hi there
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |hi there
+  |
+  |[Process completed, exit code 0]
+  (34 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+OUT exited true code 0
+== ls of a folder (folder word)
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: ls
+  run: ls
+  folder: TMP/dir
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |alpha.txt  beta.txt  sub
+  |
+  |[Process completed, exit code 0]
+  (34 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+== ANSI colours, bold, underline, reverse, 256 and true colour
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: c
+  run: printf '\033[31mred\033[1;32m bold green\033[0m \033[4munder\033[0m \033[7minv\033[0m \033[38;5;200mpal\033[0m \033[38;2;1;2;3mrgb\033[0m\n'
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |red bold green under inv pal rgb
+  |
+  |[Process completed, exit code 0]
+  (34 empty rows below)
+  styles:
+  row 1 columns 1-3: fg 1 bg default
+  row 1 columns 5-14: fg 2 bg default bold
+  row 1 columns 16-20: fg default bg default underline
+  row 1 columns 22-24: fg default bg default reverse
+  row 1 columns 26-28: fg 200 bg default
+  row 1 columns 30-32: fg #010203 bg default
+  row 3 columns 1-32: fg default bg default dim
+== exit code 3 shows, keep open (default) prints the end note
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: x
+  run: exit 3
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 3), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 3, block, visible
+  modes:
+  screen:
+  |
+  |[Process completed, exit code 3]
+  (35 empty rows below)
+  styles:
+  row 2 columns 1-32: fg default bg default dim
+OUT code 3
+== keep open(false): no end note
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: k
+  run: echo bye
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 2, block, visible
+  modes:
+  screen:
+  |bye
+  (36 empty rows below)
+@@I
+== the program is a login-less sh and gets the typed line + Enter [NV_WIN_KEYS=type echo typed ok\n]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: sh
+  shell: /bin/sh
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: running, has the keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 3 row 3, block, visible
+  modes:
+  screen:
+  |echo typed ok
+  |$ typed ok
+  |$
+  (34 empty rows below)
+@@E
+== Ctrl+C stops sleep (exit 130) [NV_WIN_KEYS=down Ctrl+C]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: slp
+  run: sleep 30
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 130), has the keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 3, block, visible
+  modes:
+  screen:
+  |^C
+  |[Process completed, exit code 130]
+  (35 empty rows below)
+  styles:
+  row 2 columns 1-34: fg default bg default dim
+OUT exited true
+@@I
+== arrow Up is sent as the bytes ESC [ A (sh has no line editing, so it shows ^[[A) [NV_WIN_KEYS=type echo again\n NV_WIN_KEYS3=tap Up]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: ar
+  shell: /bin/sh
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: running, has the keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 3 row 3, block, visible
+  modes:
+  screen:
+  |echo again
+  |^[[A$ again
+  |$
+  (34 empty rows below)
+key down: Up (taken by a TextBox / Tab focus)
+key up: Up (taken by a TextBox / Tab focus)
+@@E
+== Tab is sent to the program (cat shows it as a tab) [NV_WIN_KEYS=tap Tab | type x\n]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: tab
+  run: cat -A
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: running, has the keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 3, block, visible
+  modes:
+  screen:
+  |        x
+  |^Ix$
+  (35 empty rows below)
+== read only: the keys are not sent [NV_WIN_KEYS=type secret\n]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: ro
+  run: cat
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: running, has the keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 1, block, visible
+  modes:
+  read only: keys are not sent
+  screen: (empty)
+== two terminals, each its own program and id
+widgets: 0 buttons, 2 terminals
+terminal 1 in panel 1: rect 0 0 500 100
+  color: none (transparent)
+  id: one
+  run: echo first
+  grid: 61 columns x 5 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |first
+  |
+  |[Process completed, exit code 0]
+  (2 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+terminal 2 in panel 1: rect 0 100 500 100
+  color: none (transparent)
+  id: two
+  run: echo second
+  grid: 61 columns x 5 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |second
+  |
+  |[Process completed, exit code 0]
+  (2 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+== Terminal() with nothing: your shell fills the panel (prompt not compared: every shell has its own) [SHELL=/bin/sh]
+terminal 1 in panel 1: rect 0 0 500 600
+  id: #1 (by place)
+  shell: your shell ($SHELL)
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: running, no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+== size words: width, height, rows, columns, font size, padding
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 300 120
+  color: none (transparent)
+  id: s
+  run: echo sz
+  grid: 29 columns x 5 rows (cell 10x20, font size 16)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 5, block, visible
+  modes:
+  screen:
+  |sz
+  |
+  |[Process completed, exit code
+  | 0]
+  (1 empty rows below)
+  styles:
+  row 3 columns 1-29: fg default bg default dim
+  row 4 columns 2-3: fg default bg default dim
+  text: "", color default, size 16
+== fixed rows and columns
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: f
+  run: echo fixed
+  grid: 20 columns x 5 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 5, block, visible
+  modes:
+  screen:
+  |fixed
+  |
+  |[Process completed, 
+  |exit code 0]
+  (1 empty rows below)
+  styles:
+  row 3 columns 1-20: fg default bg default dim
+  row 4 columns 1-12: fg default bg default dim
+== cursor bar and blink(false)
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: cu
+  run: echo cur
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 2, bar, visible, no blink
+  modes:
+  screen:
+  |cur
+  (36 empty rows below)
+== scrollback + wheel scroll back [NV_WIN_FRAMES=5 NV_WIN_MOUSE4=move 5,5 | scroll 0,48]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: sb
+  run: seq 1 100
+  grid: 20 columns x 10 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 91 lines (kept at most 500)
+  cursor: column 1 row 10, block, visible
+  modes:
+  screen:
+  |89
+  |90
+  |91
+  |92
+  |93
+  |94
+  |95
+  |96
+  |97
+  |98
+panel 1 events: hovered
+OUT scrolled 3
+== mouse selection: a drag over the first row [NV_WIN_MOUSE=down 3,3 | drag 3,3,100,3 | up 100,3]
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: sel
+  run: echo select me
+  grid: 30 columns x 3 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), has the keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 2, block, visible
+  modes:
+  selection: "select me"
+  screen:
+  |select me
+  (2 empty rows below)
+panel 1 events: hovered
+== alternate screen (like vim / less): the main screen comes back
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: alt
+  run: printf 'main\n\033[?1049halt screen'; sleep 0.3; printf '\033[?1049l'
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 2, block, visible
+  modes:
+  screen:
+  |main
+  (36 empty rows below)
+== look words: color, text color, opacity, radius, stroke
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: #101820
+  id: lk
+  run: echo look
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |look
+  |
+  |[Process completed, exit code 0]
+  (34 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+  opacity: 80
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: #444444
+  radius: tl 8 tr 8 bl 8 br 8
+  text: "", color #E0E0E0
+== a variable as number
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: v
+  run: echo var
+  grid: 20 columns x 7 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 5, block, visible
+  modes:
+  screen:
+  |var
+  |
+  |[Process completed, 
+  |exit code 0]
+  (3 empty rows below)
+  styles:
+  row 3 columns 1-20: fg default bg default dim
+  row 4 columns 1-12: fg default bg default dim
+== the UiTerminal answers after the program ended
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: fin
+  run: echo fin
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |fin
+  |
+  |[Process completed, exit code 0]
+  (34 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+OUT running false exited true cols 61 rows 37 bell false title []
+== terminal_text reads the screen by id
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: rd
+  run: echo readme
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |readme
+  |
+  |[Process completed, exit code 0]
+  (34 empty rows below)
+  styles:
+  row 3 columns 1-32: fg default bg default dim
+OUT [readme
+@@I
+== terminal_send writes to the program
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: snd
+  shell: /bin/sh
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: running, no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 3 row 5, block, visible
+  modes:
+  screen:
+  |echo sent by niv
+  |$ sent by niv
+  |$ echo sent by niv
+  |sent by niv
+  |$
+  (32 empty rows below)
+@@E
+== terminal_clear
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: clr
+  run: echo gone
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 0), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 1, block, visible
+  modes:
+  screen: (empty)
+######## Terminal(..) : wrong words
+== unknown word, with the guess
+error: 'runn' is not a Terminal word. Did you mean  run ? The Terminal words are: id "name", run "cmd", shell, folder, login(true), scrollback N, cursor block / bar / underline, blink(true), read only, focus, rows N, columns N, keep open(true), font size N, padding N, frame(true), text color, color, opacity, blur, stroke, stroke color, radius, size, width, height
+== run without a text
+error: run needs a text:  run "niv run"
+== id written twice
+error: 'id' is written twice in this Terminal
+== cursor needs its look
+error: cursor needs its look:  cursor block  /  cursor bar  /  cursor underline
+== cursor with a wrong look
+error: cursor needs its look:  cursor block  /  cursor bar  /  cursor underline
+== word of another widget (hint)
+error: 'hint' is not a Terminal word. Put the terminal in a Layout(..).show { } to place it (left N, center ..), or write its size with width / height / size; the Terminal words are: id "name", run "cmd", shell, folder, login(true), scrollback N, cursor block / bar / underline, blink(true), read only, focus, rows N, columns N, keep open(true), font size N, padding N, frame(true), text color, color, opacity, blur, stroke, stroke color, radius, size, width, height
+== missing comma
+error: a comma is missing before 'id' (write  run "...", id ..)
+== not closed
+error: nivui is not closed
+== a folder that does not exist: a red message in the terminal, no crash
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: nf
+  run: echo hi
+  folder: /no/such/folder/b39
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: could not start (exit code 127), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 2, block, visible
+  modes:
+  screen:
+  |terminal: the folder '/no/such/folder/b39' does not exist
+  (36 empty rows below)
+  styles:
+  row 1 columns 1-57: fg 1 bg default
+OUT exited false
+== a command that does not exist: exit 127 (the shell's own words are not compared)
+  state: ended (exit code 127), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+OUT code 127
+== a shell that does not exist: a red message
+widgets: 0 buttons, 1 terminals
+terminal 1 in panel 1: rect 0 0 500 600
+  color: none (transparent)
+  id: ns
+  shell: /no/such/shell
+  grid: 61 columns x 37 rows (cell 8x16, font size 13)
+  state: ended (exit code 127), no keyboard, main screen, scroll back 0 lines (kept at most 2000)
+  cursor: column 1 row 4, block, visible
+  modes:
+  screen:
+  |cannot start: /no/such/shell
+  |
+  |[Process completed, exit code 127]
+  (34 empty rows below)
+  styles:
+  row 3 columns 1-34: fg default bg default dim
+== the same id in two terminals is an error (an id names one terminal)
+nivui: two Terminal(..) have the same id in one frame - an id names one terminal
+== terminal_text of an id that does not exist is empty
+OUT []
+######## the pty_* functions of the standard library
+== pty_run echo, pty_collect, exit code
+OUT [raw hello
+]
+OUT alive false code 0
+== pty_write and pty_read with cat
+OUT [ping
+ping
+]
+OUT alive false
+== pty_open of a folder that does not exist gives -1 and says why
+OUT h -1 why [the folder '/no/such/b39' does not exist]
+== pty_resize and stty size
+OUT [30 100
+]
+== wrong handle: every call is safe
+OUT alive false write 0 read [] code -1 close 1

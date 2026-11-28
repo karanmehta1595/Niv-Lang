@@ -1,0 +1,38 @@
+# Lesson 22: your own kinds can use + - * == < and can be shown with print
+
+struct Vec2 {
+    x: Float is 0.0
+    y: Float is 0.0
+
+    # a + b  means  a.plus(b)
+    fn plus(other: Vec2) -> Vec2 {
+        return Vec2(x + other.x, y + other.y)
+    }
+    # a - b  means  a.minus(b)
+    fn minus(other: Vec2) -> Vec2 {
+        return Vec2(x - other.x, y - other.y)
+    }
+    # a == b  and  a != b
+    fn equals(other: Vec2) -> Bool {
+        x == other.x and y == other.y
+    }
+    # a < b  a > b  a <= b  a >= b  (all four come from less)
+    fn less(other: Vec2) -> Bool {
+        x < other.x
+    }
+    # how print and "{a}" show it
+    fn text() -> String {
+        "({x}, {y})"
+    }
+}
+
+let a = Vec2(1.0, 2.0)
+let b = Vec2(3.0, 4.0)
+print(a + b)             # (4.0, 6.0)
+print(b - a)             # (2.0, 2.0)
+print(a == b, a != b)    # false true
+print(a < b, a >= b)     # true false
+print("point: {a}")      # point: (1.0, 2.0)
+
+# The words: plus  minus  times  divide  remainder  equals  less  text
+# Without them, print shows  Vec2 { x: 1.0, y: 2.0 }  and + gives a kind error that tells you the fix.

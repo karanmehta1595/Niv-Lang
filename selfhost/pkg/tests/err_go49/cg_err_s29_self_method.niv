@@ -1,0 +1,7 @@
+struct Student {
+    marks: Int is 0
+    fn grade() -> String { if marks > 50 { "pass" } else { "fail" } }
+    fn show() { print(grade()) }
+}
+let s = Student(60)
+s.show()

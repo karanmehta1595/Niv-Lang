@@ -1,0 +1,170 @@
+# ui package (Niv): Table(..)  (B12, UI_GAPS B6).
+#   Table("invoices", column "Name" 220, column "Qty" 80 right, column "Price" 100 right, sort, resize, row height 30).show {
+#       for inv in invoices { Row(inv.name, text(inv.qty), text(inv.price)) }
+#   }
+# A Table is a List (selection, menu, rename, virtual rows: the same words and answers) whose Row(..) has one text per column (the first is the name).  The first line is the
+# header: a click on a title sorts by it (arrow up = small to big, arrow down = big to small, a third click = no sort), a drag on the thin bar between two titles changes
+# the width of the column.  Both are OPT-IN (the words `sort` and `resize`, UI_GAPS Q8).  The sort is NOT done for the program (it owns the data): it asks which column and which way
+#     table_sort_column("invoices")  -1 = none, else the number of the column from 0         table_sort_down("invoices")  true = big to small
+# and makes its list in that order (table_order_numbers / table_order_texts give the order of a List of numbers / texts).  The header is the first row of the Table and scrolls with it.
+# SHORTCUT: Table("id", column "A" 100, column "B" 100).show { Row("a", "b") }     LONGCUT: every Row cell is a Button of the show (the program may draw any cell itself).
+
+# column "Name" 220, column "Qty" 80 right, column "Note" 120 center, column "Id" 60 min 40  (align 0 left, 1 center, 2 right)
+fn tbl_header(l: Int) -> Int {
+    let n = __c_lst_info(l, 7)
+    let rh = __c_lst_rowpx(l)
+    let sortable = __c_lst_info(l, 8) == 1
+    let resize = __c_lst_info(l, 9) == 1
+    let g = 0.0
+    if resize { g = 5.0 }
+    lst_row_open(0.0, 0.0)
+    for c in 0..n {
+        let b = btn_new()
+        btn_size(b, float(__c_tbl_colw(l, c)), float(rh))
+        let title = __c_lst_col_text(l, c)
+        if sortable and __c_lst_info(l, 12) == c {
+            if __c_lst_info(l, 13) == 1 { title = title + "  v" } else { title = title + "  ^" }
+        }
+        btn_text(b, title)
+        tbl_align(b, __c_tbl_align(l, c))
+        btn_text_bold(b, 3)
+        btn_text_size(b, 12.0)
+        let ev = btn_end(b)
+        if ev.hovered { lst_look(b, false, true, false) }
+        if ev.clicked and sortable { __c_tbl_head_click(l, c) }
+        if resize {
+            let h = shp_new(0)
+            btn_size(h, g, float(rh))
+            btn_col_invert(h, 0)
+            btn_opacity(h, 14.0)
+            let he = btn_end(h)
+            if he.dragged { __c_tbl_resize(l, c, __c_mouse_delta(0)) }
+            if he.hovered or he.dragged { btn_opacity(h, 40.0) }
+        }
+    }
+    lay_end()
+    0
+}
+
+fn tbl_align(b: Int, a: Int) -> Int {
+    if a == 2 { btn_text_place(b, 0, 2, 8.0) }
+    else if a == 1 { btn_text_place_center(b, 0) }
+    else { btn_text_place(b, 0, 1, 8.0) }
+    btn_text_place_center(b, 1)
+}
+
+fn tbl_row_end(l: Int, r: RowSpec) -> UiRow {
+    let n = __c_lst_next(l)
+    if n < 0 { return lst_unmade(-1 - n, __c_lst_is_sel(l, -1 - n) == 1) }
+    let rh = __c_lst_rowpx(l)
+    let g = 0.0
+    if __c_lst_info(l, 9) == 1 { g = 5.0 }
+    lst_row_open_gap(0.0, float((n + 1) * rh), g)
+    let sel = __c_lst_is_sel(l, n) == 1
+    let cols = __c_lst_info(l, 7)
+    let texts: List of String = [r.name]
+    for c in r.cells { texts.add(c) }
+    # rename: the first cell is a TextBox
+    if __c_lst_renaming(l, n, r.name) == 1 { return lst_rename_row(l, n, r, float(__c_tbl_colw(l, 0)), rh, 0.0) }
+    let bs: List of Int = []
+    let clicked = false
+    let dbl = false
+    let rcl = false
+    let hov = false
+    let drag = false
+    for c in 0..cols {
+        let b = btn_new()
+        btn_size(b, float(__c_tbl_colw(l, c)), float(rh))
+        let t = ""
+        if c < len(texts) { t = texts[c] }
+        btn_text(b, t)
+        tbl_align(b, __c_tbl_align(l, c))
+        if c == 0 and r.bold { btn_text_bold(b, 3) }
+        let ev = btn_end(b)
+        bs.add(b)
+        clicked = clicked or ev.clicked
+        dbl = dbl or ev.double_clicked
+        rcl = rcl or ev.right_clicked
+        hov = hov or ev.hovered
+        drag = drag or ev.dragged
+    }
+    lay_end()
+    for b in bs { lst_look(b, sel, hov, false) }
+    let ev = UiBtn(-1, clicked, hov, rcl, false, dbl, false, false, drag)
+    lst_events(l, n, ev, UiBtn(-1, false, false, false, false, false, false, false, false), sel, rh)
+}
+
+# what the header says now
+fn table_sort_column(id: String) -> Int {
+    __c_lst_ask(id, 8, 0)
+}
+
+fn table_sort_down(id: String) -> Bool {
+    __c_lst_ask(id, 9, 0) == 1
+}
+
+# the order of the rows for a sort: the numbers 0.. of the values, small to big (down = big to small).  Equal values keep their order.
+fn table_order_numbers(values: List of Float, down: Bool) -> List of Int {
+    let idx: List of Int = []
+    for i in 0..len(values) { idx.add(i) }
+    tbl_merge_sort(idx, values, down)
+}
+
+fn table_order_texts(values: List of String, down: Bool) -> List of Int {
+    let idx: List of Int = []
+    for i in 0..len(values) { idx.add(i) }
+    let keys: List of Float = []
+    # texts are ranked first: the rank of every text among the others (a text that is smaller has a smaller rank)
+    let sorted_vals = sorted(values)
+    let rank: Map of String to Int = {}
+    for i in 0..len(sorted_vals) {
+        if not (sorted_vals[i] in rank) { rank[sorted_vals[i]] = i }
+    }
+    for v in values { keys.add(float(rank[v])) }
+    tbl_merge_sort(idx, keys, down)
+}
+
+fn tbl_less(a: Float, b: Float, down: Bool) -> Bool {
+    if down { return a > b }
+    a < b
+}
+
+# a stable merge sort of the numbers idx by keys[idx]
+fn tbl_merge_sort(idx: List of Int, keys: List of Float, down: Bool) -> List of Int {
+    let n = len(idx)
+    let src = idx
+    let width = 1
+    while width < n {
+        let dst: List of Int = []
+        let i = 0
+        while i < n {
+            let mid = i + width
+            if mid > n { mid = n }
+            let hi = i + 2 * width
+            if hi > n { hi = n }
+            let a = i
+            let b = mid
+            while a < mid and b < hi {
+                if tbl_less(keys[src[b]], keys[src[a]], down) {
+                    dst.add(src[b])
+                    b += 1
+                } else {
+                    dst.add(src[a])
+                    a += 1
+                }
+            }
+            while a < mid {
+                dst.add(src[a])
+                a += 1
+            }
+            while b < hi {
+                dst.add(src[b])
+                b += 1
+            }
+            i += 2 * width
+        }
+        src = dst
+        width *= 2
+    }
+    src
+}

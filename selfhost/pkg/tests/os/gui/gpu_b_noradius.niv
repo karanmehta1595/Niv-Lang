@@ -1,0 +1,16 @@
+# GPU test B (Karan, 26 Nov): same as panel_check.niv but NO radius anywhere. Compare GPU memory with panel_check.niv (README in chat).
+window {
+    title "GPU test B (no radius)"
+    size 720 460
+    theme default
+}
+nivui {
+    let edge = "000000"
+    if is_dark { edge = "FFFFFF" }
+    Panel(top, fixed size 44, color light("E8E8ED") dark("2C2C2E"), stroke bottom 1, stroke color "808080")
+    Panel(bottom, fixed size 28, color rgba(255, 149, 0, 60))
+    Panel(left, fixed size 150, range (120, 300), color light("F2F2F7") dark("242426"), stroke right 1, stroke color "808080", padding left 12 top 10)
+    Panel(right, fixed size 90, free, color "FF3B30", opacity 55)
+    Panel(right, fixed size 60, color "34C759", opacity 0)
+    Panel(center, color light("FFFFFF") dark("1C1C1E"), stroke 2, stroke color edge)
+}

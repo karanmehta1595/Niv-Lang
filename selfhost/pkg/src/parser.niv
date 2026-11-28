@@ -1,0 +1,1524 @@
+# Niv compiler written in Niv - part 3b: the parser.
+# It reads the tokens of the layout-normalized text (everything is in braces now) and builds the tree of ast.niv.
+# Rule: nothing depends on spaces or indentation. A new line only matters to stop a statement.
+
+struct P {
+    toks: List of Token
+    i: Int
+    depth: Int
+    cond: Bool
+    err_line: Int
+    err: String
+}
+
+fn p_keyword(w: String) -> Bool {
+    w in ["fn", "Fn", "struct", "Struct", "let", "var", "val", "const", "Const", "shadow", "break", "continue", "if", "elif", "else", "while", "forever", "unsafe", "repeat", "match", "enum", "for", "in", "return", "and", "or", "not", "true", "false", "as"]
+}
+
+# words that start a special line: they never join with the word after them
+fn p_head_word(w: String) -> Bool { w in ["trait", "test", "assert", "imp", "window", "Ui"] }
+
+# GAPS 79/101: a number bigger than Int (up to u128) is built from parts of 18 digits: u64(a) * u64(10^18) + u64(b)
+fn p_big(&p: P, w: String) -> Expr {
+    let n = len(w)
+    let ty = ""
+    if n < 20 or (n == 20 and w <= "18446744073709551615") { ty = "u64" }
+    else if n < 39 or (n == 39 and w <= "340282366920938463463374607431768211455") { ty = "u128" }
+    else {
+        p_fail(&p, "number '" + w + "' is too big for u128")
+        return Bad
+    }
+    let cs = chars(w)
+    let first = n % 18
+    if first == 0 { first = 18 }
+    let acc = Call("", ty, [Num(p_digits_int(cs, 0, first))])
+    let at = first
+    while at < n {
+        let part = Call("", ty, [Num(p_digits_int(cs, at, at + 18))])
+        acc = Bin("+", Bin("*", acc, Call("", ty, [Num(1000000000000000000)])), part)
+        at += 18
+    }
+    acc
+}
+
+fn p_digits_int(cs: List of Char, a: Int, b: Int) -> Int {
+    let v = 0
+    let i = a
+    while i < b {
+        v = v * 10 + (char_code(cs[i]) - 48)
+        i += 1
+    }
+    v
+}
+
+fn p_all_digits(w: String) -> Bool {
+    if len(w) == 0 { return false }
+    for c in w.chars() {
+        if not (c >= '0' and c <= '9') { return false }
+    }
+    true
+}
+
+# Words written one after the other on one line become one name:  total price  ->  total_price
+fn p_merge(toks: List of Token) -> List of Token {
+    let out: List of Token = []
+    let prev_word = false
+    let enum_next = false
+    let enum_depth = 0
+    let enum_paren = 0
+    for t in toks {
+        if enum_depth > 0 and t.kind == "Sym" and t.text == "(" { enum_paren = enum_paren + 1 }
+        if enum_depth > 0 and t.kind == "Sym" and t.text == ")" { enum_paren = enum_paren - 1 }
+        if t.kind == "Sym" and t.text == lb() {
+            if enum_depth > 0 { enum_depth = enum_depth + 1 }
+            else if enum_next { enum_depth = 1 }
+            enum_next = false
+        }
+        if t.kind == "Sym" and t.text == rb() and enum_depth > 0 { enum_depth = enum_depth - 1 }
+        if t.kind == "Word" and t.text == "enum" { enum_next = true }
+        if t.kind == "Word" and t.text != "is" and not p_keyword(t.text) and not p_all_digits(t.text) and (enum_depth == 0 or enum_paren > 0) {
+            let n = len(out)
+            if prev_word and n > 0 and out[n - 1].line == t.line {
+                let head = out[n - 1].text
+                let joinable = not p_head_word(head)
+                if head in ["some", "ok", "fail"] {
+                    # a pattern like  ok v  stays two words (when it stands at the start of a case)
+                    joinable = false
+                    if n >= 2 {
+                        let before = out[n - 2]
+                        if before.line == out[n - 1].line and before.kind == "Word" and not p_keyword(before.text) { joinable = true }
+                    }
+                }
+                if joinable {
+                    out.remove(n - 1)
+                    # `ask Float(..)` and `ask float(..)` are one thing: the kind word after ask / said is read in lower case
+                    let tail = t.text
+                    if head in ["ask", "said"] and tail.lower() in ["int", "float", "char", "bool", "u"] { tail = tail.lower() }
+                    out.add(Token("Word", head + "_" + tail, t.line))
+                    continue
+                }
+            }
+            out.add(t)
+            prev_word = true
+        } else {
+            out.add(t)
+            prev_word = false
+        }
+    }
+    p_collapse_tuples(out)
+}
+
+# a kind written as a tuple after ':' or '->':   ( Int , Int )   becomes one word  Tuple_of_Int_AND_Int
+fn p_collapse_tuples(toks: List of Token) -> List of Token {
+    let out: List of Token = []
+    let i = 0
+    while i < len(toks) {
+        let t = toks[i]
+        let after = false
+        if len(out) > 0 {
+            let last = out[len(out) - 1]
+            if last.kind == "Sym" and (last.text == ":" or last.text == "->") { after = true }
+        }
+        if after and t.kind == "Sym" and t.text == "(" {
+            let j = i + 1
+            let parts: List of String = []
+            let ok = true
+            while true {
+                if j >= len(toks) {
+                    ok = false
+                    break
+                }
+                let w = toks[j]
+                if not (w.kind == "Word" and is_upper_first(w.text)) {
+                    ok = false
+                    break
+                }
+                parts.add(w.text)
+                j = j + 1
+                if j >= len(toks) {
+                    ok = false
+                    break
+                }
+                let sep = toks[j]
+                if sep.kind == "Sym" and sep.text == "," {
+                    j = j + 1
+                    continue
+                }
+                if sep.kind == "Sym" and sep.text == ")" { break }
+                ok = false
+                break
+            }
+            if ok and len(parts) >= 2 {
+                out.add(Token("Word", "Tuple_of_" + parts.join("_AND_"), t.line))
+                i = j + 1
+                continue
+            }
+        }
+        out.add(t)
+        i = i + 1
+    }
+    out
+}
+
+fn p_new(toks: List of Token) -> P { P(toks, 0, 0, false, 0, "") }
+
+fn p_ok(&p: P) -> Bool { p.err_line == 0 }
+
+fn p_tok(&p: P, k: Int) -> Token {
+    let at = p.i + k
+    if at >= 0 and at < len(p.toks) { return p.toks[at] }
+    let last = 1
+    if len(p.toks) > 0 { last = p.toks[len(p.toks) - 1].line }
+    Token("Eof", "", last)
+}
+
+fn p_fail(&p: P, msg: String) {
+    if p.err_line == 0 {
+        p.err_line = p_tok(&p, 0).line
+        p.err = bx(msg)
+    }
+}
+
+fn p_shown(t: Token) -> String {
+    if t.kind == "Eof" { "the end of the file" } else { t.text }
+}
+
+fn p_unexpected(&p: P) {
+    let t = p_tok(&p, 0)
+    p_fail(&p, "unexpected '" + p_shown(t) + "'")
+}
+
+fn p_is_sym(&p: P, s: String) -> Bool {
+    let t = p_tok(&p, 0)
+    t.kind == "Sym" and t.text == s
+}
+
+fn p_is_kw(&p: P, s: String) -> Bool {
+    let t = p_tok(&p, 0)
+    t.kind == "Word" and t.text == s
+}
+
+# may the next token continue the thing before it? (same line, or inside brackets)
+fn p_same(&p: P) -> Bool {
+    if p.depth > 0 or p.i == 0 or p.i >= len(p.toks) { return true }
+    p.toks[p.i].line == p.toks[p.i - 1].line
+}
+
+fn p_sym_same(&p: P, s: String) -> Bool { p_is_sym(&p, s) and p_same(&p) }
+
+fn p_want(&p: P, s: String, msg: String) {
+    if p_is_sym(&p, s) { p.i = p.i + 1 } else { p_fail(&p, msg) }
+}
+
+# ------------------------------------------------------------------------------------------- expressions
+
+fn p_expr(&p: P) -> Expr { p_or(&p) }
+
+fn p_or(&p: P) -> Expr {
+    let l = p_and(&p)
+    while p_ok(&p) and p_same(&p) and (p_is_kw(&p, "or") or p_is_sym(&p, "||")) {
+        p.i = p.i + 1
+        let r = p_and(&p)
+        l = Bin("or", l, r)
+    }
+    l
+}
+
+fn p_and(&p: P) -> Expr {
+    let l = p_not(&p)
+    while p_ok(&p) and p_same(&p) and p_is_kw(&p, "and") {
+        p.i = p.i + 1
+        let r = p_not(&p)
+        l = Bin("and", l, r)
+    }
+    l
+}
+
+fn p_not(&p: P) -> Expr {
+    if p_is_kw(&p, "not") {
+        p.i = p.i + 1
+        let e = p_not(&p)
+        return Un("not", e)
+    }
+    p_cmp(&p)
+}
+
+fn p_cmp(&p: P) -> Expr {
+    let l = p_add(&p)
+    if not p_ok(&p) or not p_same(&p) { return l }
+    if p_is_kw(&p, "in") {
+        p.i = p.i + 1
+        let r = p_add(&p)
+        return Bin("in", l, r)
+    }
+    let nx = p_tok(&p, 1)
+    if p_is_kw(&p, "not") and nx.kind == "Word" and nx.text == "in" {
+        p.i = p.i + 2
+        r = p_add(&p)
+        return Bin("not in", l, r)
+    }
+    let t = p_tok(&p, 0)
+    if t.kind == "Sym" {
+        let op = t.text
+        if p.cond and op == "=" { op = "==" }
+        if op in ["==", "!=", "<", ">", "<=", ">="] {
+            p.i = p.i + 1
+            r = p_add(&p)
+            return Bin(op, l, r)
+        }
+    }
+    l
+}
+
+fn p_add(&p: P) -> Expr {
+    let l = p_mul(&p)
+    while p_ok(&p) and p_same(&p) and (p_is_sym(&p, "+") or p_is_sym(&p, "-")) {
+        let op = p_tok(&p, 0).text
+        p.i = p.i + 1
+        let r = p_mul(&p)
+        l = Bin(op, l, r)
+    }
+    l
+}
+
+fn p_mul(&p: P) -> Expr {
+    let l = p_unary(&p)
+    while p_ok(&p) and p_same(&p) and (p_is_sym(&p, "*") or p_is_sym(&p, "/") or p_is_sym(&p, "%")) {
+        let op = p_tok(&p, 0).text
+        p.i = p.i + 1
+        let r = p_unary(&p)
+        l = Bin(op, l, r)
+    }
+    l
+}
+
+fn p_unary(&p: P) -> Expr {
+    if p_is_sym(&p, "-") or p_is_sym(&p, "!") or p_is_sym(&p, "&") {
+        let op = p_tok(&p, 0).text
+        p.i = p.i + 1
+        let e = p_unary(&p)
+        return Un(op, e)
+    }
+    e = p_primary(&p)
+    while p_ok(&p) and p_same(&p) and p_is_kw(&p, "as") {
+        p.i = p.i + 1
+        let t = p_tok(&p, 0)
+        if t.kind != "Word" {
+            p_fail(&p, "after 'as' write a type: float, Int, Char or String")
+            return Bad
+        }
+        p.i = p.i + 1
+        if p_ok(&p) and p_same(&p) and p_is_sym(&p, "(") {
+            p_fail(&p, "write: " + f_expr(e) + " as " + t.text)
+            return Bad
+        }
+        e = As(e, t.text)
+    }
+    e
+}
+
+fn p_args(&p: P, name: String) -> List of Expr {
+    let args: List of Expr = []
+    p.i = p.i + 1
+    p.depth = p.depth + 1
+    if p_is_sym(&p, ")") {
+        p.i = p.i + 1
+        p.depth = p.depth - 1
+        return args
+    }
+    while p_ok(&p) {
+        args.add(p_expr(&p))
+        if p_is_sym(&p, ",") {
+            p.i = p.i + 1
+        } else if p_is_sym(&p, ")") {
+            p.i = p.i + 1
+            break
+        } else {
+            p_fail(&p, "expected ',' or ')' in call to " + name)
+        }
+    }
+    p.depth = p.depth - 1
+    args
+}
+
+fn p_field_word(t: Token) -> Bool {
+    t.kind == "Word" and (not p_keyword(t.text) or t.text == "repeat")
+}
+
+fn p_primary(&p: P) -> Expr {
+    let fresh = false
+    let e = p_atom(&p)
+    if p_ok(&p) {
+        if e is Name(n) { fresh = true }
+    }
+    while p_ok(&p) and p_same(&p) {
+        if p_is_sym(&p, "[") {
+            p.i = p.i + 1
+            p.depth = p.depth + 1
+            fresh = false
+            let from = Num(0)
+            if not (p_is_sym(&p, "..") or p_is_sym(&p, "..=")) { from = p_expr(&p) }
+            if p_is_sym(&p, "..") or p_is_sym(&p, "..=") {
+                let incl = p_is_sym(&p, "..=")
+                p.i = p.i + 1
+                let to = Call("", "len", [e])
+                if not p_is_sym(&p, "]") {
+                    let t = p_expr(&p)
+                    if incl { to = Bin("+", t, Num(1)) } else { to = t }
+                }
+                p_want(&p, "]", "missing ']' - write it like names[1..3]")
+                p.depth = p.depth - 1
+                e = Call("", "slice", [e, from, to])
+            } else {
+                p_want(&p, "]", "missing ']' - write it like names[0]")
+                p.depth = p.depth - 1
+                e = Index(e, from)
+            }
+        } else if p_is_sym(&p, "?") {
+            p.i = p.i + 1
+            fresh = false
+            e = Try(e)
+        } else if p_is_sym(&p, ".") {
+            let t1 = p_tok(&p, 1)
+            let t2 = p_tok(&p, 2)
+            if p_field_word(t1) and t2.kind == "Sym" and t2.text == "(" {
+                p.i = p.i + 2
+                let args = p_args(&p, t1.text)
+                let mod = ""
+                if e is Name(n) { mod = n }
+                if fresh and mod != "" { e = Call(mod, t1.text, args) } else { e = Method(e, t1.text, args) }
+                fresh = false
+            } else if p_field_word(t1) {
+                p.i = p.i + 2
+                e = Field(e, t1.text)
+                fresh = false
+            } else if t1.kind == "Int" {
+                p.i = p.i + 2
+                e = Field(e, t1.text)
+                fresh = false
+            } else {
+                p_fail(&p, "after '.' write a name, like b.size or math.double(3)")
+            }
+        } else {
+            break
+        }
+    }
+    e
+}
+
+# is a lambda written here?   x => body    (a, b) => body    () => body
+# gives back how many tokens come before the body (the arrow included), or 0
+fn p_lambda_len(&p: P) -> Int {
+    let t = p_tok(&p, 0)
+    if t.kind == "Word" and not p_keyword(t.text) {
+        let nx = p_tok(&p, 1)
+        if nx.kind == "Sym" and nx.text == "=>" { return 2 }
+        return 0
+    }
+    if not (t.kind == "Sym" and t.text == "(") { return 0 }
+    let k = 1
+    let count = 0
+    while true {
+        let a = p_tok(&p, k)
+        if a.kind == "Sym" and a.text == ")" and count == 0 {
+            k = k + 1
+            break
+        }
+        if a.kind != "Word" or p_keyword(a.text) { return 0 }
+        count = count + 1
+        let b = p_tok(&p, k + 1)
+        if b.kind == "Sym" and b.text == "," {
+            k = k + 2
+            continue
+        }
+        if b.kind == "Sym" and b.text == ")" {
+            k = k + 2
+            break
+        }
+        return 0
+    }
+    let c = p_tok(&p, k)
+    if c.kind == "Sym" and c.text == "=>" { return k + 1 }
+    0
+}
+
+fn p_atom(&p: P) -> Expr {
+    let t = p_tok(&p, 0)
+    # lambdas
+    let ll = p_lambda_len(&p)
+    if ll > 0 {
+        let names: List of String = []
+        for k in 0..ll {
+            let w = p_tok(&p, k)
+            if w.kind == "Word" { names.add(w.text) }
+        }
+        p.i = p.i + ll
+        let body = p_expr(&p)
+        return Lambda(names, body)
+    }
+    if t.kind == "Eof" {
+        p_fail(&p, "expression ends too early")
+        return Bad
+    }
+    if t.kind == "Word" and t.text == "if" { return Blk([p_if(&p)]) }
+    if t.kind == "Word" and t.text == "match" { return Blk([p_match(&p)]) }
+    if t.kind == "Int" {
+        let nr = t.text.parse_int()
+        if nr.is_fail() {
+            p.i = p.i + 1
+            return p_big(&p, t.text)
+        }
+        p.i = p.i + 1
+        return Num(nr.unwrap())
+    }
+    if t.kind == "Float" {
+        p.i = p.i + 1
+        return Real(t.text)
+    }
+    if t.kind == "Str" {
+        p.i = p.i + 1
+        return Txt(t.text)
+    }
+    if t.kind == "Char" {
+        p.i = p.i + 1
+        return Ch(t.text)
+    }
+    if t.kind == "Sym" and t.text == "(" {
+        p.i = p.i + 1
+        p.depth = p.depth + 1
+        let e = p_expr(&p)
+        if p_is_sym(&p, ",") {
+            let items = [e]
+            while p_ok(&p) and p_is_sym(&p, ",") {
+                p.i = p.i + 1
+                if p_is_sym(&p, ")") { break }
+                items.add(p_expr(&p))
+            }
+            p_want(&p, ")", "missing ')' at the end of the tuple")
+            p.depth = p.depth - 1
+            if len(items) < 2 { p_fail(&p, "a tuple holds two or more values, like (1, \"a\")") }
+            return Tup(items)
+        }
+        p_want(&p, ")", "missing ')'")
+        p.depth = p.depth - 1
+        return e
+    }
+    if t.kind == "Sym" and t.text == lb() {
+        p.i = p.i + 1
+        p.depth = p.depth + 1
+        let ks: List of Expr = []
+        let vs: List of Expr = []
+        if p_is_sym(&p, rb()) {
+            p.i = p.i + 1
+            p.depth = p.depth - 1
+            return Dict(ks, vs)
+        }
+        while p_ok(&p) {
+            ks.add(p_expr(&p))
+            p_want(&p, ":", bx("write each item like  key: value,  for example <L>\"a\": 1<R>"))
+            vs.add(p_expr(&p))
+            if p_is_sym(&p, ",") {
+                p.i = p.i + 1
+                if p_is_sym(&p, rb()) {
+                    p.i = p.i + 1
+                    break
+                }
+            } else if p_is_sym(&p, rb()) {
+                p.i = p.i + 1
+                break
+            } else {
+                p_fail(&p, "expected ',' or '}' in the map")
+            }
+        }
+        p.depth = p.depth - 1
+        return Dict(ks, vs)
+    }
+    if t.kind == "Sym" and t.text == "[" {
+        p.i = p.i + 1
+        p.depth = p.depth + 1
+        let items: List of Expr = []
+        if p_is_sym(&p, "]") {
+            p.i = p.i + 1
+            p.depth = p.depth - 1
+            return Lst(items)
+        }
+        while p_ok(&p) {
+            items.add(p_expr(&p))
+            if p_is_sym(&p, ",") {
+                p.i = p.i + 1
+                if p_is_sym(&p, "]") {
+                    p.i = p.i + 1
+                    break
+                }
+            } else if p_is_sym(&p, "]") {
+                p.i = p.i + 1
+                break
+            } else {
+                p_fail(&p, "expected ',' or ']' in the list")
+            }
+        }
+        p.depth = p.depth - 1
+        return Lst(items)
+    }
+    if t.kind == "Word" {
+        let w = t.text
+        if p_all_digits(w) {
+            let wr = w.parse_int()
+            if wr.is_fail() {
+                p.i = p.i + 1
+                return p_big(&p, w)
+            }
+            p.i = p.i + 1
+            return Num(wr.unwrap())
+        }
+        if w == "true" or w == "false" {
+            p.i = p.i + 1
+            return Truth(w == "true")
+        }
+        if p_keyword(w) {
+            p_fail(&p, "'" + w + "' cannot be used here")
+            return Bad
+        }
+        p.i = p.i + 1
+        if p_is_sym(&p, "(") and p_same(&p) {
+            let args = p_args(&p, w)
+            # ask Float("n: ", "stop"): a second input is the word that ends the loop (or the program) - the same as said Float("n: ", "stop")
+            if len(args) == 2 and w in ["ask", "ask_int", "ask_float", "ask_char", "ask_bool", "ask_u"] {
+                return Call("", "said" + slice(w, 3, len(w)), args)
+            }
+            return Call("", w, args)
+        }
+        return Name(w)
+    }
+    p_fail(&p, "unexpected '" + t.text + "'")
+    Bad
+}
+
+# ------------------------------------------------------------------------------------------- statements
+
+struct Pats {
+    pats: List of Expr
+    guard: List of Expr
+}
+
+fn p_prev_line(&p: P) -> Int {
+    if p.i > 0 and p.i <= len(p.toks) { return p.toks[p.i - 1].line }
+    0
+}
+
+# after a statement the next one starts on a new line (or the block ends)
+fn p_end_stmt(&p: P) {
+    if not p_ok(&p) { return }
+    let t = p_tok(&p, 0)
+    if t.kind == "Eof" { return }
+    if t.kind == "Sym" and t.text == rb() { return }
+}
+
+fn p_block(&p: P) -> Stmt {
+    let stmts: List of Stmt = []
+    if not p_is_sym(&p, lb()) {
+        p_fail(&p, bx("this line must open a block with <L> - write <L> at the end of the line, and <R> on its own line after the block"))
+        return Block(stmts)
+    }
+    p.i = p.i + 1
+    let saved_depth = p.depth
+    let saved_cond = p.cond
+    p.depth = 0
+    p.cond = false
+    while p_ok(&p) {
+        if p_is_sym(&p, rb()) {
+            p.i = p.i + 1
+            break
+        }
+        if p_tok(&p, 0).kind == "Eof" {
+            p_fail(&p, bx("a block is not closed - write <R> at its end"))
+            break
+        }
+        stmts.add(p_stmt(&p))
+        p_end_stmt(&p)
+    }
+    p.depth = saved_depth
+    p.cond = saved_cond
+    Block(stmts)
+}
+
+fn p_name(&p: P, what: String) -> String {
+    let t = p_tok(&p, 0)
+    if t.kind == "Word" and not p_keyword(t.text) {
+        p.i = p.i + 1
+        return t.text
+    }
+    p_fail(&p, what)
+    ""
+}
+
+fn p_path(e: Expr) -> List of String {
+    let out: List of String = []
+    if e is Name(n) { out.add(n) }
+    if e is Field(b, f) {
+        out = p_path(b)
+        if len(out) > 0 { out.add(f) }
+    }
+    out
+}
+
+fn p_target(&p: P, e: Expr, op: String, rhs: Expr, line: Int) -> Stmt {
+    if e is Name(n) { return Set(n, op, rhs, "", "", line) }
+    if e is Field(b, f) {
+        let path = p_path(e)
+        if len(path) >= 2 {
+            if p_all_digits(path[len(path) - 1]) {
+                p_fail(&p, "one value of a tuple cannot be changed - make the whole tuple again, like  p = (5, p.1)   (or use a struct if the parts must change)")
+                return Do(Bad, line)
+            }
+            return SetField(path, op, rhs, line)
+        }
+    }
+    if e is Index(b, idx) { return SetIndex(b, idx, op, rhs, line) }
+    if e is Tup(items) {
+        let names: List of String = []
+        for it in items {
+            if it is Name(n) { names.add(n) }
+        }
+        if op == "=" and len(names) == len(items) and len(names) >= 2 { return Destr(names, rhs, line, false) }
+    }
+    p_fail(&p, "this cannot be changed - write it like: names[0] = \"x\"")
+    Do(Bad, line)
+}
+
+# the old ways (var, val, shadow, a new name made by a bare  x = 1 ) are only read when NIV_LEGACY_LET is set: that is how  nivc migrate-let  reads old programs
+fn let_legacy() -> Bool { env.has("NIV_LEGACY_LET") }
+
+# let x = 5   let x: u8 = 5   let karan mehta = 26.0   let a, b = 1, 2   let (a, b) = f()
+fn p_let(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    if p_is_sym(&p, "(") {
+        p.i = p.i + 1
+        let names: List of String = []
+        while p_ok(&p) {
+            if p_is_sym(&p, ")") { break }
+            names.add(p_name(&p, "write the name inside ( ):  let (a, b) = f()"))
+            if p_is_sym(&p, ",") { p.i = p.i + 1 } else { break }
+        }
+        p_want(&p, ")", "missing ')' in  let (a, b) = ...")
+        if not p_ok(&p) { return Do(Bad, line) }
+        if not p_is_sym(&p, "=") {
+            p_fail(&p, "let needs '=':  let (a, b) = f()")
+            return Do(Bad, line)
+        }
+        p.i = p.i + 1
+        return Destr(names, p_expr(&p), line, true)
+    }
+    let names: List of String = []
+    let tys: List of String = []
+    while p_ok(&p) {
+        names.add(p_name(&p, "let needs a name:  let x = 1"))
+        let ty = ""
+        if p_ok(&p) and p_is_sym(&p, ":") {
+            p.i = p.i + 1
+            let t = p_tok(&p, 0)
+            if t.kind == "Word" {
+                ty = t.text
+                p.i = p.i + 1
+            } else {
+                p_fail(&p, "expected a type after ':' - like: let x: u8 = 5")
+            }
+        }
+        tys.add(ty)
+        if p_ok(&p) and p_is_sym(&p, ",") { p.i = p.i + 1 } else { break }
+    }
+    if not p_ok(&p) { return Do(Bad, line) }
+    if not p_is_sym(&p, "=") {
+        p_fail(&p, "let needs '=':  let x = 1")
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    let vals: List of Expr = []
+    while p_ok(&p) {
+        vals.add(p_expr(&p))
+        if p_ok(&p) and p_is_sym(&p, ",") { p.i = p.i + 1 } else { break }
+    }
+    if not p_ok(&p) { return Do(Bad, line) }
+    if len(names) == 1 and len(vals) == 1 { return Set(names[0], "=", vals[0], "let", tys[0], line) }
+    if len(names) != len(vals) {
+        p_fail(&p, "let has " + text(len(names)) + " names but " + text(len(vals)) + " values - write one value for each name:  let a, b = 1, 2   (to open a tuple: let (a, b) = f())")
+        return Do(Bad, line)
+    }
+    for ty in tys {
+        if ty != "" {
+            p_fail(&p, "write the kind in a let of one name:  let a: u8 = 1   (not in  let a, b = ...)")
+            return Do(Bad, line)
+        }
+    }
+    Destr(names, Tup(vals), line, true)
+}
+
+fn p_decl(&p: P, kind: String) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, kind + " needs a name: " + kind + " x = 1")
+    let ty = ""
+    if p_is_sym(&p, ":") {
+        p.i = p.i + 1
+        let t = p_tok(&p, 0)
+        if t.kind == "Word" {
+            ty = t.text
+            p.i = p.i + 1
+        } else {
+            p_fail(&p, "expected a type after ':' - like: " + kind + " x: u8 = 5")
+        }
+    }
+    if not p_is_sym(&p, "=") {
+        p_fail(&p, kind + " needs '=': " + kind + " x = 1")
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    let e = p_expr(&p)
+    Set(name, "=", e, kind, ty, line)
+}
+
+fn p_simple(&p: P) -> Stmt {
+    let t0 = p_tok(&p, 0)
+    let line = t0.line
+    let t1 = p_tok(&p, 1)
+    let t2 = p_tok(&p, 2)
+    let t3 = p_tok(&p, 3)
+    if t0.kind == "Word" and not p_keyword(t0.text) and t1.kind == "Sym" and t1.text == ":" and t2.kind == "Word" and t3.kind == "Sym" and t3.text == "=" {
+        if not let_legacy() {
+            p_fail(&p, "a new variable is made with let:  let " + t0.text + ": " + t2.text + " = ...")
+            return Do(Bad, line)
+        }
+        p.i = p.i + 4
+        let e = p_expr(&p)
+        return Set(t0.text, "=", e, "", t2.text, line)
+    }
+    e = p_expr(&p)
+    if not p_ok(&p) { return Do(Bad, line) }
+    let t = p_tok(&p, 0)
+    if t.kind == "Sym" and p_same(&p) and t.text in ["=", "+=", "-=", "*=", "/=", "%="] {
+        p.i = p.i + 1
+        let rhs = p_expr(&p)
+        return p_target(&p, e, t.text, rhs, line)
+    }
+    Do(e, line)
+}
+
+fn p_pat_item(&p: P) -> Expr {
+    let t = p_tok(&p, 0)
+    let t1 = p_tok(&p, 1)
+    if t.kind == "Word" and t.text in ["some", "ok", "fail"] and t1.kind == "Word" and not p_keyword(t1.text) {
+        p.i = p.i + 2
+        return Call("", t.text, [Name(t1.text)])
+    }
+    if t.kind == "Sym" and t.text == "(" {
+        p.i = p.i + 1
+        p.depth = p.depth + 1
+        let items: List of Expr = []
+        while p_ok(&p) {
+            items.add(p_pat_item(&p))
+            if p_is_sym(&p, ",") {
+                p.i = p.i + 1
+            } else {
+                break
+            }
+        }
+        p_want(&p, ")", "missing ')' in the case")
+        p.depth = p.depth - 1
+        if len(items) == 1 { return items[0] }
+        return Tup(items)
+    }
+    let e = p_add(&p)
+    if p_is_sym(&p, "..") or p_is_sym(&p, "..=") {
+        p.i = p.i + 1
+        let to = p_add(&p)
+        return Call("", "__range", [e, to])
+    }
+    e
+}
+
+fn p_pats(&p: P) -> Pats {
+    let pats: List of Expr = []
+    let guard: List of Expr = []
+    while p_ok(&p) {
+        pats.add(p_pat_item(&p))
+        if p_is_kw(&p, "or") or p_is_sym(&p, "||") {
+            p.i = p.i + 1
+        } else {
+            break
+        }
+    }
+    if p_ok(&p) and p_is_kw(&p, "if") {
+        p.i = p.i + 1
+        guard.add(p_expr(&p))
+    }
+    Pats(pats, guard)
+}
+
+# the body of a case:  { ... }  or  : { ... }  or  : one simple statement
+fn p_arm_body(&p: P) -> Stmt {
+    if p_is_sym(&p, ":") { p.i = p.i + 1 }
+    if p_is_sym(&p, lb()) { return p_block(&p) }
+    let one: List of Stmt = []
+    if p_ok(&p) { one.add(p_stmt(&p)) }
+    Block(one)
+}
+
+fn p_match(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let subject = p_expr(&p)
+    let arms: List of Stmt = []
+    let els: List of Stmt = []
+    if not p_is_sym(&p, lb()) {
+        p_fail(&p, bx("write the cases inside <L> ... <R>:  match light <L> ... <R>"))
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    while p_ok(&p) {
+        if p_is_sym(&p, rb()) {
+            p.i = p.i + 1
+            break
+        }
+        let t = p_tok(&p, 0)
+        if t.kind == "Eof" {
+            p_fail(&p, bx("the match is not closed - write <R> at its end"))
+            break
+        }
+        if len(els) > 0 {
+            p_fail(&p, "'err' must be the last case")
+            break
+        }
+        if t.kind == "Word" and t.text == "else" {
+            p_fail(&p, bx("a match uses 'err <L> <R>' for every other value ('else' belongs to if). Write  err <L> ... <R>"))
+            break
+        }
+        if t.kind == "Word" and t.text == "err" {
+            p.i = p.i + 1
+            els.add(p_arm_body(&p))
+            continue
+        }
+        let ps = p_pats(&p)
+        let body = p_arm_body(&p)
+        arms.add(Arm(ps.pats, ps.guard, body, t.line))
+    }
+    Match(subject, arms, els, line)
+}
+
+fn p_cond(&p: P) -> Expr {
+    p.cond = true
+    let c = p_expr(&p)
+    p.cond = false
+    c
+}
+
+# the rest of  if x is Pattern { ... } else ...   (p stands on the word  is ).  An  else if  after it is read as  else { if ... }  (GAPS 31)
+fn p_if_is(&p: P, c: Expr, line: Int) -> Stmt {
+    p.i = p.i + 1
+    let ps = p_pats(&p)
+    let body = p_block(&p)
+    let els1: List of Stmt = []
+    if p_ok(&p) and p_is_kw(&p, "elif") {
+        p_fail(&p, bx("after  if x is ...  write 'else <L> ... <R>' (elif is not used here)"))
+    }
+    let no_stmts: List of Stmt = []
+    let eb = Block(no_stmts)
+    if p_ok(&p) and p_is_kw(&p, "else") {
+        p.i = p.i + 1
+        if p_ok(&p) and p_is_kw(&p, "if") {
+            let nested: List of Stmt = [p_if(&p)]
+            eb = Block(nested)
+        } else {
+            eb = p_block(&p)
+        }
+    }
+    els1.add(eb)
+    Match(c, [Arm(ps.pats, ps.guard, body, line)], els1, line)
+}
+
+fn p_if(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let c = p_cond(&p)
+    if p_ok(&p) and p_is_kw(&p, "is") {
+        return p_if_is(&p, c, line)
+    }
+    let conds = [c]
+    let bodies = [p_block(&p)]
+    let els: List of Stmt = []
+    while p_ok(&p) and (p_is_kw(&p, "elif") or (p_is_kw(&p, "else") and p_tok(&p, 1).kind == "Word" and p_tok(&p, 1).text == "if")) {
+        if p_is_kw(&p, "else") { p.i = p.i + 1 }
+        let line2 = p_tok(&p, 0).line
+        p.i = p.i + 1
+        let c2 = p_cond(&p)
+        if p_ok(&p) and p_is_kw(&p, "is") {
+            # a later  else if x is ...  ends the plain chain: it and what follows it is the else part
+            let nested: List of Stmt = [p_if_is(&p, c2, line2)]
+            els.add(Block(nested))
+            return If(conds, bodies, els, line)
+        }
+        conds.add(c2)
+        bodies.add(p_block(&p))
+    }
+    if p_ok(&p) and p_is_kw(&p, "else") {
+        p.i = p.i + 1
+        els.add(p_block(&p))
+    }
+    If(conds, bodies, els, line)
+}
+
+fn p_for(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    if p_is_sym(&p, "(") {
+        p.i = p.i + 1
+        let names: List of String = []
+        while p_ok(&p) {
+            names.add(p_name(&p, "write it like this: for (a, b) in pairs <L> ... <R>"))
+            if p_is_sym(&p, ",") { p.i = p.i + 1 } else { break }
+        }
+        p_want(&p, ")", "write it like this: for (a, b) in pairs")
+        if not p_is_kw(&p, "in") {
+            p_fail(&p, "for needs 'in': for (a, b) in pairs")
+            return Do(Bad, line)
+        }
+        p.i = p.i + 1
+        let list = p_expr(&p)
+        let body = p_block(&p)
+        let loopvar = "tup" + text(line)
+        let stmts: List of Stmt = [Destr(names, Name(loopvar), line, true)]
+        if body is Block(old) {
+            for s in old { stmts.add(s) }
+        }
+        return ForEach("", loopvar, list, Block(stmts), line)
+    }
+    let idx = ""
+    loopvar = p_name(&p, "for needs a name: for i in 0..10")
+    if p_is_sym(&p, ",") {
+        p.i = p.i + 1
+        idx = loopvar
+        loopvar = p_name(&p, "write it like this: for i, note in notes")
+    }
+    if not p_is_kw(&p, "in") {
+        p_fail(&p, "for needs 'in': for i in 0..10")
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    let first = p_expr(&p)
+    if p_is_sym(&p, "..") or p_is_sym(&p, "..=") {
+        let incl = p_is_sym(&p, "..=")
+        p.i = p.i + 1
+        let to = p_expr(&p)
+        if idx != "" {
+            p_fail(&p, "for i, item in ... goes through a List or String - for a range write: for i in 0..10")
+            return Do(Bad, line)
+        }
+        body = p_block(&p)
+        return For(loopvar, first, to, incl, body, line)
+    }
+    body = p_block(&p)
+    ForEach(idx, loopvar, first, body, line)
+}
+
+fn p_stmt(&p: P) -> Stmt {
+    let t = p_tok(&p, 0)
+    let line = t.line
+    if t.kind == "Word" {
+        let w = t.text
+        let after = p_tok(&p, 1)
+        if after.kind == "Sym" and after.text == lb() and after.line == t.line and not p_keyword(w) and not (w in ["Ui", "window", "imp", "trait", "test", "assert"]) {
+            # a word that Niv does not know, written like a block head:  dettach { X }
+            let hint = ""
+            if w.contains("tach") { hint = bx(" - did you mean detach?  detach <L> name, other, <R>  goes in src/main.niv") }
+            p_fail(&p, w + " is not a Niv word" + hint)
+            return Do(Bad, line)
+        }
+        if w in ["fn", "Fn"] {
+            p_fail(&p, "functions can only be written at the top level")
+            return Do(Bad, line)
+        }
+        if w in ["struct", "Struct"] {
+            p_fail(&p, "a struct can only be written at the top level")
+            return Do(Bad, line)
+        }
+        if w == "enum" {
+            p_fail(&p, "an enum can only be written at the top level")
+            return Do(Bad, line)
+        }
+        if w in ["const", "Const"] {
+            p_fail(&p, w + " can only be written at the top level of a file, not inside a function or block")
+            return Do(Bad, line)
+        }
+        if w in ["elif", "else"] {
+            p_fail(&p, "'" + w + "' without a matching 'if'")
+            return Do(Bad, line)
+        }
+        if w == "match" { return p_match(&p) }
+        if w == "if" { return p_if(&p) }
+        if w == "for" { return p_for(&p) }
+        if w == "while" {
+            p.i = p.i + 1
+            let c = p_cond(&p)
+            let body = p_block(&p)
+            return While(c, body, line)
+        }
+        if w == "repeat" {
+            p.i = p.i + 1
+            c = p_expr(&p)
+            body = p_block(&p)
+            return Repeat(c, body, line)
+        }
+        if w == "forever" {
+            p.i = p.i + 1
+            return Forever(p_block(&p))
+        }
+        if w == "unsafe" {
+            p.i = p.i + 1
+            return Unsafe(p_block(&p))
+        }
+        if w == "break" {
+            p.i = p.i + 1
+            return Break(line)
+        }
+        if w == "continue" {
+            p.i = p.i + 1
+            return Continue(line)
+        }
+        if w == "return" {
+            p.i = p.i + 1
+            let e: List of Expr = []
+            let n = p_tok(&p, 0)
+            if n.kind != "Eof" and n.line == line and not (n.kind == "Sym" and n.text == rb()) { e.add(p_expr(&p)) }
+            return Return(e, line)
+        }
+        if w == "let" { return p_let(&p) }
+        if w in ["var", "val", "shadow"] {
+            if not let_legacy() {
+                p_fail(&p, "'" + w + "' is gone - a new variable is made with let:  let x = 1   (let x = 7 again makes a new x; x = 7 only changes an x that exists)")
+                return Do(Bad, line)
+            }
+            if w in ["var", "val"] { return p_decl(&p, w) }
+            let kind = "shadow"
+            n = p_tok(&p, 1)
+            if n.kind == "Word" and n.text in ["var", "val"] {
+                kind = "shadow " + n.text
+                p.i = p.i + 1
+            }
+            return p_decl(&p, kind)
+        }
+        if w == "assert" {
+            p.i = p.i + 1
+            let e = p_expr(&p)
+            let msg: List of Expr = []
+            if p_ok(&p) and p_is_sym(&p, ",") {
+                p.i = p.i + 1
+                msg.add(p_expr(&p))
+            }
+            return Assert(e, msg, line)
+        }
+        if w in ["imp", "window", "Ui"] {
+            p_fail(&p, "'" + w + "' belongs to the UI part of Niv: programs with a window cannot be made yet (the UI part will be written in Niv later)")
+            return Do(Bad, line)
+        }
+    }
+    p_simple(&p)
+}
+
+# ------------------------------------------------------------------------------------------- top level
+
+fn p_params(&p: P, loose: Bool) -> List of Param {
+    let out: List of Param = []
+    if loose and not p_is_sym(&p, "(") { return out }
+    let bad_part = p_tok(&p, 0)
+    if p_ok(&p) and not p_is_sym(&p, "(") and bad_part.kind == "Word" and p_keyword(bad_part.text) {
+        p_fail(&p, "'" + bad_part.text + "' is a word of Niv, so it cannot be a part of a name - write the inputs in ( ) right after the function name")
+        return out
+    }
+    p_want(&p, "(", "write the inputs in ( ) after the function name")
+    p.depth = p.depth + 1
+    while p_ok(&p) {
+        if p_is_sym(&p, ")") { break }
+        let no_init: List of Expr = []
+        let byref = false
+        if p_is_sym(&p, "&") {
+            byref = true
+            p.i = p.i + 1
+        }
+        let name = p_name(&p, "write the name of the input")
+        let ty = ""
+        if p_ok(&p) and p_is_sym(&p, ":") {
+            p.i = p.i + 1
+            let t = p_tok(&p, 0)
+            if t.kind == "Word" {
+                ty = t.text
+                p.i = p.i + 1
+            } else {
+                p_fail(&p, "expected a type after ':'")
+            }
+        }
+        if ty == "" and p_ok(&p) and name.contains("_") {
+            # the kind may follow the name with only a space:  fn Calculation(&c  Calculator)  (the words were joined into one name)
+            let cut = name.split("_")
+            let lastw = cut[len(cut) - 1]
+            if len(cut) >= 2 and (is_upper_first(lastw) or lastw in ["f64", "f32", "i64", "i32", "u8", "u32", "u64", "usize", "bool", "char"]) {
+                ty = lastw
+                name = slice(name, 0, len(name) - len(lastw) - 1)
+            }
+        }
+        out.add(Param(name, ty, byref, no_init))
+        if p_is_sym(&p, ",") { p.i = p.i + 1 } else { break }
+    }
+    p_want(&p, ")", "missing ')' after the inputs")
+    p.depth = p.depth - 1
+    out
+}
+
+fn p_fn(&p: P) -> Stmt {
+    let kw = p_tok(&p, 0).text
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, "write the name of the function: fn add(a, b) <L> ... <R>")
+    let params = p_params(&p, false)
+    let ret = ""
+    let none_stmts: List of Stmt = []
+    let body = Block(none_stmts)
+    if p_ok(&p) and p_is_sym(&p, "->") {
+        p.i = p.i + 1
+        let t = p_tok(&p, 0)
+        let n1 = p_tok(&p, 1)
+        if t.kind == "Word" and not p_keyword(t.text) and n1.kind == "Sym" and n1.text == lb() {
+            ret = t.text
+            p.i = p.i + 1
+            body = p_block(&p)
+        } else {
+            let e = p_expr(&p)
+            body = Block([Return([e], line)])
+        }
+    } else if p_ok(&p) {
+        body = p_block(&p)
+    }
+    FnDef(name, params, ret, body, kw, line)
+}
+
+# a function that is only announced (inside a trait):  fn area() -> Float
+fn p_sig(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, "write the name of the function: fn area() -> Float")
+    let params = p_params(&p, false)
+    let ret = ""
+    if p_ok(&p) and p_is_sym(&p, "->") {
+        p.i = p.i + 1
+        let t = p_tok(&p, 0)
+        if t.kind == "Word" {
+            ret = t.text
+            p.i = p.i + 1
+        } else {
+            p_fail(&p, "write the kind the function gives back")
+        }
+    }
+    FnSig(name, params, ret, line)
+}
+
+fn p_trait(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, bx("write the name of the trait: trait Shape <L> ... <R>"))
+    let sigs: List of Stmt = []
+    if not p_is_sym(&p, lb()) {
+        p_fail(&p, bx("a trait opens with <L>: trait Shape <L> ... <R>"))
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    while p_ok(&p) {
+        if p_is_sym(&p, rb()) {
+            p.i = p.i + 1
+            break
+        }
+        if p_tok(&p, 0).kind == "Eof" {
+            p_fail(&p, bx("the trait is not closed - write <R> at its end"))
+            break
+        }
+        if not (p_tok(&p, 0).kind == "Word" and p_tok(&p, 0).text in ["fn", "Fn"]) {
+            p_fail(&p, "a trait holds only function lines, like  fn area() -> Float")
+            break
+        }
+        sigs.add(p_sig(&p))
+    }
+    TraitDef(name, sigs, line)
+}
+
+fn p_struct(&p: P) -> Stmt {
+    let kw = p_tok(&p, 0).text
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, "write the name of the struct: struct Car <L> ... <R>")
+    let fields: List of Param = []
+    let methods: List of Stmt = []
+    if not p_is_sym(&p, lb()) {
+        if p_is_sym(&p, "=>") {
+            p_fail(&p, "struct " + name + " => name  (the name of its own self) is not made yet")
+            return Do(Bad, line)
+        }
+        p_fail(&p, bx("a struct opens with <L>: struct Car <L> ... <R>"))
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    while p_ok(&p) {
+        if p_is_sym(&p, rb()) {
+            p.i = p.i + 1
+            break
+        }
+        if p_is_sym(&p, ",") {
+            p.i = p.i + 1
+            continue
+        }
+        let t = p_tok(&p, 0)
+        if t.kind == "Eof" {
+            p_fail(&p, bx("the struct is not closed - write <R> at its end"))
+            break
+        }
+        if t.kind == "Word" and t.text in ["fn", "Fn"] {
+            methods.add(p_fn(&p))
+        } else {
+            let fname = p_name(&p, "write a field like  name: String  or a function inside the struct")
+            let fty = ""
+            if p_ok(&p) and p_is_sym(&p, ":") {
+                p.i = p.i + 1
+                let ft = p_tok(&p, 0)
+                if ft.kind == "Word" {
+                    fty = ft.text
+                    p.i = p.i + 1
+                } else {
+                    p_fail(&p, "expected a type after ':'")
+                }
+            }
+            let finit: List of Expr = []
+            if p_ok(&p) and (p_is_kw(&p, "is") or p_is_sym(&p, "=")) {
+                p.i = p.i + 1
+                finit.add(p_expr(&p))
+            }
+            fields.add(Param(fname, fty, false, finit))
+        }
+    }
+    StructDef(name, fields, methods, kw, line)
+}
+
+fn p_enum(&p: P) -> Stmt {
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, "write the name of the enum: enum Light <L> ... <R>")
+    let variants: List of VariantDef = []
+    if not p_is_sym(&p, lb()) {
+        p_fail(&p, bx("an enum opens with <L>: enum Light <L> ... <R>"))
+        return Do(Bad, line)
+    }
+    p.i = p.i + 1
+    while p_ok(&p) {
+        if p_is_sym(&p, rb()) {
+            p.i = p.i + 1
+            break
+        }
+        if p_tok(&p, 0).kind == "Eof" {
+            p_fail(&p, bx("the enum is not closed - write <R> at its end"))
+            break
+        }
+        let vname = p_name(&p, "write a choice name, like  red  or  Circle(r)")
+        let fields = p_params(&p, true)
+        variants.add(VariantDef(vname, fields))
+    }
+    EnumDef(name, variants, line)
+}
+
+fn p_const(&p: P) -> Stmt {
+    let kw = p_tok(&p, 0).text
+    let line = p_tok(&p, 0).line
+    p.i = p.i + 1
+    let name = p_name(&p, kw + " needs a name: " + kw + " SIZE = 3")
+    let ty = ""
+    if p_ok(&p) and p_is_sym(&p, ":") {
+        p.i = p.i + 1
+        let t = p_tok(&p, 0)
+        if t.kind == "Word" {
+            ty = t.text
+            p.i = p.i + 1
+        } else {
+            p_fail(&p, "expected a type after ':'")
+        }
+    }
+    p_want(&p, "=", kw + " needs '=': " + kw + " SIZE = 3")
+    let e = p_expr(&p)
+    ConstDef(name, ty, e, kw, line)
+}
+
+fn p_top(&p: P) -> Stmt {
+    let t = p_tok(&p, 0)
+    let t1 = p_tok(&p, 1)
+    if t.kind == "Word" {
+        if t.text in ["fn", "Fn"] { return p_fn(&p) }
+        if t.text in ["struct", "Struct"] { return p_struct(&p) }
+        if t.text == "enum" { return p_enum(&p) }
+        if t.text == "trait" { return p_trait(&p) }
+        if t.text in ["const", "Const"] { return p_const(&p) }
+        if t.text == "test" and t1.kind == "Str" {
+            p.i = p.i + 2
+            let body = p_block(&p)
+            return TestDef(t1.text, body, t.line)
+        }
+    }
+    p_stmt(&p)
+}
+
+struct Parsed {
+    stmts: List of Stmt
+    err_line: Int
+    err: String
+    names: List of String
+    map: List of Int
+}
+
+fn parse_tokens(toks: List of Token) -> Parsed {
+    let p = p_new(p_merge(toks))
+    let stmts: List of Stmt = []
+    let no_names: List of String = []
+    let no_map: List of Int = []
+    while p_ok(&p) and p_tok(&p, 0).kind != "Eof" {
+        stmts.add(p_top(&p))
+        p_end_stmt(&p)
+    }
+    Parsed(stmts, p.err_line, p.err, no_names, no_map)
+}
+
+# the whole front: layout step, lexer, parser. An error line is the line of the ORIGINAL file.
+fn parse_source(src: String) -> Parsed {
+    let pre = prepare_braces(src)
+    let no_stmts: List of Stmt = []
+    if pre.err_line > 0 { return Parsed(no_stmts, pre.err_line, pre.err, pre.names, pre.map) }
+    let toks = lex(pre.text)
+    for t in toks {
+        if t.kind == "Error" {
+            let line = t.line
+            if line > 0 and line <= len(pre.map) { line = pre.map[line - 1] + 1 }
+            return Parsed(no_stmts, line, t.text, pre.names, pre.map)
+        }
+    }
+    let r = parse_tokens(toks)
+    let line = r.err_line
+    if line > 0 and line <= len(pre.map) { line = pre.map[line - 1] + 1 }
+    Parsed(r.stmts, line, r.err, pre.names, pre.map)
+}
+
+# ---------------------------------------------------------------- struct style
+# `struct Cal => calc {`  : `calc` is another name of Cal (everywhere in the project)
+# the FIRST struct of a file is `self` outside the struct (inside, `self` stays the struct's own value)
+# `Cal.field` / `calc.field` / `&Cal`  outside the struct's own functions: the one instance of Cal (a marker `__single:Cal` tells the code generator)
+
+# looks at the tokens of one file: collects the aliases and the struct names; gives the first struct of the file
+fn style_scan(toks: List of Token, &aliases: Map of String to String, &structs: List of String) -> String {
+    let first = ""
+    let depth = 0
+    let n = len(toks)
+    for i in 0..n {
+        let t = toks[i]
+        if t.kind == "Sym" and t.text == lb() { depth += 1 }
+        if t.kind == "Sym" and t.text == rb() { depth -= 1 }
+        if t.kind == "Word" and t.text in ["struct", "Struct"] and depth == 0 and i + 1 < n and toks[i + 1].kind == "Word" {
+            let name = toks[i + 1].text
+            if not (name in structs) { structs.add(name) }
+            if first == "" { first = name }
+            if i + 3 < n and toks[i + 2].kind == "Sym" and toks[i + 2].text == "=>" and toks[i + 3].kind == "Word" {
+                let alias = toks[i + 3].text
+                if alias in aliases and aliases[alias] != name and not ("!" + alias in structs) { structs.add("!" + alias) }
+                if alias != "self" { aliases[alias] = name }
+            }
+        }
+    }
+    first
+}
+
+# the tokens with `=> alias` removed, every alias written as the struct name, and `self` outside a struct as the first struct
+fn style_apply(toks: List of Token, aliases: Map of String to String, first: String) -> List of Token {
+    let out: List of Token = []
+    let depth = 0
+    let in_struct = false
+    let n = len(toks)
+    let i = 0
+    while i < n {
+        let t = toks[i]
+        if t.kind == "Sym" and t.text == lb() { depth += 1 }
+        if t.kind == "Sym" and t.text == rb() {
+            depth -= 1
+            if depth == 0 { in_struct = false }
+        }
+        if t.kind == "Word" and t.text in ["struct", "Struct"] and depth == 0 and i + 1 < n and toks[i + 1].kind == "Word" {
+            in_struct = true
+            out.add(t)
+            out.add(toks[i + 1])
+            i += 2
+            if i + 1 < n and toks[i].kind == "Sym" and toks[i].text == "=>" and toks[i + 1].kind == "Word" { i += 2 }
+            continue
+        }
+        if t.kind == "Word" {
+            let after_dot = i > 0 and toks[i - 1].kind == "Sym" and toks[i - 1].text == "."
+            if not after_dot {
+                if t.text in aliases {
+                    out.add(Token("Word", aliases[t.text], t.line))
+                    i += 1
+                    continue
+                }
+                if t.text == "self" and not in_struct and first != "" {
+                    out.add(Token("Word", first, t.line))
+                    i += 1
+                    continue
+                }
+            }
+        }
+        out.add(t)
+        i += 1
+    }
+    out
+}
+
+# the structs whose one instance is used in these tokens:  Cal.field  or  Cal  given on in a call (&Cal)
+fn style_singles(toks: List of Token, structs: List of String) -> List of String {
+    let out: List of String = []
+    let n = len(toks)
+    for i in 0..n {
+        let t = toks[i]
+        if t.kind != "Word" or not (t.text in structs) or t.text in out { continue }
+        let before = ""
+        if i > 0 and toks[i - 1].kind == "Sym" { before = toks[i - 1].text }
+        let word_before = ""
+        if i > 0 and toks[i - 1].kind == "Word" { word_before = toks[i - 1].text }
+        let after = ""
+        if i + 1 < n and toks[i + 1].kind == "Sym" { after = toks[i + 1].text }
+        if before == "." or before == ":" or before == "->" { continue }
+        if word_before in ["struct", "Struct", "of", "is", "to", "enum", "trait"] { continue }
+        if after == "." or (before in ["(", ",", "&"] and after in [",", ")"]) { out.add(t.text) }
+    }
+    out
+}
+
+# parser for a file whose layout step and lexer are done; the struct style of the whole project is given
+fn parse_styled(pre: Prep, toks: List of Token, aliases: Map of String to String, structs: List of String, first: String) -> Parsed {
+    let no_stmts: List of Stmt = []
+    if pre.err_line > 0 { return Parsed(no_stmts, pre.err_line, pre.err, pre.names, pre.map) }
+    for t in toks {
+        if t.kind == "Error" {
+            let line = t.line
+            if line > 0 and line <= len(pre.map) { line = pre.map[line - 1] + 1 }
+            return Parsed(no_stmts, line, t.text, pre.names, pre.map)
+        }
+    }
+    let st = toks
+    if len(aliases) > 0 or first != "" { st = style_apply(toks, aliases, first) }
+    let singles = style_singles(st, structs)
+    let r = parse_tokens(st)
+    let line = r.err_line
+    if line > 0 and line <= len(pre.map) { line = pre.map[line - 1] + 1 }
+    let stmts: List of Stmt = []
+    let no_sigs: List of Stmt = []
+    for sn in singles { stmts.add(TraitDef("__single:" + sn, no_sigs, 0)) }
+    stmts.extend(r.stmts)
+    Parsed(stmts, line, r.err, pre.names, pre.map)
+}

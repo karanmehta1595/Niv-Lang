@@ -1,0 +1,7 @@
+# second file
+
+fn two() -> Int {
+    let x = 2
+    let y: Int = "hello"
+    x + undefined_name
+}

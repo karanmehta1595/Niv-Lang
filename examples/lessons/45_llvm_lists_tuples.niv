@@ -1,0 +1,109 @@
+# LLVM way: Lists and tuples (Go 27). Run it both ways and compare:
+#   niv run this.niv      niv run --llvm this.niv     (the output is the same, letter by letter)
+# Shows: List literals, [i] with -1 = last, add / insert / remove / sort / join / contains / in,
+# nested lists, lists inside structs, tuples (a, b) = t, t.0, for (a, b) in pairs, and print of whole values.
+
+struct P {
+    x: Int
+    name: String
+    tags: List of Int
+}
+enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+    Empty
+}
+
+fn total(xs: List of Int) -> Int {
+    let s = 0
+    for x in xs { s += x }
+    s
+}
+fn grow(&xs: List of Int) {
+    xs.add(100)
+    xs[0] = 7
+}
+fn evens(n: Int) -> List of Int {
+    let out: List of Int = []
+    for i in 0..n {
+        if i % 2 == 0 { out.add(i) }
+    }
+    out
+}
+fn pair(a: Int, b: String) -> (Int, String) {
+    (a * 2, b + "!")
+}
+
+let p = P(1, "a\"b", [1, 2])
+print(p)
+print([p, p])
+print(Shape.Empty)
+print(Shape.Circle(2.5))
+print([Shape.Circle(2.5), Shape.Rect(1.0, 2.0), Shape.Empty])
+print(("x", [1]))
+let words = ["tab\there", "é", "nl\nx"]
+print(words)
+print(total([1, 2, 3]), total(evens(10)))
+let v = [5, 6]
+grow(&v)
+print(v)
+let w = v
+w.add(1)
+print(v, w)
+let (c, d) = pair(1, "z")
+print(c, d)
+let t = (1, 2.5, "s")
+print(t.0, t.1, t.2)
+let pairs = [(1, "one"), (2, "two")]
+for (n, s) in pairs { print(n, s) }
+let grid = [[1, 2], [3, 4], [0]]
+grid[1][0] = 30
+grid[2].add(9)
+print(grid, len(grid), grid[1].len())
+let copy = grid
+copy[0].add(5)
+print(grid, copy)
+let q = [1.5, 2]
+print(q)
+let names = ["bo", "al", "cy"]
+names.sort()
+print(names)
+names.sort_desc()
+print(names)
+print(names.join("+"), [1, 2, 3].join(","), [1.5, 2.5].join(" "), [true, false].join("/"))
+let ps = [P(1, "a", []), P(2, "b", [3])]
+print(ps)
+for p2 in ps { print(p2.name, p2.tags) }
+print("a" in names, "zz" in names, 3 not in [1, 2], "ell" in "hello", "x" not in "hello")
+let e: List of String = []
+print(e, e.len(), e.is_empty())
+e.add("now text")
+print(e)
+let big: List of Int = []
+for i in 0..1000 { big.add(i * i) }
+print(len(big), big[999], big[-1], big.contains(81), big[3])
+big.reverse()
+print(big[0], big[999])
+big.truncate(3)
+print(big)
+let x = big.remove(-1)
+print(x, big)
+big.extend([7, 8])
+print(big)
+big.insert(0, -1)
+big.insert(5, 99)
+print(big)
+big.swap(0, 5)
+print(big)
+big.clear()
+print(big, big.is_empty())
+let m = [3, 1, 2]
+for i in 0..3 {
+    m.add(i)
+    for y in m { if y > 100 { print("no") } }
+}
+print(m)
+let tt = [(1, "a"), (2, "b")]
+print(tt, tt[1].1)
+tt[0] = (9, "z")
+print(tt)

@@ -1,0 +1,22 @@
+# Lesson 7 - Functions
+# A function is a named set of steps you can use again and again.
+
+# One line: fn name(inputs) -> answer
+fn double(x) -> x * 2
+
+# Many lines: end the first line with ':' and push the rest to the right.
+fn area(width, height) {
+    return width * height
+}
+
+# You may write the types if you want (Int, Float, String, Bool).
+fn circle_area(radius: Float) -> Float {
+    return 3.14159 * radius * radius
+}
+
+fn greet(who: String) -> "Hello, " + who + "!"
+
+print(double(21))
+print(area(4, 5))
+print(circle_area(2.0))
+print(greet("Karan"))

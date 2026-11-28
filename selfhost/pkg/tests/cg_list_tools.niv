@@ -1,0 +1,8 @@
+print(sorted([3, 1, 2, 3]), sorted_desc(["b", "a", "c"]), unique([1, 1, 2, 1, 3]), reversed([1, 2, 3]))
+print(sorted([2.5, 1.5]), unique(["a", "b", "a"]), sorted([5]))
+let e: List of Int = []
+print(sorted(e), char(98), unique(e))
+let p = some(3)
+print(p.unwrap())
+let r: Result of Int = ok(4)
+print(r.unwrap() + 1)

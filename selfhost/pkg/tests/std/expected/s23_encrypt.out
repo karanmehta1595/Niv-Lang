@@ -1,0 +1,16 @@
+ok   hmac rfc4231
+ok   hmac empty
+ok   open gives the text back
+ok   every seal is different
+ok   both open
+ok   secret is not visible
+ok   wrong password fails
+wrong password, or the sealed text was changed
+ok   old sealed text opens
+ok   changed text fails
+ok   short text fails
+ok   not base64 fails
+this is not sealed text (wrong shape)
+ok   100 KB round trip
+ok   empty text
+exit 0

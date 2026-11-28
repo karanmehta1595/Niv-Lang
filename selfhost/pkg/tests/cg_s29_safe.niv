@@ -1,0 +1,77 @@
+# S29: the same shapes written the RIGHT way: none of the safety rules may complain
+enum Color { Red  Green  Blue }
+trait Shape {
+    fn area() -> Float
+    fn name() -> String
+}
+struct Square {
+    side: Float is 0.0
+    fn area() -> Float { side * side }
+    fn name() -> String { "square" }
+}
+struct Student {
+    marks: Int is 0
+    fn grade() -> String { if marks > 50 { "pass" } else { "fail" } }
+    fn show() { print(self.grade()) }
+}
+struct Dabba of T {
+    value: T
+    fn put(x: T) { value = x }
+    fn get() -> T { value }
+}
+fn add_to(&x: Int, &y: Int) { x = x + y }
+fn pick(n: Int) -> Int {
+    if n > 1 { return 5 } else { return 0 }
+}
+fn first_big(xs: List of Int) -> Int {
+    for x in xs {
+        if x > 2 { return x }
+    }
+    return -1
+}
+fn name_of(c: Color) -> String {
+    match c {
+        Red { "red" }
+        Green { "green" }
+        Blue { "blue" }
+    }
+}
+fn short(c: Color) -> String {
+    match c {
+        Red { return "r" }
+        err { return "other" }
+    }
+}
+fn sign(n: Int) -> Int {
+    match n {
+        0 { return 0 }
+        err { return 1 }
+    }
+}
+fn maybe(o: Option of Int) -> Int {
+    match o {
+        some v { return v }
+        none { return -1 }
+    }
+}
+fn describe(x: Shape) { print("{x.name()} has area {x.area()}") }
+let a = 1
+let b = 2
+add_to(&a, &b)
+print(a, b)
+let grid = [1, 2, 3]
+add_to(&grid[0], &grid[1])
+print(grid)
+print(pick(3), pick(0), first_big([1, 5]), first_big([1]))
+print(name_of(Green), short(Red), short(Blue), sign(0), sign(4), maybe(some(3)))
+describe(Square(3.0))
+Student(60).show()
+let d = Dabba of Int()
+d.put(7)
+print(d.get())
+for i in 0..2 {
+    let inner = i
+    print(inner)
+}
+let inner = "again"
+print(inner)

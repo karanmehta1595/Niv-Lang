@@ -1,0 +1,1 @@
+cannot build: `/` between Vec2 and Int needs  fn divide  inside Vec2   [in main, near line 2]

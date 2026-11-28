@@ -1,0 +1,14 @@
+# Lesson 11 - put values inside text.
+# Write a value in { } and Niv puts it into the text for you.
+
+let name = "Karan"
+let items = 3
+let price = 12.5
+
+print("Hello {name}!")
+print("You have {items} items.")
+print("Total: {price * 3.0}")
+print("You can even calculate inside: {items + 1}")
+
+# To write a real brace, put a backslash before it.
+print("Braces look like \{ and \}")

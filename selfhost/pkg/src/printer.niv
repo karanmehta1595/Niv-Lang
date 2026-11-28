@@ -1,0 +1,206 @@
+# Niv compiler written in Niv - part 3c: the printer.
+# It writes a tree back as Niv text (everything in braces, every operation in ( ) ). Used to test the parser:
+# text -> tree -> text -> tree -> text must give the same text twice.
+
+fn f_esc(s: String, quote: Int) -> String {
+    let out = ""
+    for c in s.chars() {
+        let k = char_code(c)
+        if k == 92 { out = out + text(from_code(92)) + text(from_code(92)) }
+        else if k == quote { out = out + text(from_code(92)) + text(c) }
+        else if k == 10 { out = out + text(from_code(92)) + "n" }
+        else if k == 9 { out = out + text(from_code(92)) + "t" }
+        else if k == 13 { out = out + text(from_code(92)) + "r" }
+        else if k == 123 or k == 125 { out = out + text(from_code(92)) + text(c) }
+        else { out = out + text(c) }
+    }
+    out
+}
+
+fn f_list(xs: List of Expr) -> String {
+    let parts: List of String = []
+    for x in xs { parts.add(f_expr(x)) }
+    parts.join(", ")
+}
+
+# an operand: anything that is not a plain atom gets ( )
+fn f_post(e: Expr) -> String {
+    if e is Bin(a, b, c) { return "(" + f_expr(e) + ")" }
+    if e is Un(a, b) { return "(" + f_expr(e) + ")" }
+    if e is As(a, b) { return "(" + f_expr(e) + ")" }
+    if e is Lambda(a, b) { return "(" + f_expr(e) + ")" }
+    if e is Blk(s) { return "(" + f_expr(e) + ")" }
+    f_expr(e)
+}
+
+fn f_expr(e: Expr) -> String {
+    if e is Num(n) { return text(n) }
+    if e is Real(f) { return f }
+    if e is Txt(s) { return text(from_code(34)) + f_esc(s, 34) + text(from_code(34)) }
+    if e is Ch(c) { return text(from_code(39)) + f_esc(c, 39) + text(from_code(39)) }
+    if e is Truth(b) { return if b { "true" } else { "false" } }
+    if e is Name(n) { return n }
+    if e is Field(b, n) { return f_post(b) + "." + n }
+    if e is Index(b, i) { return f_post(b) + "[" + f_expr(i) + "]" }
+    if e is Call(m, n, args) {
+        if m == "" { return n + "(" + f_list(args) + ")" }
+        return m + "." + n + "(" + f_list(args) + ")"
+    }
+    if e is Method(r, n, args) { return f_post(r) + "." + n + "(" + f_list(args) + ")" }
+    if e is Bin(op, l, r) { return "(" + f_expr(l) + " " + op + " " + f_expr(r) + ")" }
+    if e is Un(op, x) {
+        if op == "not" { return "(not " + f_post(x) + ")" }
+        return "(" + op + f_post(x) + ")"
+    }
+    if e is Try(x) { return f_post(x) + "?" }
+    if e is As(x, t) { return f_post(x) + " as " + t }
+    if e is Lambda(names, body) { return "(" + names.join(", ") + ") => " + f_expr(body) }
+    if e is Tup(items) { return "(" + f_list(items) + ")" }
+    if e is Lst(items) { return "[" + f_list(items) + "]" }
+    if e is Dict(ks, vs) {
+        let parts: List of String = []
+        for k in 0..len(ks) { parts.add(f_expr(ks[k]) + ": " + f_expr(vs[k])) }
+        return lb() + parts.join(", ") + rb()
+    }
+    if e is Blk(s) { return f_stmt(s[0], 0).trim() }
+    "<bad>"
+}
+
+fn f_ind(n: Int) -> String {
+    let out = ""
+    for k in 0..n { out = out + "    " }
+    out
+}
+
+fn f_block(body: Stmt, ind: Int) -> String {
+    let out = lb() + "\n"
+    if body is Block(stmts) {
+        for s in stmts { out = out + f_stmt(s, ind + 1) }
+    }
+    out + f_ind(ind) + rb()
+}
+
+fn f_params(ps: List of Param) -> String {
+    let parts: List of String = []
+    for p in ps {
+        let s = p.name
+        if p.byref { s = "&" + s }
+        if p.ty != "" { s = s + ": " + p.ty }
+        if len(p.init) > 0 { s = s + " is " + f_expr(p.init[0]) }
+        parts.add(s)
+    }
+    parts.join(", ")
+}
+
+fn f_stmt(s: Stmt, ind: Int) -> String {
+    let pad = f_ind(ind)
+    if s is Set(name, op, e, kind, ty, line) {
+        let head = ""
+        if kind != "" { head = kind + " " } else if ty != "" { head = "let " }
+        let t = ""
+        if ty != "" { t = ": " + ty }
+        return pad + head + name + t + " " + op + " " + f_expr(e) + "\n"
+    }
+    if s is Destr(names, e, line, decl) {
+        let lead = ""
+        if decl { lead = "let " }
+        return pad + lead + "(" + names.join(", ") + ") = " + f_expr(e) + "\n"
+    }
+    if s is SetField(path, op, e, line) { return pad + path.join(".") + " " + op + " " + f_expr(e) + "\n" }
+    if s is SetIndex(b, i, op, e, line) { return pad + f_post(b) + "[" + f_expr(i) + "] " + op + " " + f_expr(e) + "\n" }
+    if s is If(conds, bodies, els, line) {
+        let out = pad
+        for k in 0..len(conds) {
+            if k > 0 { out = out + " elif " } else { out = out + "if " }
+            out = out + f_expr(conds[k]) + " " + f_block(bodies[k], ind)
+        }
+        if len(els) > 0 { out = out + " else " + f_block(els[0], ind) }
+        return out + "\n"
+    }
+    if s is Match(subject, arms, els, line) {
+        let out = pad + "match " + f_expr(subject) + " " + lb() + "\n"
+        for a in arms { out = out + f_stmt(a, ind + 1) }
+        if len(els) > 0 { out = out + f_ind(ind + 1) + "err " + f_block(els[0], ind + 1) + "\n" }
+        return out + pad + rb() + "\n"
+    }
+    if s is Arm(pats, guard, body, line) {
+        let parts: List of String = []
+        for p in pats { parts.add(f_expr(p)) }
+        let g = ""
+        if len(guard) > 0 { g = " if " + f_expr(guard[0]) }
+        return pad + parts.join(" or ") + g + " " + f_block(body, ind) + "\n"
+    }
+    if s is While(c, body, line) { return pad + "while " + f_expr(c) + " " + f_block(body, ind) + "\n" }
+    if s is Forever(body) { return pad + "forever " + f_block(body, ind) + "\n" }
+    if s is Unsafe(body) { return pad + "unsafe " + f_block(body, ind) + "\n" }
+    if s is Repeat(c, body, line) { return pad + "repeat " + f_expr(c) + " " + f_block(body, ind) + "\n" }
+    if s is For(v, from, to, incl, body, line) {
+        let dots = ".."
+        if incl { dots = "..=" }
+        return pad + "for " + v + " in " + f_expr(from) + dots + f_expr(to) + " " + f_block(body, ind) + "\n"
+    }
+    if s is ForEach(idx, v, list, body, line) {
+        let who = v
+        if idx != "" { who = idx + ", " + v }
+        return pad + "for " + who + " in " + f_expr(list) + " " + f_block(body, ind) + "\n"
+    }
+    if s is Break(line) { return pad + "break\n" }
+    if s is Continue(line) { return pad + "continue\n" }
+    if s is Return(e, line) {
+        if len(e) == 0 { return pad + "return\n" }
+        return pad + "return " + f_expr(e[0]) + "\n"
+    }
+    if s is Do(e, line) { return pad + f_expr(e) + "\n" }
+    if s is Block(stmts) { return pad + f_block(s, ind) + "\n" }
+    if s is FnDef(name, params, ret, body, kw, line) {
+        let r = ""
+        if ret != "" { r = " -> " + ret }
+        return pad + kw + " " + name + "(" + f_params(params) + ")" + r + " " + f_block(body, ind) + "\n"
+    }
+    if s is StructDef(name, fields, methods, kw, line) {
+        let out = pad + kw + " " + name + " " + lb() + "\n"
+        for f in fields {
+            let t = ""
+            if f.ty != "" { t = ": " + f.ty }
+            if len(f.init) > 0 { t = t + " is " + f_expr(f.init[0]) }
+            out = out + f_ind(ind + 1) + f.name + t + "\n"
+        }
+        for m in methods { out = out + f_stmt(m, ind + 1) }
+        return out + pad + rb() + "\n"
+    }
+    if s is EnumDef(name, variants, line) {
+        let out = pad + "enum " + name + " " + lb() + "\n"
+        for v in variants {
+            if len(v.fields) == 0 { out = out + f_ind(ind + 1) + v.name + "\n" }
+            else { out = out + f_ind(ind + 1) + v.name + "(" + f_params(v.fields) + ")\n" }
+        }
+        return out + pad + rb() + "\n"
+    }
+    if s is ConstDef(name, ty, e, kw, line) {
+        let t = ""
+        if ty != "" { t = ": " + ty }
+        return pad + kw + " " + name + t + " = " + f_expr(e) + "\n"
+    }
+    if s is TestDef(name, body, line) { return pad + "test " + text(from_code(34)) + f_esc(name, 34) + text(from_code(34)) + " " + f_block(body, ind) + "\n" }
+    if s is Assert(e, msg, line) {
+        if len(msg) == 0 { return pad + "assert " + f_expr(e) + "\n" }
+        return pad + "assert " + f_expr(e) + ", " + f_expr(msg[0]) + "\n"
+    }
+    if s is FnSig(name, params, ret, line) {
+        let r = ""
+        if ret != "" { r = " -> " + ret }
+        return pad + "fn " + name + "(" + f_params(params) + ")" + r + "\n"
+    }
+    if s is TraitDef(name, sigs, line) {
+        let out = pad + "trait " + name + " " + lb() + "\n"
+        for sg in sigs { out = out + f_stmt(sg, ind + 1) }
+        return out + pad + rb() + "\n"
+    }
+    pad + "<bad>\n"
+}
+
+fn f_program(stmts: List of Stmt) -> String {
+    let out = ""
+    for s in stmts { out = out + f_stmt(s, 0) }
+    out
+}

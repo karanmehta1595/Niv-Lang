@@ -1,0 +1,6 @@
+[1, 2, 3]
+8 16
+Player { name: "A", score: 11 }
+hey!
+[[1], [2, 2]]
+exit 0

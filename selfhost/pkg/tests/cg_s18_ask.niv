@@ -1,0 +1,22 @@
+# S18 (2b)(2d)(5): ask Float / float / Int / Char / Bool are the same thing (big or small first letter), said Float too,
+# ask float fits a f32 and a f64 variable, and a second input is a word that stops the loop
+let a = ask Float("a: ")
+let b = ask float("b: ")
+let c = ask Int("c: ")
+let d = ask Char("d: ")
+let e = ask Bool("e: ")
+print(a, b, c, d, e)
+let f: f32 = ask float("f32: ")
+let g: f64 = ask Float("f64: ")
+print(f, g)
+let h = said Float("h: ")
+print(h)
+let k = said Char("k: ")
+print(k)
+let total = 0.0
+forever {
+    let n = ask Float("n (stop = quit): ", "stop")
+    total += n
+    print("total", total)
+}
+print("done {total}")

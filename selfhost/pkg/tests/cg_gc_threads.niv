@@ -1,0 +1,78 @@
+import { threads }
+
+# jobs that make a lot of garbage while other jobs and the main program do the same:
+# the collector must stop all of them, keep what they still hold (lists, texts, a Chan, a Shared) and free the rest
+fn churn(id: Int, rounds: Int) -> String {
+    let keep: List of String = []
+    let total = 0
+    for i in 0..rounds {
+        let s = "job " + text(id) + " item " + text(i) + " with some more text to fill the memory a little " + text(i * 7)
+        let t = s + s + s
+        total += len(t)
+        if i % 4000 == 0 { keep.add(t) }
+    }
+    keep[len(keep) - 1] + " / " + text(total) + " / " + text(len(keep))
+}
+
+fn build_list(n: Int) -> List of Int {
+    let xs: List of Int = []
+    for i in 0..n {
+        let junk = "x" + text(i) + "y" + text(i)
+        if len(junk) > 0 { xs.add(i * 2) }
+    }
+    xs
+}
+
+fn sum(xs: List of Int) -> Int {
+    let s = 0
+    for x in xs { s += x }
+    s
+}
+
+fn churn_one(n: Int) -> Int {
+    let s = "n" + text(n)
+    len(s + s)
+}
+
+fn feeder(ch: Chan of String, n: Int) {
+    for i in 0..n {
+        ch.send("message number " + text(i) + " padded with a few more letters")
+    }
+}
+
+fn adder(sh: Shared of Int, n: Int) {
+    for i in 0..n {
+        let junk = "add " + text(i) + " " + text(i * 3)
+        if len(junk) > 0 { sh.add(1) }
+    }
+}
+
+let a = threads.spawn(churn, 1, 30000)
+let b = threads.spawn(churn, 2, 30000)
+let c = threads.spawn(build_list, 40000)
+let ch: Chan of String = threads.channel()
+let f = threads.spawn(feeder, ch, 3000)
+let sh = threads.shared(0)
+let g1 = threads.spawn(adder, sh, 20000)
+let g2 = threads.spawn(adder, sh, 20000)
+
+# the main program makes garbage too, and reads the channel while the others run
+let mine: List of String = []
+let got = 0
+let bytes = 0
+while got < 3000 {
+    let m = ch.receive().otherwise("")
+    got += 1
+    bytes += len(m)
+    let junk = m + m + m
+    if got % 1000 == 0 { mine.add(junk) }
+}
+print(got, bytes, len(mine))
+print(a.wait())
+print(b.wait())
+print(sum(c.wait().otherwise([])))
+f.wait()
+g1.wait()
+g2.wait()
+print(sh.get())
+print(len(threads.parallel(build_list(2000), churn_one)))

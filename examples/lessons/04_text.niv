@@ -1,0 +1,12 @@
+# Lesson 4 - Text
+
+let first = "Namaste"
+let second = "India"
+print(first + " " + second)      # + joins text
+
+let word = "Niv"
+print(word, "has", len(word), "letters")
+
+# Numbers cannot be joined to text directly. Use text() first.
+let score = 42
+print("Score: " + text(score))

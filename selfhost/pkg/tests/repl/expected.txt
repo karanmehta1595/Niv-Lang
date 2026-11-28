@@ -1,0 +1,127 @@
+== t10_ask.in
+n? The program stopped: ask(): the input ended (nobody typed anything)
+2
+name? The program stopped: ask(): the input ended (nobody typed anything)
+4
+exit 0
+== t11_more.in
+60
+a{b
+close } and ( inside
+A
+B
+C
+error: input m of grade is Int, but this is String
+error: grade needs 1 input(s) but gets 2
+3
+some(5)
+3
+B
+exit 0
+== t1_basics.in
+3
+10
+hi there
+6
+Hello Karan
+16
+2
+2.5
+exit 0
+== t2_defs.in
+42
+6
+3
+12
+14
+hi Asha
+exit 0
+== t3_multiline.in
+big
+small
+i is 1
+i is 2
+i is 3
+10
+meow
+9
+{ not open
+exit 0
+== t4_errors.in
+error: expression ends too early
+error: 'unknown_thing' is not defined (a variable lives only inside the block where it was created)
+error: this value is String but you wrote Int
+error: cannot use '+' between Int and String (use text(x) to turn a value into String)
+error: unknown function 'nothing_here'
+The program stopped: a whole number was divided by zero - check the number before dividing
+The program stopped: [1, 2, 3] has 3 item(s), but you asked for item 10 (counting from 0, and -1 is the last)
+error: unknown function 'nothing_here'
+5
+2
+exit 0
+== t5_lists.in
+[3, 1, 2, 9]
+[1, 2, 3, 9]
+4
+some(9)
+[3, 1, 2, 9]
+{}
+5!
+exit 0
+== t6_once.in
+printed once
+1
+second print
+loop 0
+loop 1
+2
+exit 0
+== t7_meta.in
+niv repl - write a line and press Enter; the result is shown
+  let x = 5              a variable: it stays for the next lines
+  x * 2                  a value: it is shown
+  fn twice(n) -> n * 2   fn / struct / enum / const / import stay too (the same name again = the new one)
+  fn show(n) {           a line that opens { ( or [ goes on until it is closed
+  up / down              the lines written before        Ctrl-C  forget the line you are writing
+  help                   this text                        exit (or Ctrl-D)  leave
+A mistake only forgets that line; the old lines run again every time (their output is hidden).
+A line cannot read the keyboard (ask, said): its input is closed.
+A line that never ends can only be stopped with Ctrl-C, and that leaves the repl too.
+2
+exit 0
+== t8_import.in
+ok("from repl\n")
+3
+4
+exit 0
+== t9_end_of_input.in
+error: a block is not closed   write } at its end
+exit 0
+== terminal (scenario.py)
+PASS banner and prompt
+PASS a value
+PASS let
+PASS the variable stays
+PASS up arrow brings the last line back
+PASS home, delete, a new letter
+PASS backspace
+PASS history: 25
+PASS history: 36
+PASS up up down gives the last line
+PASS left arrow, a letter in the middle
+PASS end key
+PASS Ctrl-C forgets the line
+PASS the forgotten line is gone
+PASS no mistake from the forgotten line
+PASS many lines: open
+PASS many lines: body
+PASS many lines: close
+PASS many lines: call
+PASS paste of two lines at once
+PASS paste: first line also ran
+PASS Hindi letters
+PASS a mistake does not stop the repl
+PASS after a mistake
+PASS help
+PASS Ctrl-D leaves with code 0
+PASS history saved in a file

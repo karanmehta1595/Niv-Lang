@@ -1,0 +1,8 @@
+let win = ui_window("Calc", 300.0, 400.0)
+win.buttons.add(ui_button("7", 10.0, 10.0, 50.0, 50.0))
+win.buttons.add(ui_button("8", 70.0, 10.0, 50.0, 50.0))
+print(ui_describe(win))
+print(ui_button_at(win, 75.0, 20.0))
+print(ui_button_at(win, 250.0, 300.0))
+print(ui_color_text(ui_hex("#1C1C1E")))
+print(ui_color_text(ui_hex("zz")))

@@ -1,0 +1,66 @@
+# Lesson 18: more things a match can do.
+# Every case uses { }. A case may sit on the line below its value, too.
+
+enum Shape {
+    Circle(r: Float)
+    Rect(w: Float, h: Float)
+    Empty
+}
+
+# 1. a case with 'if' only counts when the condition is true
+fn describe(s: Shape) {
+    match s {
+        Circle(r) if r > 5.0 { print("big circle {r}") }
+        Circle(r) { print("small circle {r}") }
+        Rect(w, h) if w == h { print("square") }
+        Rect(w, h) { print("rectangle {w} x {h}") }
+        Empty { print("nothing") }
+    }
+}
+describe(Circle(9.0))     # big circle 9.0
+describe(Circle(2.0))     # small circle 2.0
+describe(Rect(3.0, 3.0))  # square
+describe(Empty)           # nothing
+
+# 2. a range: both ends count (90..100 means 90 and 100 too)
+let marks = 95
+match marks {
+    90..100 { print("A") }
+    80..89 { print("B") }
+    err { print("C") }
+}
+
+# 3. "is it this choice?" - one question, with an optional else
+let s = Rect(1.0, 2.0)
+if s is Rect(w, h) {
+    print("area {w * h}")
+} else {
+    print("not a rectangle")
+}
+
+# 4. look at two values together
+let a = 0
+let b = 5
+match (a, b) {
+    (0, 0) { print("both zero") }
+    (0, y) { print("first is zero, second is {y}") }
+    err { print("something else") }
+}
+
+# 5. a case can give the value a name, and a tuple case can hold ranges and Strings
+let n = 7
+match n {
+    0 { print("zero") }
+    k if k > 5 { print("big {k}") }
+    k { print("small {k}") }
+}
+let who = "Karan"
+match (who, n) {
+    ("Raj", _) { print("hi Raj") }
+    (name, 1..9) { print("{name} and a small number") }
+    err { print("other") }
+}
+match (who, n) {
+    (name, k) if k > 5 and name == "Karan" { print("{name} has a big number") }
+    (name, k) { print("{name} {k}") }
+}

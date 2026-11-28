@@ -1,0 +1,2043 @@
+######## the four sides and the center
+== left panel: fixed size
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  fixed size: 120
+  color: none (transparent)
+exit 0
+== every side, claim in the order written (the window is 800 x 600)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 5  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  fixed size: 40
+  color: none (transparent)
+panel 2: panel left, claim
+  rect: 0 40 100 560
+  fixed size: 100
+  color: none (transparent)
+panel 3: panel right, claim
+  rect: 740 40 60 560
+  fixed size: 60
+  color: none (transparent)
+panel 4: panel bottom, claim
+  rect: 100 570 640 30
+  fixed size: 30
+  color: none (transparent)
+panel 5: panel center, claim
+  rect: 100 40 640 530
+  color: none (transparent)
+exit 0
+== a smaller window: size 400 300
+window 1
+  title: none
+  titlebar: shown
+  size: 400 x 300
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 400 x 300)
+panel 1: panel left, claim
+  rect: 0 0 100 300
+  fixed size: 100
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 100 0 300 300
+  color: none (transparent)
+exit 0
+== a panel bigger than what is left is cut to it
+window 1
+  title: none
+  titlebar: shown
+  size: 200 x 100
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 200 x 100)
+panel 1: panel left, claim
+  rect: 0 0 150 100
+  fixed size: 150
+  color: none (transparent)
+panel 2: panel right, claim
+  rect: 150 0 50 100
+  fixed size: 150
+  color: none (transparent)
+exit 0
+== free: measured from the whole window, takes no room (claim written out is the default)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 100 600
+  fixed size: 100
+  color: none (transparent)
+panel 2: panel top, free
+  rect: 0 0 800 50
+  fixed size: 50
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 100 0 700 600
+  color: none (transparent)
+exit 0
+== free right and bottom ignore the left / top panels
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 5  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 100 600
+  fixed size: 100
+  color: none (transparent)
+panel 2: panel top, claim
+  rect: 100 0 700 40
+  fixed size: 40
+  color: none (transparent)
+panel 3: panel right, free
+  rect: 730 0 70 600
+  fixed size: 70
+  color: none (transparent)
+panel 4: panel bottom, free
+  rect: 0 580 800 20
+  fixed size: 20
+  color: none (transparent)
+panel 5: panel center, free
+  rect: 0 0 800 600
+  color: none (transparent)
+exit 0
+######## sizes
+== range clamps the fixed size
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 200 600
+  fixed size: 300
+  range: 120 .. 200
+  size now: 200  (drag the right edge, the grab strip is 196 0 8 600)
+  color: none (transparent)
+panel 2: panel right, claim
+  rect: 749.50 0 50.50 600
+  fixed size: 10
+  range: 50.50 .. 480
+  size now: 50.50  (drag the left edge, the grab strip is 745.50 0 8 600)
+  color: none (transparent)
+exit 0
+== range alone: the panel starts at its smallest size
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  range: 120 .. 480
+  size now: 120  (drag the right edge, the grab strip is 116 0 8 600)
+  color: none (transparent)
+exit 0
+== numbers can be names and calculations
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 90 600
+  fixed size: 90
+  color: none (transparent)
+panel 2: panel top, claim
+  rect: 90 0 710 50
+  fixed size: 50
+  color: none (transparent)
+exit 0
+######## look
+== frame words: frame(true)  frame(false)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  frame: false
+  color: none (transparent)
+panel 2: panel top, claim
+  rect: 10 0 790 10
+  fixed size: 10
+  frame: true
+  color: none (transparent)
+panel 3: panel bottom, claim
+  rect: 10 590 790 10
+  fixed size: 10
+  frame: false
+  color: none (transparent)
+exit 0
+== color: light(..) dark(..), a text, rgb, rgba
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 5  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: light #F2F2F7, dark #2C2C2E
+panel 2: panel right, claim
+  rect: 790 0 10 600
+  fixed size: 10
+  color: #336699
+panel 3: panel top, claim
+  rect: 10 0 780 10
+  fixed size: 10
+  color: #0A141E
+panel 4: panel bottom, claim
+  rect: 10 590 780 10
+  fixed size: 10
+  color: #0A141E alpha 40
+panel 5: panel center, claim
+  rect: 10 10 780 580
+  color: light #FFFFFF, dark #000000 alpha 40
+exit 0
+== color from a variable (a colour text)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: #1C1C1E
+exit 0
+== if is_dark / if is_light: the system is light
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: #FFFFFF
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: #999999
+exit 0
+== if is_dark / if is_light (system dark)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: #1C1C1E
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: #000000
+exit 0
+== opacity (0 = nothing shows, over 100 counts as 100)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: #336699
+  opacity: 0
+panel 2: panel right, claim
+  rect: 790 0 10 600
+  fixed size: 10
+  color: #336699
+  opacity: 55.50
+panel 3: panel top, claim
+  rect: 10 0 780 10
+  fixed size: 10
+  color: #336699
+  opacity: 100
+exit 0
+== stroke: one width, four widths, some sides
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 4  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: none (transparent)
+  stroke: top 1.50 left 1.50 bottom 1.50 right 1.50
+panel 2: panel right, claim
+  rect: 790 0 10 600
+  fixed size: 10
+  color: none (transparent)
+  stroke: top 1 left 2 bottom 3 right 4
+panel 3: panel top, claim
+  rect: 10 0 780 10
+  fixed size: 10
+  color: none (transparent)
+  stroke: top 1.20 left 0 bottom 1.10 right 0
+panel 4: panel bottom, claim
+  rect: 10 590 780 10
+  fixed size: 10
+  color: none (transparent)
+  stroke: top 0 left 0 bottom 0 right 3
+  stroke color: #FF0000 alpha 50
+exit 0
+== stroke color: light(..) dark(..)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: none (transparent)
+  stroke: top 1 left 1 bottom 1 right 1
+  stroke color: light #000000, dark #FFFFFF
+exit 0
+== radius: one number, the corners by name (short and long names)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 4  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: none (transparent)
+  radius: tl 12 tr 12 bl 12 br 12
+panel 2: panel right, claim
+  rect: 790 0 10 600
+  fixed size: 10
+  color: none (transparent)
+  radius: tl 8 tr 0 bl 0 br 12
+panel 3: panel top, claim
+  rect: 10 0 780 10
+  fixed size: 10
+  color: none (transparent)
+  radius: tl 1 tr 2 bl 3 br 4
+panel 4: panel bottom, claim
+  rect: 10 590 780 10
+  fixed size: 10
+  color: none (transparent)
+  radius: tl 0 tr 0 bl 0 br 6.50
+exit 0
+== padding: the sides you write (the content is inside)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 12 8 108 592
+  fixed size: 120
+  color: none (transparent)
+  padding: left 12 right 0 top 8 bottom 0
+panel 2: panel center, claim
+  rect: 121 3 677 593
+  color: none (transparent)
+  padding: left 1 right 2 top 3 bottom 4
+exit 0
+== everything in one line
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, free
+  rect: 12 8 108 592
+  fixed size: 120
+  range: 100 .. 300
+  size now: 120  (drag the right edge, the grab strip is 116 8 8 592)
+  frame: false
+  color: light #F2F2F7, dark #2C2C2E
+  opacity: 80
+  stroke: top 1.20 left 0 bottom 1.10 right 0
+  stroke color: #FF0000
+  radius: tl 12 tr 12 bl 12 br 12
+  padding: left 12 right 0 top 8 bottom 0
+exit 0
+== one panel over several lines, with a comment between
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  fixed size: 120
+  color: #336699
+  radius: tl 6 tr 6 bl 6 br 6
+exit 0
+######## where the blocks are
+== nivui before the window block
+window 1
+  title: "after"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 77 600
+  fixed size: 77
+  color: none (transparent)
+exit 0
+== nivui inside the window block, and two nivui blocks
+before
+window 1
+  title: "in"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 11 600
+  fixed size: 11
+  color: none (transparent)
+panel 2: panel right, claim
+  rect: 778 0 22 600
+  fixed size: 22
+  color: none (transparent)
+after
+exit 0
+== an empty nivui and no panels: nothing changes
+window 1
+  title: "x"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== a window without nivui prints no panels
+window 1
+  title: "plain"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+exit 0
+== panels in an if: the if becomes visible (BOARD co)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  visible: false (no room, nothing drawn)
+  rect: 0 0 0 0
+  fixed size: 10
+  color: none (transparent)
+panel 2: panel left, claim
+  rect: 0 0 20 600
+  fixed size: 20
+  color: none (transparent)
+exit 0
+######## mistakes
+== nivui with panels, no window
+error: nivui { ... } has panels, but there is no window { ... } in this file to hold them
+ --> one.niv:1
+  |
+1 | nivui {
+  | ^^^^^^^
+  |
+  = help: write  window { }  too
+
+exit 1
+== nivui with panels in src/other.niv (not the main file): works since Karan (bd), 26 Nov
+warning: function `helper` is never used
+ --> ./src/other.niv:4
+  |
+3 | }
+4 | fn helper() -> Int {
+  | ^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: remove it, or call it somewhere
+
+niv: 1 warning (the program still runs)
+
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: none (transparent)
+exit 0
+== nivui in three files: more.niv, ui.niv, then main.niv last
+window 1
+  title: none
+  titlebar: shown
+  size: 500 x 300
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 500 x 300)
+panel 1: panel top, claim
+  rect: 0 0 500 30
+  fixed size: 30
+  color: #0000FF
+panel 2: panel left, claim
+  rect: 0 30 100 270
+  fixed size: 100
+  color: #FF0000
+panel 3: panel center, claim
+  rect: 100 30 400 270
+  color: #00FF00
+exit 0
+== nivui in ui.niv, main.niv has no window
+error: nivui { ... } has panels, but there is no window { ... } in this file to hold them
+  = help: write  window { }  too
+
+exit 1
+== empty nivui in ui.niv
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: none (transparent)
+exit 0
+== no side
+error: Panel needs its side first, like  Panel(left, fixed size 120)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel()
+  |     ^^^^^^^
+  |
+  = help: the side first: left, right, top, bottom or center
+
+exit 1
+== bad side
+error: the first thing in Panel( ) is its side: left, right, top, bottom or center
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(middle, fixed size 10)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: like  Panel(left, fixed size 120)  - the side first: left, right, top, bottom or center
+
+exit 1
+== side first
+error: the first thing in Panel( ) is its side: left, right, top, bottom or center
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(fixed size 10, left)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: like  Panel(left, fixed size 120)  - the side first: left, right, top, bottom or center
+
+exit 1
+== left panel without a size
+error: a left panel needs its size:  fixed size N  (or  range (min, max) ), like  Panel(left, fixed size 120)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left)
+  |     ^^^^^^^^^^^
+
+exit 1
+== center panel with a size
+error: a center panel takes all the room that is left
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(center, fixed size 10)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: fixed size is for left / right (width) and top / bottom (height)
+
+exit 1
+== center panel with a range
+error: range of a center panel is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(center, range (1, 2))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how it works (range is for left / right / top / bottom panels for now)
+
+exit 1
+== fixed alone
+error: write  fixed size 120  (the two words together)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed 10)
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== fixed size without a number
+error: fixed size needs a number (the width of a left / right panel, the height of a top / bottom panel)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== fixed size with text
+error: fixed size wants a number, but this is text
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size "10")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== fixed size with two numbers
+error: fixed size takes one number (the width of a left / right panel, the height of a top / bottom panel), not 2 things (a calculation goes in ( ))
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10 20)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== range without brackets
+error: write  range (min, max)  with the two numbers in ( ), like  range (120, 480)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, range 10 20)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== range with three numbers
+error: range takes two numbers (min, max), not 3
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, range (10, 20, 30))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: like  range (120, 480)
+
+exit 1
+== range with the big number first (message at run time)
+nivui: range (300.0, 20.0) has the biggest number first - write range (smallest, biggest)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 0 600
+  color: none (transparent)
+exit 0
+== word written twice
+error: 'fixed size' is written twice in this Panel
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, fixed size 20)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== frame without brackets
+error: write  frame(true)  or  frame(false)  ; what frame shows is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, frame)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== frame(None)
+error: write  frame(true)  or  frame(false)  ; what frame shows is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, frame(None))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== !color
+error: !color is not a panel word
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, !color)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: panels have no ! words (frame is written frame(true) or frame(false))
+
+exit 1
+== !frame is not written any more
+error: !frame is not written
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, !frame)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: frame is off by default; write  frame(true)  to turn it on (or  frame(false) )
+
+exit 1
+== color without a value
+error: color needs a colour, like  color light("F2F2F7") dark("2C2C2E")   or  color "#1C1C1E"   or  color rgba(28, 28, 30, 80)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, color)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== color: not a colour
+error: color "red" is not a colour: write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, color "red")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== color: only light
+error: color needs both  light(..)  and  dark(..)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, color light("FFFFFF"))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: for one colour in both modes write  color "1C1C1E"
+
+exit 1
+== color: default is not decided for panels
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: light #FFFFFF, dark #121213
+exit 0
+== color: rgb with 4 numbers
+error: rgb needs 3 numbers (red, green, blue), not 4
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, color rgb(1, 2, 3, 4))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== color: alpha over 100
+error: alpha 200 is not between 0 and 100 (alpha is 0 to 100, not 255)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, color rgba(1, 2, 3, 200))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== opacity without a number
+error: opacity needs a number from 0 to 100 (0 = nothing shows)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, opacity)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== opacity with text
+error: opacity wants a number, but this is text
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, opacity "50")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== stroke without a value
+error: stroke takes one width (all sides), or  stroke (top, left, bottom, right),  or  stroke top 1.2 bottom 1.1  (only the sides you write)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, stroke)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== stroke with three numbers
+error: stroke ( ) takes 4 widths, not 3
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, stroke (1, 2, 3))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: in the order top, left, bottom, right
+
+exit 1
+== stroke top written twice
+error: stroke top is written twice
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, stroke top 1 top 2)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== stroke side without a number
+error: stroke top needs a number before the next word 'bottom'
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, stroke top bottom 2)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== stroke: a wrong side word
+error: stroke knows only  top  left  bottom  right  after a side word, not 'middle'
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, stroke top 1 middle 2)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: like  stroke top 1.2 bottom 1.1
+
+exit 1
+== radius with four numbers in a row
+error: four numbers in a row are not used for a panel (the order is not the same as for the window)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, radius 1 2 3 4)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write the corners by name:  radius tl 8 tr 4 bl 0 br 12
+
+exit 1
+== radius without a value
+error: radius takes one number (all corners), or the corners by name:  radius tl 8 tr 4 bl 0 br 12  (the corners you do not write are 0)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, radius)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== radius: a wrong corner
+error: radius knows the corners  tl tr bl br  (or topleft topright bottomleft bottomright), not 'middle'
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, radius tl 1 middle 2)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== radius corner written twice
+error: radius topleft is written twice
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, radius tl 1 topleft 2)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== padding with four numbers in a row (not used)
+error: padding takes one number in px for all four sides (single sides: padding left 12 top 8), not 4 things (a calculation goes in ( ))
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, padding 1 2 3 4)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== padding: one number and a side word
+error: padding takes one number in px for all four sides (single sides: padding left 12 top 8), not 3 things (a calculation goes in ( ))
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, padding 10 left 5)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== padding: nothing after it
+error: padding is one number for all four sides (padding 10) or its sides written out
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, padding)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: like  padding left 12 top 8  (left right top bottom; a side you do not write is 0)
+
+exit 1
+== padding: a negative number
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 10 600
+  fixed size: 10
+  color: none (transparent)
+  padding: left 0 right 0 top 0 bottom 0
+exit 0
+== padding: a wrong side
+error: padding knows  left right top bottom , not 'middle'
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, padding left 1 middle 2)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: like  padding left 12 top 8
+
+exit 1
+== free with something after it
+error: free takes nothing after it
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, free 3)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== not decided: center_x
+error: the center words of a panel (center x / center_x ...) are not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, center_x)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how to write them
+
+exit 1
+== not decided: center x
+error: the center words of a panel (center x / center_x ...) are not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, center x)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how to write them
+
+exit 1
+== not decided: scroll
+error: scroll of a panel is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, scroll)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how to write it
+
+exit 1
+== not decided: shadow
+error: shadow of a panel is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, shadow)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how to write it
+
+exit 1
+== not decided: glass
+error: glass of a panel is not decided yet (BOARD: Q10 glass vs button is open)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, glass)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== not a panel word: gap
+error: gap is not a panel word: a panel is not a layout (gap and alignment belong to horizontal / vertical)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, gap 4)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== outpanel is read, but not decided
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+window with the open outpanels: 810 x 600 (content 800 x 600)
+panels: 1  (laid out in an area of 810 x 600)
+panel 1: outpanel left, open
+  rect: 0 0 10 600
+  fixed size: 10
+  color: none (transparent)
+exit 0
+== outpanel with a mistake shows the mistake first
+error: fixed size needs a number (the width of a left / right panel, the height of a top / bottom panel)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     OutPanel(left, fixed size)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== unknown word with a did-you-mean
+error: 'colour' is not a panel word. Did you mean  color ? The panel words are: fixed size, range (min, max), frame(true) / frame(false), color, opacity, stroke, stroke color, radius, padding, free, claim, visible (before .show { })
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, colour "ff0000")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== unknown word: opacitty
+error: 'opacitty' is not a panel word. Did you mean  opacity ? The panel words are: fixed size, range (min, max), frame(true) / frame(false), color, opacity, stroke, stroke color, radius, padding, free, claim, visible (before .show { })
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, opacitty 5)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== a panel word that is not at the start of a line
+error: Panel(..) is written on a line of its own in nivui { }
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     let x = Panel(left, fixed size 10)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== panel not closed
+error: nivui is not closed
+ --> one.niv:2
+  |
+1 | window { }
+2 | nivui {
+  | ^^^^^^^
+  |
+  = help: write } at its end
+
+exit 1
+== a comma too many
+error: a panel word is missing between two commas
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, , fixed size 10)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Ui { } still gets the old message
+error: the block 'Ui { }' is now called 'nivui { }' (Karan, 26 Nov)
+ --> one.niv:2
+  |
+1 | window { }
+2 | Ui {
+  | ^^^^
+
+exit 1
+######## padding with one number (Karan bw): all four sides
+== padding 10 = 10 px on every side
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 10 10 100 580
+  fixed size: 120
+  color: none (transparent)
+  padding: left 10 right 10 top 10 bottom 10
+panel 2: panel center, claim
+  rect: 130 10 660 580
+  color: none (transparent)
+  padding: left 10 right 10 top 10 bottom 10
+exit 0
+== padding 10.5 and a variable
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 10.50 10.50 99 579
+  fixed size: 120
+  color: none (transparent)
+  padding: left 10.50 right 10.50 top 10.50 bottom 10.50
+panel 2: panel center, claim
+  rect: 126 6 668 588
+  color: none (transparent)
+  padding: left 6 right 6 top 6 bottom 6
+exit 0
+== padding words still work, and give the same as one number
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 10 10 100 580
+  fixed size: 120
+  color: none (transparent)
+  padding: left 10 right 10 top 10 bottom 10
+panel 2: panel center, claim
+  rect: 130 10 660 580
+  color: none (transparent)
+  padding: left 10 right 10 top 10 bottom 10
+exit 0
+== padding bigger than the panel: the panel is 0 wide, nothing breaks
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 20 20 0 560
+  fixed size: 30
+  color: none (transparent)
+  padding: left 20 right 20 top 20 bottom 20
+exit 0
+######## range panel: drag the inner edge (Karan bv, bi, bm) - no window, the drag is pretended with NV_PNL_DRAG
+== range panel, not dragged: starts at the smallest size, and says which edge is the handle
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 5  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  range: 120 .. 480
+  size now: 120  (drag the right edge, the grab strip is 116 0 8 600)
+  color: none (transparent)
+panel 2: panel right, claim
+  rect: 700 0 100 600
+  range: 100 .. 300
+  size now: 100  (drag the left edge, the grab strip is 696 0 8 600)
+  color: none (transparent)
+panel 3: panel top, claim
+  rect: 120 0 580 40
+  range: 40 .. 90
+  size now: 40  (drag the bottom edge, the grab strip is 120 36 580 8)
+  color: none (transparent)
+panel 4: panel bottom, claim
+  rect: 120 570 580 30
+  range: 30 .. 60
+  size now: 30  (drag the top edge, the grab strip is 120 566 580 8)
+  color: none (transparent)
+panel 5: panel center, claim
+  rect: 120 40 580 530
+  color: none (transparent)
+exit 0
+== left panel (empty): its RIGHT edge, to the right = wider (drag 1:+80,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 200 600
+  range: 120 .. 480
+  size now: 200  (drag the right edge, the grab strip is 196 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 200 0 600 600
+  color: none (transparent)
+exit 0
+== left panel: moving the edge to the left = narrower, never under the smallest (drag 1:-500,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  range: 120 .. 480
+  size now: 120  (drag the right edge, the grab strip is 116 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 120 0 680 600
+  color: none (transparent)
+exit 0
+== left panel: never over the biggest (drag 1:+9999,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 480 600
+  range: 120 .. 480
+  size now: 480  (drag the right edge, the grab strip is 476 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 480 0 320 600
+  color: none (transparent)
+exit 0
+== right panel (empty): its LEFT edge, to the left = wider (drag 1:-70,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel right, claim
+  rect: 630 0 170 600
+  range: 100 .. 300
+  size now: 170  (drag the left edge, the grab strip is 626 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 0 630 600
+  color: none (transparent)
+exit 0
+== right panel: to the right = narrower, clamped (drag 1:+999,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel right, claim
+  rect: 700 0 100 600
+  range: 100 .. 300
+  size now: 100  (drag the left edge, the grab strip is 696 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 0 700 600
+  color: none (transparent)
+exit 0
+== top panel (empty): its BOTTOM edge, down = taller (drag 1:0,+25)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 65
+  range: 40 .. 90
+  size now: 65  (drag the bottom edge, the grab strip is 0 61 800 8)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 65 800 535
+  color: none (transparent)
+exit 0
+== top panel: up = shorter, clamped (drag 1:0,-500)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel top, claim
+  rect: 0 0 800 40
+  range: 40 .. 90
+  size now: 40  (drag the bottom edge, the grab strip is 0 36 800 8)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 40 800 560
+  color: none (transparent)
+exit 0
+== bottom panel (empty): its TOP edge, up = taller (drag 1:0,-20)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel bottom, claim
+  rect: 0 550 800 50
+  range: 30 .. 60
+  size now: 50  (drag the top edge, the grab strip is 0 546 800 8)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 0 800 550
+  color: none (transparent)
+exit 0
+== bottom panel: down = shorter, clamped (drag 1:0,+500)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel bottom, claim
+  rect: 0 570 800 30
+  range: 30 .. 60
+  size now: 30  (drag the top edge, the grab strip is 0 566 800 8)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 0 0 800 570
+  color: none (transparent)
+exit 0
+== a drag along the wrong axis changes nothing (drag 1:0,+300 2:+300,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 3  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  range: 120 .. 480
+  size now: 120  (drag the right edge, the grab strip is 116 0 8 600)
+  color: none (transparent)
+panel 2: panel top, claim
+  rect: 120 0 680 40
+  range: 40 .. 90
+  size now: 40  (drag the bottom edge, the grab strip is 120 36 680 8)
+  color: none (transparent)
+panel 3: panel center, claim
+  rect: 120 40 680 560
+  color: none (transparent)
+exit 0
+== two drags in a row add up (then clamp) (drag 1:+100,0 1:+100,0 1:-50,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 270 600
+  range: 120 .. 480
+  size now: 270  (drag the right edge, the grab strip is 266 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 270 0 530 600
+  color: none (transparent)
+exit 0
+== four range panels dragged at once, with padding and color (drag 1:+30,0 2:-30,0 3:0,+10 4:0,-10)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 5  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 5 5 120 590
+  range: 100 .. 200
+  size now: 130  (drag the right edge, the grab strip is 121 5 8 590)
+  color: #336699
+  padding: left 5 right 5 top 5 bottom 5
+panel 2: panel right, claim
+  rect: 675 5 120 590
+  range: 100 .. 200
+  size now: 130  (drag the left edge, the grab strip is 671 5 8 590)
+  color: #993366
+  padding: left 5 right 5 top 5 bottom 5
+panel 3: panel top, claim
+  rect: 130 0 540 50
+  range: 40 .. 80
+  size now: 50  (drag the bottom edge, the grab strip is 130 46 540 8)
+  color: none (transparent)
+panel 4: panel bottom, claim
+  rect: 130 550 540 50
+  range: 40 .. 80
+  size now: 50  (drag the top edge, the grab strip is 130 546 540 8)
+  color: none (transparent)
+panel 5: panel center, claim
+  rect: 130 50 540 500
+  color: none (transparent)
+exit 0
+== the dragged size stays when the window is small: it is cut to what is left (drag 1:+300,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 300 x 200
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 300 x 200)
+panel 1: panel left, claim
+  rect: 0 0 300 200
+  range: 50 .. 400
+  size now: 350  (drag the right edge, the grab strip is 296 0 8 200)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 300 0 0 200
+  color: none (transparent)
+exit 0
+== a fixed size panel with a range: the drag starts at the fixed size (drag 1:+10,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 210 600
+  fixed size: 200
+  range: 150 .. 250
+  size now: 210  (drag the right edge, the grab strip is 206 0 8 600)
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 210 0 590 600
+  color: none (transparent)
+exit 0
+== no range = no handle, a drag changes nothing (drag 1:+80,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  fixed size: 120
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 120 0 680 600
+  color: none (transparent)
+exit 0
+== range with the same two numbers = nothing to drag (drag 1:+80,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  range: 120 .. 120
+  color: none (transparent)
+panel 2: panel center, claim
+  rect: 120 0 680 600
+  color: none (transparent)
+exit 0
+== a drag of a panel that does not exist is ignored (drag 7:+80,0)
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, claim
+  rect: 0 0 120 600
+  range: 120 .. 480
+  size now: 120  (drag the right edge, the grab strip is 116 0 8 600)
+  color: none (transparent)
+exit 0
+== range on a center panel: not decided (Karan will say)
+error: range of a center panel is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(center, range (100, 200))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how it works (range is for left / right / top / bottom panels for now)
+
+exit 1
+== fixed size on a center panel
+error: a center panel takes all the room that is left
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(center, fixed size 100)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: fixed size is for left / right (width) and top / bottom (height)
+
+exit 1
+== range on a free panel is a handle too
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel left, free
+  rect: 0 0 100 600
+  range: 100 .. 200
+  size now: 100  (drag the right edge, the grab strip is 96 0 8 600)
+  color: none (transparent)
+exit 0
+######## shadow: a panel has none (Karan bs)
+== no shadow word: a panel draws no shadow, the word gives its plain message
+error: shadow of a panel is not decided yet
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Panel(left, fixed size 10, shadow)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Karan will say how to write it
+
+exit 1
+######## build, then run
+built TMP/bprog
+window 1
+  title: none
+  titlebar: shown
+  size: 500 x 400
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 2  (laid out in an area of 500 x 400)
+panel 1: panel left, claim
+  rect: 0 0 100 400
+  fixed size: 100
+  color: #336699
+panel 2: panel center, claim
+  rect: 100 0 400 400
+  color: none (transparent)
+exit 0

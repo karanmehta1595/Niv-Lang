@@ -1,0 +1,2 @@
+import { threads }
+let t = threads.spawn(5)

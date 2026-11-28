@@ -1,0 +1,41 @@
+# Lesson 31: json, hash and base64
+import { json, hash, base64 }
+
+# A plain brace inside a text is written \{ and \}  (and a quote inside is \")
+let text = "\{\"name\": \"Karan\", \"age\": 30, \"home\": \{\"city\": \"Indore\"\}, \"langs\": [\"hi\", \"en\"]\}"
+
+# json.parse gives a Result: ok(Json) or fail(why)
+match json.parse(text) {
+    ok j {
+        # get_text / get_int / get_float / get_bool take a name, or names joined by dots
+        print(j.get_text("name"), j.get_int("age"))           # some("Karan") some(30)
+        print(j.get_text("home.city"), j.get_text("langs.1")) # some("Indore") some("en")
+        print(j.get_text("nothing"))                          # none  (it is not there)
+        # walk a list
+        for item in j.dig("langs").otherwise(json.null()).items() {
+            print("language", item.as_text())
+        }
+        print(j.keys())            # ["name", "age", "home", "langs"]
+        print(j.pretty())          # nice lines
+    }
+    fail why { print("bad json:", why) }
+}
+print(json.parse("[1, 2,"))        # fail("not valid json at line 1, column 7: ...")
+
+# json.write turns your own values into json text
+struct Person {
+    name
+    langs: List of String
+    score: Option of Float
+}
+let p = Person("Neha", ["hi", "en"], some(9.5))
+print(json.write(p))               # {"name":"Neha","langs":["hi","en"],"score":9.5}
+print(json.write({"a": 1, "b": 2}))
+
+# hash: a code for a text (same text -> same code)
+print(hash.sha256("abc"))
+print(hash.md5("abc"))
+
+# base64: text <-> safe letters
+let code = base64.encode("Hello, Niv!")
+print(code, base64.decode(code))   # SGVsbG8sIE5pdiE= ok("Hello, Niv!")

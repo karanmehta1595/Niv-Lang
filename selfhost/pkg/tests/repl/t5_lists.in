@@ -1,0 +1,10 @@
+let nums = [3, 1, 2]
+nums.add(9)
+nums
+sorted(nums)
+len(nums)
+nums.pop()
+nums
+let m: Map of String to Int = {}
+m
+text(5) + "!"

@@ -1,0 +1,22 @@
+# Lesson 6 - Loops
+# A loop repeats lines.
+
+# 0..5 means 0,1,2,3,4 (the last number is not included)
+for i in 0..5 {
+    print("i is", i)
+}
+
+# 1..=5 means 1,2,3,4,5 (the last number is included)
+let total = 0
+for n in 1..=5 {
+    total += n
+}
+print("1 + 2 + 3 + 4 + 5 =", total)
+
+# while repeats as long as the condition is true
+let count = 3
+while count > 0 {
+    print("countdown", count)
+    count -= 1
+}
+print("Go!")

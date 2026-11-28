@@ -1,0 +1,1 @@
+error 1: input y of vec2 is Float, but this is Bool

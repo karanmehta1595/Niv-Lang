@@ -1,0 +1,8 @@
+import { threads }
+fn boom(x: Int) -> Int {
+    if x > 1 { panic("too big") }
+    x
+}
+fn crash_div(a: Int, b: Int) -> Int { a / b }
+print(threads.spawn(boom, 5).wait())
+print(threads.spawn(crash_div, 1, 0).wait())

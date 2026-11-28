@@ -1,0 +1,779 @@
+# Niv compiler written in Niv - B13 containers: the words  Space  Layer  Card  Toolbar (SToolbar, ToolbarLeft / Center / Right)  Split  Tabs  Alert  SAlert  Sheet  Popover  Settings.
+# Every one of them is built from the words that are already there (Panel, Layout, GroupButtons, Rect, Text, Window, Key): this file only turns the short word into those words,
+# so what runs (and what the Mac draws) is the same engine as for the words written by hand.  The expansion is written as a small text with a few holes (XA1, XA2 ..) and the body
+# of the container (XBODY); the text is cut into tokens by the lexer and the holes are filled with the tokens the person wrote.   LB / RB in the text mean the two curly brackets.
+# uiwords.niv calls  cw_at(..)  for a word of cw_words(); the result is the tokens that replace  Word(..).show { .. }  (done = the body is already looked at, else the caller looks at it again).
+
+struct CwR {
+    hit: Bool
+    toks: List of Token
+    err: String
+    line: Int
+    close: Int
+    done: Bool
+}
+
+fn cw_words() -> List of String {
+    ["Space", "Layer", "Card", "Toolbar", "SToolbar", "ToolbarLeft", "ToolbarCenter", "ToolbarRight", "ToolbarVStart", "ToolbarVCenter", "ToolbarVEnd", "Split", "Tabs", "Alert", "SAlert", "Sheet", "Popover", "Settings"]
+}
+
+fn cw_no() -> CwR {
+    let none: List of Token = []
+    CwR(false, none, "", 0, 0, false)
+}
+
+fn cw_fail(msg: String, line: Int) -> CwR {
+    let none: List of Token = []
+    CwR(true, none, msg, line, 0, false)
+}
+
+# a small piece of Niv text -> tokens, all on line ln.  LB / RB = the curly brackets
+fn cw_lx(src: String, ln: Int) -> List of Token {
+    let raw = lex_from(src, ln)
+    let out: List of Token = []
+    for t in raw {
+        if t.kind == "Word" and t.text == "LB" {
+            out.add(Token("Sym", lb(), ln))
+        } else if t.kind == "Word" and t.text == "RB" {
+            out.add(Token("Sym", rb(), ln))
+        } else {
+            out.add(Token(t.kind, t.text, ln))
+        }
+    }
+    out
+}
+
+# a text with holes: one text per line (each line gets its own line number from base on, so the statements stay apart), XA1 .. XAn = subs[0] .. subs[n-1] (put on the line of the hole),
+# XBODY = the tokens of the body (they keep their own lines)
+fn cw_tpl(lines: List of String, base: Int, subs: List of List of Token, body: List of Token) -> List of Token {
+    let out: List of Token = []
+    let ln = base
+    for src in lines {
+        let raw = lex_from(src, ln)
+        for t in raw {
+            if t.kind == "Word" and t.text == "LB" {
+                out.add(Token("Sym", lb(), ln))
+            } else if t.kind == "Word" and t.text == "RB" {
+                out.add(Token("Sym", rb(), ln))
+            } else if t.kind == "Word" and t.text == "XBODY" {
+                out.extend(body)
+            } else if t.kind == "Word" and t.text.starts_with("XA") {
+                let at = -1
+                for q in 0..len(subs) {
+                    if t.text == "XA" + text(q + 1) { at = q }
+                }
+                if at < 0 {
+                    out.add(Token("Word", t.text, ln))
+                } else {
+                    for s in subs[at] { out.add(Token(s.kind, s.text, ln)) }
+                }
+            } else {
+                out.add(Token(t.kind, t.text, ln))
+            }
+        }
+        ln += 1
+    }
+    out
+}
+
+fn cw_key(it: List of Token) -> String {
+    if len(it) > 0 and it[0].kind == "Word" { return it[0].text }
+    ""
+}
+
+fn cw_has(items: List of List of Token, key: String) -> Bool {
+    for it in items {
+        if cw_key(it) == key { return true }
+    }
+    false
+}
+
+# the words after `key` of the item that starts with key (empty when there is none)
+fn cw_rest(items: List of List of Token, key: String) -> List of Token {
+    for it in items {
+        if cw_key(it) == key { return slice(it, 1, len(it)) }
+    }
+    let none: List of Token = []
+    none
+}
+
+# the items without the ones that start with a word of drop
+fn cw_without(items: List of List of Token, drop: List of String) -> List of List of Token {
+    let out: List of List of Token = []
+    for it in items {
+        if not (cw_key(it) in drop) { out.add(it) }
+    }
+    out
+}
+
+# an item list written between ( ): a lone empty item is no item
+fn cw_items(toks: List of Token, a: Int, b: Int) -> List of List of Token {
+    let all = ww_split_commas(slice(toks, a, b))
+    let out: List of List of Token = []
+    for it in all {
+        if len(it) > 0 { out.add(it) }
+    }
+    out
+}
+
+# ( .. ) of a number: one token or a calculation in ( )
+fn cw_par(a: List of Token, ln: Int) -> List of Token {
+    let out: List of Token = [ww_y("(", ln)]
+    out.extend(a)
+    out.add(ww_y(")", ln))
+    out
+}
+
+fn cw_str(s: String, ln: Int) -> List of Token {
+    [Token("Str", s, ln)]
+}
+
+fn cw_is_lit(a: List of Token) -> Bool {
+    len(a) == 1 and (a[0].kind == "Int" or a[0].kind == "Float")
+}
+
+
+# the name of a state variable  &open / open / self.open  -> tokens without the &
+fn cw_var(a: List of Token) -> List of Token {
+    if len(a) > 0 and ww_sym(a[0], "&") { return slice(a, 1, len(a)) }
+    a
+}
+
+# the body of  Word(..).show { .. }  at toks[k]: pclose = the index of ) ; returns the index of the matching } (or -1 when there is no show), bopen = the index after the {
+struct CwShow {
+    has: Bool
+    open: Int
+    close: Int
+}
+
+fn cw_show(toks: List of Token, pclose: Int) -> CwShow {
+    let n = len(toks)
+    if pclose + 3 < n and ww_sym(toks[pclose + 1], ".") and toks[pclose + 2].kind == "Word" and toks[pclose + 2].text == "show" and ww_sym(toks[pclose + 3], lb()) {
+        return CwShow(true, pclose + 4, ww_close(toks, pclose + 3))
+    }
+    CwShow(false, 0, 0)
+}
+
+# ======================= the entry =======================
+#  at toks[k] a word of cw_words() ?   hit = no : it is something else (a name of the program, .Word, fn Word ..)
+fn cw_at(toks: List of Token, k: Int, in_show: Bool, starts_line: Bool, is_main: Bool, parent: String) -> CwR {
+    let n = len(toks)
+    let t = toks[k]
+    if t.kind != "Word" or not (t.text in cw_words()) { return cw_no() }
+    if k > 0 and (ww_sym(toks[k - 1], ".") or (toks[k - 1].kind == "Word" and toks[k - 1].text in ["fn", "struct", "enum", "trait", "imp", "let", "for"])) { return cw_no() }
+    let called = k + 1 < n and ww_sym(toks[k + 1], "(")
+    if t.text == "Space" {
+        if k + 1 < n and (ww_sym(toks[k + 1], "=") or ww_sym(toks[k + 1], ":")) { return cw_no() }
+        if called { return cw_space(toks, k) }
+        return cw_space_bare(t.line, k)
+    }
+    if not called { return cw_no() }
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return cw_fail(t.text + "( is not closed - write ) at its end", t.line) }
+    let items = cw_items(toks, k + 2, pclose)
+    let sh = cw_show(toks, pclose)
+    let body: List of Token = []
+    let close = pclose
+    if sh.has {
+        if sh.close < 0 { return cw_fail(t.text + " show " + lb() + " is not closed - write " + rb() + " at its end", t.line) }
+        body = slice(toks, sh.open, sh.close)
+        close = sh.close
+    }
+    let w = t.text
+    if w == "Layer" { return cw_layer(toks, k, items, sh, body, close, in_show, is_main, parent) }
+    if w == "Card" { return cw_card(t.line, items, sh, body, close) }
+    if w in ["Toolbar", "SToolbar"] { return cw_toolbar(t.line, w, items, sh, body, close) }
+    if w in ["ToolbarLeft", "ToolbarCenter", "ToolbarRight", "ToolbarVStart", "ToolbarVCenter", "ToolbarVEnd"] { return cw_toolbar_part(t.line, w, items, sh, body, close) }
+    if w == "Split" { return cw_split(t.line, items, sh, body, close) }
+    if w == "Settings" { return cw_settings(t.line, items, sh, body, close, in_show) }
+    if w == "Tabs" { return cw_tabs(t.line, items, sh, body, close) }
+    if w == "Sheet" { return cw_sheet(t.line, items, sh, body, close, false) }
+    if w == "Popover" { return cw_sheet(t.line, items, sh, body, close, true) }
+    if w in ["Alert", "SAlert"] { return cw_alert(toks, t.line, w == "SAlert", items, pclose, in_show) }
+    cw_no()
+}
+
+# per-frame code written straight in nivui { } would run once: only the show { } of a panel runs every frame, so it goes into a free transparent panel that takes no room
+fn cw_wrap(inner: List of Token, ln: Int) -> List of Token {
+    let out = cw_lx("Panel(center, free, color rgba(0, 0, 0, 0)).show LB", ln)
+    out.extend(inner)
+    out.extend(cw_lx("RB", ln + 1))
+    out
+}
+
+fn cw_done(toks: List of Token, line: Int, close: Int) -> CwR {
+    CwR(true, toks, "", line, close, false)
+}
+
+# ======================= Space =======================
+#   Space                    a gap that grows: takes what is left of the row (column) of its Layout
+#   Space(width 20)  Space(height 12)  Space(size (20, 12))  Space(size 20)      a gap of that size (an empty Rect with no colour)
+fn cw_space_bare(line: Int, k: Int) -> CwR {
+    let toks = cw_tpl(["cn_flex(Rect(size (0, 0)))"], 700000 + line * 40, [], [])
+    cw_done(toks, line, k)
+}
+
+fn cw_space(toks: List of Token, k: Int) -> CwR {
+    let t = toks[k]
+    let pclose = ww_close(toks, k + 1)
+    if pclose < 0 { return cw_fail("Space( is not closed - write ) at its end", t.line) }
+    let items = cw_items(toks, k + 2, pclose)
+    let ln = t.line
+    let words = "the Space words are:  fill   width N   height N   size N   size (w, h)   (or just  Space  = fill)"
+    if len(items) == 0 { return cw_done(cw_tpl(["cn_flex(Rect(size (0, 0)))"], 700000 + ln * 40, [], []), ln, pclose) }
+    if len(items) > 1 { return cw_fail("Space takes one word - " + words, ln) }
+    let it = items[0]
+    let key = cw_key(it)
+    let rest = slice(it, 1, len(it))
+    if key == "fill" and len(rest) == 0 { return cw_done(cw_tpl(["cn_flex(Rect(size (0, 0)))"], 700000 + ln * 40, [], []), ln, pclose) }
+    if key == "width" and len(rest) > 0 { return cw_done(cw_tpl(["Rect(width XA1, height 1)"], 700000 + ln * 40, [rest], []), ln, pclose) }
+    if key == "height" and len(rest) > 0 { return cw_done(cw_tpl(["Rect(width 1, height XA1)"], 700000 + ln * 40, [rest], []), ln, pclose) }
+    if key == "size" and len(rest) > 0 { return cw_done(cw_tpl(["Rect(size XA1)"], 700000 + ln * 40, [rest], []), ln, pclose) }
+    cw_fail("'" + key + "' is not a Space word - " + words, ln)
+}
+
+# ======================= Layer =======================
+#   Layer(size (300, 200), center).show { Rect(.., left 10, top 10)  Rect(.., right 10, bottom 10) }
+# the widgets lie OVER each other inside one box: each takes the place its own words say (left N / right N / top N / bottom N / center, counted from the box of the Layer; no place word = the top left corner).
+# Layer words: size (w, h)  width N  height N  and the place words of a Layout (left N, right N, top N, bottom N, center, center x, center y).  No size = the biggest of what is inside.
+fn cw_layer(toks: List of Token, k: Int, items: List of List of Token, sh: CwShow, body: List of Token, close: Int, in_show: Bool, is_main: Bool, parent: String) -> CwR {
+    let t = toks[k]
+    let ln = t.line
+    let words = "the Layer words are:  size (w, h)   width N   height N   left N  right N  top N  bottom N   center  center x  center y"
+    if not sh.has { return cw_fail("write  Layer(size (300, 200)).show " + lb() + " Rect(.., left 10, top 10) " + rb() + "  - the widgets that lie over each other go inside the show", ln) }
+    if not in_show { return cw_fail("Layer(..) goes inside the show " + lb() + " " + rb() + " of a panel (it is placed in the room of a panel, like a Layout)", ln) }
+    let place: List of List of Token = []
+    let cur: List of Token = []
+    let sized = false
+    for it in items {
+        let key = cw_key(it)
+        if key in ["size", "width", "height"] {
+            sized = true
+        } else if key in ["left", "right", "top", "bottom", "center"] {
+            place.add(it)
+        } else {
+            return cw_fail("'" + key + "' is not a Layer word - " + words, ln)
+        }
+    }
+    let lc = pw_layout(place, ln, 0)
+    if lc.err != "" { return cw_fail(lc.err, ln) }
+    cur = pw_call("lay_dir", lc.toks, [pw_int(4, ln)], ln)
+    for it in items {
+        let key = cw_key(it)
+        let rest = slice(it, 1, len(it))
+        if key == "size" {
+            let cs = pw_size(key, "lay_size", rest, cur, ln)
+            if cs.err != "" { return cw_fail(cs.err, ln) }
+            cur = cs.toks
+        } else if key == "width" or key == "height" {
+            let aw = pw_one_number(key, rest, " (px)")
+            if aw.err != "" { return cw_fail(aw.err, ln) }
+            cur = pw_call("lay_" + key, cur, [ww_float(aw.items[0], ln)], ln)
+        }
+    }
+    let inner = pw_transform(body, is_main, true, parent)
+    if inner.err != "" { return cw_fail(inner.err, inner.line) }
+    let out: List of Token = [ww_w("if", ln), ww_w("lay_begin", ln), ww_y("(", ln)]
+    out.extend(cur)
+    out.add(ww_y(")", ln))
+    out.add(ww_y(lb(), ln))
+    out.extend(inner.toks)
+    out.extend(pw_lay_end(toks[close].line, 40 + k))
+    out.add(ww_y(rb(), toks[close].line))
+    CwR(true, out, "", ln, close, true)
+}
+
+# ======================= Card =======================
+#   Card("Title", width 280, padding 14, radius 14, color default, opacity 6, stroke 1, blur 0).show { .. }
+# = a GroupButtons (top to bottom) with the Title as its first line.  Not written: gap 8, padding 14, radius 14, color default, opacity 6, blur 0, stroke 1.
+# The rest of the words are GroupButtons words (width N, height N, size (w, h), stroke color .., left N .., center).  Without Title: no heading.
+fn cw_card(line: Int, items_in: List of List of Token, sh: CwShow, body: List of Token, close: Int) -> CwR {
+    let ln = line
+    if not sh.has { return cw_fail("write  Card(" + dq() + "Title" + dq() + ").show " + lb() + " Text(..) Button(..) " + rb() + "  - what is in the card goes inside the show", ln) }
+    let items = items_in
+    let title: List of Token = []
+    if len(items) > 0 and len(items[0]) == 1 and items[0][0].kind == "Str" {
+        title = items[0]
+        items = slice(items, 1, len(items))
+    }
+    let head: List of Token = cw_lx("GroupButtons(top to bottom", ln)
+    let defaults = [["gap", "gap 8"], ["padding", "padding 14"], ["radius", "radius 14"], ["color", "color default"], ["opacity", "opacity 6"], ["blur", "blur 0"], ["stroke", "stroke 1"]]
+    for d in defaults {
+        if not cw_has(items, d[0]) {
+            head.add(ww_y(",", ln))
+            head.extend(cw_lx(d[1], ln))
+        }
+    }
+    for it in items {
+        head.add(ww_y(",", ln))
+        for s in it { head.add(Token(s.kind, s.text, ln)) }
+    }
+    head.add(ww_y(")", ln))
+    head.add(ww_y(".", ln))
+    head.add(ww_w("show", ln))
+    head.add(ww_y(lb(), ln))
+    if len(title) > 0 {
+        head.extend(cw_lx("Text(", ln + 1))
+        for s in title { head.add(Token(s.kind, s.text, ln + 1)) }
+        head.extend(cw_lx(", bold high, size 14)", ln + 1))
+    }
+    let out = head
+    out.extend(body)
+    out.add(ww_y(rb(), ln + 2))
+    cw_done(out, ln, close)
+}
+
+# ======================= Toolbar =======================
+#   Toolbar(top, height 44, color default, opacity 6, stroke bottom 1).show { ToolbarLeft { .. } ToolbarCenter { .. } ToolbarRight { .. } }
+# = Panel(top, fixed size 44, ..).show { .. }.  Side: top (default) / bottom / left / right; height N (for left / right: width N) = fixed size.  Not written: color default, opacity 6,
+# stroke on the inner side 1.  The words after are Panel words.  SToolbar = the same with no fill and no line (the window's own material shows), for the system look; the real NSToolbar is not built (KAMI).
+#   ToolbarLeft(gap 8).show { .. }  = Layout(left to right, left 12, center y, gap 8).show { .. }   (ToolbarCenter: center, ToolbarRight: right 12)
+fn cw_toolbar(line: Int, word: String, items_in: List of List of Token, sh: CwShow, body: List of Token, close: Int) -> CwR {
+    let ln = line
+    if not sh.has { return cw_fail("write  " + word + "(top, height 44).show " + lb() + " ToolbarLeft(gap 8).show " + lb() + " Button(..) " + rb() + " " + rb() + "  - the items go inside the show", ln) }
+    let items = items_in
+    let side = "top"
+    if len(items) > 0 and len(items[0]) == 1 and items[0][0].kind == "Word" and items[0][0].text in ["top", "bottom", "left", "right"] {
+        side = items[0][0].text
+        items = slice(items, 1, len(items))
+    }
+    let sizeword = "height"
+    if side == "left" or side == "right" { sizeword = "width" }
+    let size: List of Token = cw_lx("44", ln)
+    let rest: List of List of Token = []
+    for it in items {
+        let key = cw_key(it)
+        if key == sizeword and len(it) > 1 {
+            size = slice(it, 1, len(it))
+        } else if key == "height" or key == "width" {
+            return cw_fail("a " + side + " toolbar has a " + sizeword + " (the other side is the window's): write  " + sizeword + " N", ln)
+        } else {
+            rest.add(it)
+        }
+    }
+    let inner = "bottom"
+    if side == "bottom" { inner = "top" }
+    if side == "left" { inner = "right" }
+    if side == "right" { inner = "left" }
+    let head: List of Token = cw_lx("Panel(" + side + ", fixed size", ln)
+    head.extend(size)
+    if word == "Toolbar" {
+        if not cw_has(rest, "color") { head.extend(cw_lx(", color default", ln)) }
+        if not cw_has(rest, "opacity") { head.extend(cw_lx(", opacity 6", ln)) }
+        if not cw_has(rest, "stroke") { head.extend(cw_lx(", stroke " + inner + " 1", ln)) }
+    }
+    for it in rest {
+        head.add(ww_y(",", ln))
+        for s in it { head.add(Token(s.kind, s.text, ln)) }
+    }
+    head.add(ww_y(")", ln))
+    head.add(ww_y(".", ln))
+    head.add(ww_w("show", ln))
+    head.add(ww_y(lb(), ln))
+    let out = head
+    if side == "left" or side == "right" {
+        for q in 0..len(body) {
+            let bt = body[q]
+            if bt.kind == "Word" and bt.text in ["ToolbarLeft", "ToolbarCenter", "ToolbarRight"] and q + 1 < len(body) and ww_sym(body[q + 1], "(") {
+                let nm = "ToolbarVStart"
+                if bt.text == "ToolbarCenter" { nm = "ToolbarVCenter" }
+                if bt.text == "ToolbarRight" { nm = "ToolbarVEnd" }
+                out.add(Token("Word", nm, bt.line))
+            } else {
+                out.add(bt)
+            }
+        }
+    } else {
+        out.extend(body)
+    }
+    out.add(ww_y(rb(), ln + 1))
+    cw_done(out, ln, close)
+}
+
+fn cw_toolbar_part(line: Int, word: String, items: List of List of Token, sh: CwShow, body: List of Token, close: Int) -> CwR {
+    let ln = line
+    if not sh.has { return cw_fail("write  " + word + "(gap 8).show " + lb() + " Button(..) " + rb() + "  - the items go inside the show", ln) }
+    let place = "left 12, center y"
+    let dir = "left to right"
+    if word == "ToolbarCenter" { place = "center x, center y" }
+    if word == "ToolbarRight" { place = "right 12, center y" }
+    if word in ["ToolbarVStart", "ToolbarVCenter", "ToolbarVEnd"] {
+        dir = "top to bottom"
+        place = "top 12, center x"
+        if word == "ToolbarVCenter" { place = "center x, center y" }
+        if word == "ToolbarVEnd" { place = "bottom 12, center x" }
+    }
+    let head: List of Token = cw_lx("Layout(" + dir + ", " + place, ln)
+    if not cw_has(items, "gap") { head.extend(cw_lx(", gap 8", ln)) }
+    for it in items {
+        head.add(ww_y(",", ln))
+        for s in it { head.add(Token(s.kind, s.text, ln)) }
+    }
+    head.add(ww_y(")", ln))
+    head.add(ww_y(".", ln))
+    head.add(ww_w("show", ln))
+    head.add(ww_y(lb(), ln))
+    let out = head
+    out.extend(body)
+    out.add(ww_y(rb(), ln + 1))
+    cw_done(out, ln, close)
+}
+
+# ======================= Split =======================
+#   Split(left, size 220, min 140, max 420).show { .. }      the pane at the left, a line between it and the rest, the line can be dragged (the rest of the window is the next panel)
+# = Panel(left, fixed size 220, range (140, 420), stroke right 1).show { .. }.  Side: left / right / top / bottom.  Not written: size 200, min 100, max 640.  Other words are Panel words (color, opacity ..).
+# The size the person dragged to is not readable from the program yet (KAMI: the Panel keeps it for itself).
+fn cw_split(line: Int, items_in: List of List of Token, sh: CwShow, body: List of Token, close: Int) -> CwR {
+    let ln = line
+    if not sh.has { return cw_fail("write  Split(left, size 220, min 140, max 420).show " + lb() + " .. " + rb() + "  - the first pane goes inside the show; the next Panel is the other pane", ln) }
+    let items = items_in
+    if len(items) == 0 or len(items[0]) != 1 or items[0][0].kind != "Word" or not (items[0][0].text in ["left", "right", "top", "bottom"]) {
+        return cw_fail("a Split starts with the side of its pane: left, right, top or bottom, like  Split(left, size 220).show " + lb() + " .. " + rb(), ln)
+    }
+    let side = items[0][0].text
+    items = slice(items, 1, len(items))
+    let size = cw_rest(items, "size")
+    if len(size) == 0 { size = cw_lx("200", ln) }
+    let lo = cw_rest(items, "min")
+    if len(lo) == 0 { lo = cw_lx("100", ln) }
+    let hi = cw_rest(items, "max")
+    if len(hi) == 0 { hi = cw_lx("640", ln) }
+    let inner = "right"
+    if side == "right" { inner = "left" }
+    if side == "top" { inner = "bottom" }
+    if side == "bottom" { inner = "top" }
+    let rest = cw_without(items, ["size", "min", "max"])
+    let head: List of Token = cw_lx("Panel(" + side + ", fixed size", ln)
+    head.extend(size)
+    head.extend(cw_lx(", range (", ln))
+    head.extend(lo)
+    head.add(ww_y(",", ln))
+    head.extend(hi)
+    head.add(ww_y(")", ln))
+    if not cw_has(rest, "stroke") { head.extend(cw_lx(", stroke " + inner + " 1", ln)) }
+    for it in rest {
+        head.add(ww_y(",", ln))
+        for s in it { head.add(Token(s.kind, s.text, ln)) }
+    }
+    head.add(ww_y(")", ln))
+    head.add(ww_y(".", ln))
+    head.add(ww_w("show", ln))
+    head.add(ww_y(lb(), ln))
+    let out = head
+    out.extend(body)
+    out.add(ww_y(rb(), ln + 1))
+    cw_done(out, ln, close)
+}
+
+# ======================= Settings =======================
+#   Settings(title "Settings", size (520, 380)).show { Text(..) TextBox(..) .. }       (in nivui { }, like Window)
+# = Window("settings", title "Settings", size (520, 380)).show { Panel(center, color default).show { .. } }  and Cmd+, opens / closes it.  Other words are Window words (float, remember size, ..).
+fn cw_settings(line: Int, items: List of List of Token, sh: CwShow, body: List of Token, close: Int, in_show: Bool) -> CwR {
+    let ln = line
+    if not sh.has { return cw_fail("write  Settings(title " + dq() + "Settings" + dq() + ", size (520, 380)).show " + lb() + " .. " + rb() + "  - what is in the settings window goes inside the show", ln) }
+    let head: List of Token = cw_lx("Window(" + dq() + "settings" + dq(), ln)
+    if not cw_has(items, "title") { head.extend(cw_lx(", title " + dq() + "Settings" + dq(), ln)) }
+    if not cw_has(items, "size") { head.extend(cw_lx(", size (520, 380)", ln)) }
+    if not cw_has(items, "remember") { head.extend(cw_lx(", remember size", ln)) }
+    for it in items {
+        head.add(ww_y(",", ln))
+        for s in it { head.add(Token(s.kind, s.text, ln)) }
+    }
+    head.add(ww_y(")", ln))
+    head.add(ww_y(".", ln))
+    head.add(ww_w("show", ln))
+    head.add(ww_y(lb(), ln))
+    head.extend(cw_lx("Panel(center, color default).show LB", ln + 1))
+    let out = head
+    out.extend(body)
+    out.add(ww_y(rb(), ln + 2))
+    out.add(ww_y(rb(), ln + 3))
+    # Cmd + ,  opens the window (closes it when it is open)
+    let c = kw_combo(cw_lx("Cmd and Comma", ln + 4), false)
+    if c.err != "" { return cw_fail(c.err, ln) }
+    let key: List of Token = [ww_w("if", ln + 5)]
+    key.extend(kw_call(c, kw_event_index("pressed"), ln + 5))
+    key.add(ww_y(lb(), ln + 5))
+    key.extend(cw_lx("toggle_window(" + dq() + "settings" + dq() + ")", ln + 6))
+    key.add(ww_y(rb(), ln + 7))
+    if in_show { out.extend(key) } else { out.extend(cw_wrap(key, 700000 + ln * 40 + 20)) }
+    cw_done(out, ln, close)
+}
+
+# ======================= Sheet and Popover =======================
+#   Sheet(&open, "Title", width 420).show { Text(..) Button(..) }     a card in the middle of the window over a dim layer (what is below does not hear the mouse); the show = the lines of the card, top to bottom
+#   Popover(&open, below b, width 220).show { .. }                    a card under the widget b (or  right of b,  or  at (x, y) ); a click outside closes it (open = false)
+# open = a yes / no variable of the program: the card shows while it is true.  Words: width N, height N, padding N, radius N, color .., opacity N (the Card words).
+# Not built (KAMI): the close x of a Sheet, Esc to close, Popover above / left of the widget.
+fn cw_sheet(line: Int, items_in: List of List of Token, sh: CwShow, body: List of Token, close: Int, pop: Bool) -> CwR {
+    let ln = line
+    let nm = "Sheet"
+    if pop { nm = "Popover" }
+    if not sh.has { return cw_fail("write  " + nm + "(&open, " + dq() + "Title" + dq() + ").show " + lb() + " Text(..) Button(..) " + rb() + "  - what is in the card goes inside the show", ln) }
+    let items = items_in
+    if len(items) == 0 { return cw_fail(nm + " starts with the yes / no variable that shows it, like  " + nm + "(&open ..)", ln) }
+    let ov = cw_var(items[0])
+    if len(ov) == 0 or ov[0].kind != "Word" { return cw_fail(nm + " starts with the yes / no variable that shows it, like  " + nm + "(&open ..)", ln) }
+    items = slice(items, 1, len(items))
+    let title: List of Token = []
+    if len(items) > 0 and len(items[0]) == 1 and items[0][0].kind == "Str" {
+        title = items[0]
+        items = slice(items, 1, len(items))
+    }
+    let anchor = ""
+    let wt: List of Token = []
+    let rest: List of List of Token = []
+    for it in items {
+        let key = cw_key(it)
+        if pop and key == "below" and len(it) > 1 {
+            anchor = "below"
+            wt = slice(it, 1, len(it))
+        } else if pop and key == "right" and len(it) > 2 and it[1].kind == "Word" and it[1].text == "of" {
+            anchor = "right"
+            wt = slice(it, 2, len(it))
+        } else if pop and key == "at" and len(it) > 1 {
+            anchor = "at"
+            wt = slice(it, 1, len(it))
+        } else if key in ["above", "at", "below"] or (key in ["right", "left"] and len(it) > 1 and it[1].kind == "Word" and it[1].text == "of") {
+            if pop and key in ["above", "left"] { return cw_fail(key + " of a widget is not built yet (KAMI) - use below b, right of b or at (x, y)", ln) }
+            return cw_fail(key + " is for a Popover (the place next to a widget); a Sheet is in the middle of the window", ln)
+        } else {
+            rest.add(it)
+        }
+    }
+    if pop and anchor == "" { return cw_fail("a Popover needs the widget it sits at: Popover(&open, below b)  (b = a widget, like  let b = Button(..) )", ln) }
+    let nb = "cwb" + text(ln)
+    let ls: List of String = []
+    ls.add("Panel(center, free, visible XA1).show LB")
+    ls.add("Layer(size (frame_width, frame_height)).show LB")
+    if pop {
+        ls.add("let " + nb + " = Rect(size (frame_width, frame_height), color rgba(0, 0, 0, 0), left 0, top 0)")
+        ls.add("if " + nb + ".clicked LB XA1 = false RB")
+    } else {
+        ls.add("let " + nb + " = Rect(size (frame_width, frame_height), color rgba(0, 0, 0, 30), left 0, top 0)")
+    }
+    let out = cw_tpl(ls, 700000 + ln * 40, [ov], [])
+    let g = 700000 + ln * 40 + 10
+    let head: List of Token = cw_lx("GroupButtons(top to bottom, gap 8, padding 14, radius 14, color default, opacity 100, blur 0, stroke 1", g)
+    let placed = false
+    for it in rest {
+        if cw_key(it) in ["left", "right", "top", "bottom", "center"] { placed = true }
+        head.add(ww_y(",", g))
+        for s in it { head.add(Token(s.kind, s.text, g)) }
+    }
+    if anchor == "at" {
+        if len(wt) < 5 or not ww_sym(wt[0], "(") or ww_close(wt, 0) != len(wt) - 1 { return cw_fail("write the place as  at (x, y)  (two numbers in brackets)", ln) }
+        let xy = ww_split_commas(slice(wt, 1, len(wt) - 1))
+        if len(xy) != 2 { return cw_fail("write the place as  at (x, y)  (two numbers in brackets)", ln) }
+        head.extend(cw_lx(", left (", g))
+        head.extend(xy[0])
+        head.extend(cw_lx("), top (", g))
+        head.extend(xy[1])
+        head.extend(cw_lx(")", g))
+    } else if anchor == "below" {
+        head.extend(cw_lx(", left (widget_x(", g))
+        head.extend(wt)
+        head.extend(cw_lx(".id)), top (widget_y(", g))
+        head.extend(wt)
+        head.extend(cw_lx(".id) + widget_h(", g))
+        head.extend(wt)
+        head.extend(cw_lx(".id) + 4.0)", g))
+    } else if anchor == "right" {
+        head.extend(cw_lx(", left (widget_x(", g))
+        head.extend(wt)
+        head.extend(cw_lx(".id) + widget_w(", g))
+        head.extend(wt)
+        head.extend(cw_lx(".id) + 4.0), top (widget_y(", g))
+        head.extend(wt)
+        head.extend(cw_lx(".id))", g))
+    } else if not placed {
+        head.extend(cw_lx(", center", g))
+    }
+    head.add(ww_y(")", g))
+    head.add(ww_y(".", g))
+    head.add(ww_w("show", g))
+    head.add(ww_y(lb(), g))
+    out.extend(head)
+    if len(title) > 0 {
+        out.extend(cw_lx("Text(", g + 1))
+        for s in title { out.add(Token(s.kind, s.text, g + 1)) }
+        out.extend(cw_lx(", bold high, size 14)", g + 1))
+    }
+    out.extend(body)
+    out.extend(cw_lx("RB RB RB", g + 2))
+    cw_done(out, ln, close)
+}
+
+# ======================= Tabs =======================
+#   Tabs(&active, &titles, closable, plus, reorder, height 34, tab width 140, new "Untitled")
+# a row of tabs.  titles = a List of String (a tab each), active = the number of the chosen tab (Int).  Click = choose.  closable: a x on each tab removes it.  plus: a + at the end adds a tab with the
+# `new` name.  reorder: drag a tab over the next one to move it.  What happened this frame:  tab_closed()  tab_added()  tab_moved_from() / tab_moved_to()  (-1 when nothing).
+# Not built (KAMI): a scrolling row for very many tabs, drag out to a new window.
+fn cw_tabs(line: Int, items_in: List of List of Token, sh: CwShow, body: List of Token, close: Int) -> CwR {
+    let ln = line
+    if sh.has { return cw_fail("Tabs has no show " + lb() + " " + rb() + " - the tabs are the titles list: Tabs(&active, &titles)", ln) }
+    if len(items_in) < 2 { return cw_fail("write  Tabs(&active, &titles)  - the chosen tab number and the list of titles", ln) }
+    let act = cw_var(items_in[0])
+    let tit = cw_var(items_in[1])
+    if len(act) != 1 or len(tit) != 1 { return cw_fail("Tabs(&active, &titles): the first two are the names of the variables (active tab Int, titles List of String)", ln) }
+    let items = slice(items_in, 2, len(items_in))
+    let h = "34"
+    let tw = "140"
+    let nw = "Untitled"
+    let closable = false
+    let plus = false
+    let reorder = false
+    for it in items {
+        let key = cw_key(it)
+        let rest = slice(it, 1, len(it))
+        if key == "closable" and len(rest) == 0 {
+            closable = true
+        } else if key == "plus" and len(rest) == 0 {
+            plus = true
+        } else if key == "reorder" and len(rest) == 0 {
+            reorder = true
+        } else if key == "height" and cw_is_lit(rest) {
+            h = rest[0].text
+        } else if key == "tab" and len(rest) == 2 and rest[0].text == "width" and cw_is_lit([rest[1]]) {
+            tw = rest[1].text
+        } else if key == "new" and len(rest) == 1 and rest[0].kind == "Str" {
+            nw = rest[0].text
+        } else {
+            return cw_fail("'" + key + "' is not a Tabs word. Tabs knows: closable, plus, reorder, height N, tab width N, new " + dq() + "name" + dq() + " (numbers must be written as numbers)", ln)
+        }
+    }
+    let a = act[0].text
+    let t = tit[0].text
+    let u = text(ln)
+    let step = "(" + tw + " + 4)"
+    let ls: List of String = []
+    ls.add("Layer(size (frame_width, " + h + ")).show LB")
+    ls.add("cn_cell_set(240, -1)")
+    ls.add("cn_cell_set(241, -1)")
+    ls.add("cn_cell_set(242, -1)")
+    ls.add("cn_cell_set(243, -1)")
+    ls.add("for cwi" + u + " in 0..len(" + t + ") LB")
+    ls.add("let cwt" + u + " = Rect(size (" + tw + ", " + h + " - 6), radius 8, color default, opacity (cn_tab_op(cwi" + u + " == " + a + ")), left (cwi" + u + " * " + step + " + 8), top 3, text(Text(" + t + "[cwi" + u + "]), size 13, bold high))")
+    ls.add("if cwt" + u + ".clicked LB " + a + " = cwi" + u + " RB")
+    if reorder {
+        ls.add("if cwt" + u + ".dragged LB")
+        ls.add("let cwm" + u + " = cwi" + u + " + cn_tab_shift(mouse_drag_x(), " + step + ")")
+        ls.add("if cwm" + u + " != cwi" + u + " and cwm" + u + " >= 0 and cwm" + u + " < len(" + t + ") LB")
+        ls.add("let cwv" + u + " = " + t + "[cwi" + u + "]")
+        ls.add(t + ".remove(cwi" + u + ")")
+        ls.add(t + ".insert(cwm" + u + ", cwv" + u + ")")
+        ls.add(a + " = cwm" + u)
+        ls.add("cn_cell_set(242, cwi" + u + ")")
+        ls.add("cn_cell_set(243, cwm" + u + ")")
+        ls.add("break")
+        ls.add("RB RB")
+    }
+    if closable {
+        ls.add("let cwx" + u + " = Rect(size (18, 18), radius 9, color default, opacity 8, left (cwi" + u + " * " + step + " + 8 + " + tw + " - 24), top 11, text(Text(" + dq() + "x" + dq() + "), size 12, bold high))")
+        ls.add("if cwx" + u + ".clicked LB")
+        ls.add("let cwd" + u + " = cwi" + u)
+        ls.add(t + ".remove(cwd" + u + ")")
+        ls.add("if " + a + " >= len(" + t + ") LB " + a + " = len(" + t + ") - 1 RB")
+        ls.add("cn_cell_set(240, cwd" + u + ")")
+        ls.add("break")
+        ls.add("RB")
+    }
+    ls.add("RB")
+    if plus {
+        ls.add("let cwp" + u + " = Rect(size (28, 28), radius 8, color default, opacity 8, left (len(" + t + ") * " + step + " + 10), top 3, text(Text(" + dq() + "+" + dq() + "), size 16, bold high))")
+        ls.add("if cwp" + u + ".clicked LB")
+        ls.add(t + ".add(" + dq() + nw + dq() + ")")
+        ls.add(a + " = len(" + t + ") - 1")
+        ls.add("cn_cell_set(241, " + a + ")")
+        ls.add("RB")
+    }
+    ls.add("RB")
+    let out = cw_tpl(ls, 700000 + ln * 40, [], [])
+    cw_done(out, ln, close)
+}
+
+# ======================= Alert / SAlert =======================
+#   Alert(&ask, "Title", "Message", "Cancel", "Delete").chose("Delete") { remove_file() }.chose("Cancel") { }       a card over a dim layer (the window below hears nothing)
+#   SAlert(&ask, ..)    the same words with the system's own alert (NSAlert).  The LAST label is the main (default) button.  style: critical / warning (written before the labels: Alert(&ask, critical, "Title", ..))
+# ask = a yes / no variable: set it to true to show the alert.  The alert sets it back to false when a button is pressed, and then runs the .chose block of that button.
+fn cw_alert(toks: List of Token, line: Int, sys: Bool, items_in: List of List of Token, pclose: Int, in_show: Bool) -> CwR {
+    let ln = line
+    let nm = "Alert"
+    if sys { nm = "SAlert" }
+    let shape = "write  " + nm + "(&ask, " + dq() + "Title" + dq() + ", " + dq() + "Message" + dq() + ", " + dq() + "Cancel" + dq() + ", " + dq() + "OK" + dq() + ").chose(" + dq() + "OK" + dq() + ") " + lb() + " .. " + rb()
+    let items = items_in
+    if len(items) < 4 { return cw_fail(nm + " needs the variable, a title, a message and at least one button: " + shape, ln) }
+    let ov = cw_var(items[0])
+    if len(ov) != 1 or ov[0].kind != "Word" { return cw_fail(nm + " starts with the yes / no variable that shows it: " + shape, ln) }
+    items = slice(items, 1, len(items))
+    let style = 0
+    if len(items[0]) == 1 and items[0][0].kind == "Word" {
+        if items[0][0].text == "critical" { style = 1 } else if items[0][0].text == "warning" { style = 2 } else { return cw_fail("'" + items[0][0].text + "' is not an alert style: write critical or warning, or leave it out", ln) }
+        items = slice(items, 1, len(items))
+    }
+    if len(items) < 3 { return cw_fail(nm + " needs a title, a message and at least one button: " + shape, ln) }
+    for it in items {
+        if len(it) != 1 or it[0].kind != "Str" { return cw_fail(nm + ": the title, the message and the buttons are texts in " + dq() + dq() + ": " + shape, ln) }
+    }
+    let title = items[0][0].text
+    let msg = items[1][0].text
+    let labels: List of String = []
+    for q in 2..len(items) { labels.add(items[q][0].text) }
+    # the .chose("x") { } chain
+    let n = len(toks)
+    let at = pclose + 1
+    let chose_label: List of String = []
+    let chose_body: List of List of Token = []
+    while at + 5 < n and ww_sym(toks[at], ".") and toks[at + 1].kind == "Word" and toks[at + 1].text == "chose" and ww_sym(toks[at + 2], "(") and toks[at + 3].kind == "Str" and ww_sym(toks[at + 4], ")") and ww_sym(toks[at + 5], lb()) {
+        let c = ww_close(toks, at + 5)
+        if c < 0 { return cw_fail("chose " + lb() + " is not closed - write " + rb() + " at its end", toks[at].line) }
+        let lab = toks[at + 3].text
+        if not (lab in labels) { return cw_fail("chose(" + dq() + lab + dq() + "): this alert has no button with that name (its buttons: " + labels.join(", ") + ")", toks[at].line) }
+        chose_label.add(lab)
+        chose_body.add(slice(toks, at + 6, c))
+        at = c + 1
+    }
+    let close = at - 1
+    let slot = text(20 + ln % 200)
+    let v = ov[0].text
+    let u = text(ln)
+    let ls: List of String = []
+    if sys {
+        let joined = ""
+        for q in 0..len(labels) {
+            if q > 0 { joined = joined + " + text(from_code(10)) + " }
+            joined = joined + dq() + labels[q] + dq()
+        }
+        ls.add("if " + v + " LB")
+        ls.add(v + " = false")
+        ls.add("cn_set(" + slot + ", mac_alert(" + dq() + title + dq() + ", " + dq() + msg + dq() + ", " + joined + ", " + text(style) + ") + 1)")
+        ls.add("RB")
+    } else {
+        ls.add("Panel(center, free, visible " + v + ").show LB")
+        ls.add("Layer(size (frame_width, frame_height)).show LB")
+        ls.add("let cwb" + u + " = Rect(size (frame_width, frame_height), color rgba(0, 0, 0, 30), left 0, top 0)")
+        ls.add("GroupButtons(top to bottom, gap 10, padding 18, radius 16, color default, opacity 100, blur 0, stroke 1, width 300, center).show LB")
+        ls.add("Text(" + dq() + title + dq() + ", bold high, size 15)")
+        ls.add("Text(" + dq() + msg + dq() + ", size 13)")
+        for q in 0..len(labels) {
+            let op = "8"
+            if q == len(labels) - 1 { op = "24" }
+            ls.add("let cwa" + u + "x" + text(q) + " = Rect(size (264, 32), radius 8, color default, opacity " + op + ", text(Text(" + dq() + labels[q] + dq() + "), size 13, bold high))")
+            ls.add("if cwa" + u + "x" + text(q) + ".clicked LB")
+            ls.add(v + " = false")
+            ls.add("cn_set(" + slot + ", " + text(q + 1) + ")")
+            ls.add("RB")
+        }
+        ls.add("RB RB RB")
+    }
+    let out = cw_tpl(ls, 700000 + ln * 40, [], [])
+    for q in 0..len(chose_label) {
+        let idx = labels.index_of(chose_label[q]) + 1
+        out.extend(cw_lx("if cn_get(" + slot + ") == " + text(idx) + " LB", 700000 + ln * 40 + 30 + q))
+        out.extend(chose_body[q])
+        out.extend(cw_lx("RB", 700000 + ln * 40 + 30 + q))
+    }
+    out.extend(cw_lx("cn_set(" + slot + ", 0)", 700000 + ln * 40 + 38))
+    if not in_show { out = cw_wrap(out, 700000 + ln * 40 - 3) }
+    cw_done(out, ln, close)
+}

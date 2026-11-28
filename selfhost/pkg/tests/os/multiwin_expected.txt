@@ -1,0 +1,768 @@
+######## right cases
+== a second window, closed at start: only main is open
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" closed;
+exit 0
+== starts open: both windows open
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "settings"
+  title: "Settings"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  starts open: yes
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" open;
+exit 0
+== open_window from main (frame 1)
+window 2 "settings" opened
+window 2 "settings" raised
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "settings"
+  title: "Settings"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" open;
+exit 0
+== open then close_window
+window 2 "settings" opened
+window 2 "settings" closed
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" closed;
+exit 0
+== toggle_window twice [NV_WIN_FRAMES=3]
+window 2 "settings" opened
+window 2 "settings" closed
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" closed;
+exit 0
+== window_is_open and window_count
+window 2 "settings" opened
+open before: false count 0, after: true count 1
+window 2 "settings" raised
+open before: true count 1, after: true count 1
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "settings"
+  title: "Settings"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" open;
+exit 0
+== many windows: three instances, window_number
+window 2 "note" opened
+window 3 "note" #3 opened
+I am window 2
+I am window 3
+window 4 "note" #4 opened
+window 5 "note" #5 opened
+I am window 2
+I am window 3
+I am window 4
+I am window 5
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "note"
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 3
+  name: "note"
+  instance: 3 (of "note")
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 4
+  name: "note"
+  instance: 4 (of "note")
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 5
+  name: "note"
+  instance: 5 (of "note")
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "note" open; 3 "note" (another) open; 4 "note" (another) open; 5 "note" (another) open;
+exit 0
+== a plain Window is one window: open_window twice only raises it
+window 2 "note" opened
+window 2 "note" raised
+window 2 "note" raised
+window 2 "note" raised
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "note"
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "note" open;
+exit 0
+== only one window in the main window { } block
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  only one window: yes (no New Window)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+exit 0
+== float, modal, child of, closes with parent
+window 2 "child" opened
+window 2 "child" raised
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "child"
+  title: "Child"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  float: yes
+  modal: yes (window 1 takes no input while it is open)
+  child of: "main" (window 1)
+  closes with parent: yes
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "child" open;
+exit 0
+== quit when closed, quit when last window closes, on screen 2
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "tools"
+  title: "Tools"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  quit when closed: yes
+  on screen: 2
+  starts open: yes
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "tools" open;
+exit 0
+== window-local state: a let inside Window.show is per window
+window 2 "note" opened
+window 3 "note" #3 opened
+w2 mine 1 shared 2
+w3 mine 2 shared 3
+window 4 "note" #4 opened
+window 5 "note" #5 opened
+w2 mine 3 shared 5
+w3 mine 4 shared 6
+w4 mine 5 shared 7
+w5 mine 6 shared 8
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "note"
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 3
+  name: "note"
+  instance: 3 (of "note")
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 4
+  name: "note"
+  instance: 4 (of "note")
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 5
+  name: "note"
+  instance: 5 (of "note")
+  title: "Note"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  many windows: yes (every open_window makes a new one)
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "note" open; 3 "note" (another) open; 4 "note" (another) open; 5 "note" (another) open;
+exit 0
+== a Button in the second window gets its own click [NV_WIN_CLICK_2=1 NV_WIN_FRAMES=3]
+window 2 "settings" opened
+window 2 "settings" raised
+settings button clicked
+window 2 "settings" raised
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "settings"
+  title: "Settings"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+widgets: 1 buttons
+button 1 in panel 1: rect 0 0 40 40
+  color: none (transparent)
+windows: 1 "main" open; 2 "settings" open;
+exit 0
+== Dark theme: second window dumps its own theme [NV_WIN_DARK=1]
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+window 2
+  name: "settings"
+  title: "Settings"
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+  starts open: yes
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" open;
+exit 0
+######## wrong cases
+== unknown window name
+window: open_window("nothere"): there is no window with this name. The windows of this program: "main"  (a window is made with  Window("name", ..).show { }  inside nivui { }; the first window is "main")
+exit 1
+== Window outside nivui
+error: expected ',' or ')' in call to Window
+ --> one.niv:2
+  |
+1 | window { }
+2 | Window("settings", title "S").show { }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== only one window written inside Window(..)
+error: a Window(..) is one window already (write  many windows  for one that opens again and again); only one window is for the main window   (window words in Window(..): title, titlebar, size, min size, max size, window buttons, opacity, blur, theme, radius, border, border color, drag, remember size, remember position, keep running, float, modal, child of "name", closes with parent, quit when closed, quit when last window closes, starts open, many windows, on screen N, !title, !titlebar, !border, !window buttons, !minimise_button .. (see window words))
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Window("note", title "Note", only one window).show { Panel(center, color default).show { } }
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Window without a name
+error: Window(..) starts with the name of the window in quotes, like  Window("settings", title "Settings", size (420, 300)).show { }
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Window(title "S").show {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== Window without .show
+error: Window(..) needs  .show { }  after it, with the panels of the window inside (an empty  .show { }  is fine)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Window("settings", title "S")
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== same window name twice
+window: two windows have the same name "a"
+exit 1
+== Window inside a Panel show
+error: Window(..) is written straight in nivui { }, not inside the show { } of a panel (open it with open_window("name") from there)
+ --> one.niv:4
+  |
+3 |     Panel(center, color default).show {
+4 |         Window("a", title "A").show { }
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== float written twice
+error: 'float' is written twice in this Window(..)
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Window("a", title "A", float, float).show { Panel(center, color default).show { } }
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== modal word in the main window { } block
+error: modal: this word is for Window("name", ..), not for the main window { }
+ --> one.niv:2
+  |
+1 | window {
+2 |     modal
+  |     ^^^^^
+
+exit 1
+== child of an unknown window
+window: child of("ghost"): there is no window with this name. The windows of this program: "main" "c"  (a window is made with  Window("name", ..).show { }  inside nivui { }; the first window is "main")
+exit 1
+== on screen without a number
+error: on screen needs the number of the screen, like  on screen 2  (1 = the first screen)   (window words in Window(..): title, titlebar, size, min size, max size, window buttons, opacity, blur, theme, radius, border, border color, drag, remember size, remember position, keep running, float, modal, child of "name", closes with parent, quit when closed, quit when last window closes, starts open, many windows, on screen N, !title, !titlebar, !border, !window buttons, !minimise_button .. (see window words))
+ --> one.niv:3
+  |
+2 | nivui {
+3 |     Window("a", title "A", on screen).show { Panel(center, color default).show { } }
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1
+== close_window of a window that is not open is fine
+window 1
+  title: none
+  titlebar: shown
+  size: 800 x 600
+  min size: not set
+  max size: not set
+  window buttons: shown, top system, left system
+  opacity: opaque
+  blur: none
+  theme: system
+  radius: system
+  border: system, color default
+  appicon: none
+  keep running: no
+panels: 1  (laid out in an area of 800 x 600)
+panel 1: panel center, claim
+  rect: 0 0 800 600
+  color: light #FFFFFF, dark #121213
+windows: 1 "main" open; 2 "settings" closed;
+exit 0

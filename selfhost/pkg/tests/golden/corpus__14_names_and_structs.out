@@ -1,0 +1,10 @@
+60
+six
+1
+Asha 80 3
+Ravi 35
+true true
+83 39
+Student { name: "Asha", marks: 80, extra_marks: 3 }
+true
+exit 0

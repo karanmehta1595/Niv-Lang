@@ -1,0 +1,140 @@
+import { args, files }
+
+let cmd = args.get(0).otherwise("")
+let path = args.get(1).otherwise("")
+let source = ""
+if path != "" and files.exists(path) and not files.is_folder(path) { source = files.read(path).otherwise("") }
+if cmd == "tokens" {
+    show(lex(source))
+}
+if cmd == "layout" {
+    print!(dump(source))
+}
+if cmd == "braces" {
+    print!(prepare_braces(source).text)
+}
+if cmd == "ast" {
+    let r = parse_source(source)
+    if r.err_line > 0 {
+        print("error " + text(r.err_line) + " " + r.err)
+    } else {
+        print!(f_program(r.stmts))
+    }
+}
+if cmd == "reprint" {
+    r = parse_source(source)
+    if r.err_line > 0 {
+        print("error " + text(r.err_line) + " " + r.err)
+    } else {
+        let a = f_program(r.stmts)
+        let r2 = parse_source(a)
+        if r2.err_line > 0 {
+            print("REPRINT-ERROR " + text(r2.err_line) + " " + r2.err)
+        } else if f_program(r2.stmts) == a {
+            print("ok " + text(len(r.stmts)) + " items")
+        } else {
+            print("DIFFERENT")
+        }
+    }
+}
+if cmd == "types" {
+    r = parse_source(source)
+    if r.err_line > 0 {
+        print("error " + text(r.err_line) + " " + r.err)
+    } else {
+        let gstmts = expand_generics(r.stmts)
+        let t = check_types(gstmts, r.names, r.map)
+        print!(show_types(t))
+        for e in t.errors { print("error " + e) }
+    }
+}
+if cmd == "llvm" {
+    r = parse_source(source)
+    if r.err_line > 0 {
+        print("error " + text(r.err_line) + " " + r.err)
+        exit(1)
+    } else {
+        let all_stmts = r.stmts
+        let std_path = args.get(4).otherwise("")
+        if std_path != "" {
+            let sp = parse_source(files.read(std_path).otherwise(""))
+            all_stmts.extend(drv_merge_std(all_stmts, sp.stmts))
+        }
+        gstmts = expand_generics(all_stmts)
+        t = check_types(gstmts, r.names, r.map)
+        if len(t.errors) > 0 {
+            for e in t.errors { print("error " + e) }
+            exit(1)
+        } else {
+            let runtime = files.read(args.get(3).otherwise("runtime.ll")).otherwise("")
+            let b = build_ir(gstmts, t, runtime)
+            if b.err != "" {
+                print("cannot build: " + b.err)
+                exit(1)
+            } else {
+                files.write(args.get(2).otherwise("out.ll"), b.ir)
+            }
+        }
+    }
+}
+if cmd == "pkg" {
+    let out = args.get(1).otherwise("out.ll")
+    runtime = files.read(args.get(2).otherwise("runtime.ll")).otherwise("")
+    let stmts: List of Stmt = []
+    let names: List of String = []
+    let map: List of Int = []
+    let bad = false
+    for i in 3..args.count() {
+        let p = args.get(i).otherwise("")
+        let rf = files.read(p)
+        if rf.is_fail() {
+            print("error " + p + ": " + rf.message())
+            bad = true
+            continue
+        }
+        let pr = parse_source(rf.otherwise(""))
+        if pr.err_line > 0 {
+            print("error " + p + " " + text(pr.err_line) + " " + pr.err)
+            bad = true
+            continue
+        }
+        stmts.extend(pr.stmts)
+        for nm in pr.names {
+            if not (nm in names) { names.add(nm) }
+        }
+        map = pr.map
+    }
+    if bad { exit(1) }
+    if not bad {
+        std_path = drv_find("stdlib.niv")
+        if std_path != "" {
+            sp = parse_source(files.read(std_path).otherwise(""))
+            stmts.extend(drv_merge_std(stmts, sp.stmts))
+        }
+        stmts = expand_generics(stmts)
+        t = check_types(stmts, names, map)
+        if len(t.errors) > 0 {
+            for e in t.errors { print("error " + e) }
+            exit(1)
+        } else {
+            b = build_ir(stmts, t, runtime)
+            if b.err != "" {
+                print("cannot build: " + b.err)
+                exit(1)
+            } else {
+                files.write(out, b.ir)
+            }
+        }
+    }
+}
+if cmd == "version" or cmd == "--version" or cmd == "-V" {
+    print("niv 0.4.0 (nivc: the Niv compiler, written in Niv)")
+}
+if cmd == "" or cmd == "help" or cmd == "--help" or cmd == "-h" {
+    drv_usage()
+}
+if cmd == "build" or cmd == "run" or cmd == "check" or cmd == "test" or cmd == "fmt" or cmd == "fix" or cmd == "updater-ok" or cmd == "lsp" or cmd == "repl" or cmd == "bench" or cmd == "profile" or cmd == "trace" or cmd == "stdindex" or cmd == "libindex" or cmd == "letlist" or cmd == "release" or cmd == "emit" or cmd in tl_commands() {
+    let all: List of String = []
+    for i in 0..args.count() { all.add(args.get(i).otherwise("")) }
+    drv_main(all)
+}

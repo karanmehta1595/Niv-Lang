@@ -1,0 +1,2 @@
+let v = vec2(1, 2)
+print(2 * v)

@@ -1,0 +1,4 @@
+ gz .hidden a/b b
+dir noext  /
+1 5 6 0 false true true 6.25
+exit 0

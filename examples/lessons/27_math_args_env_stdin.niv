@@ -1,0 +1,27 @@
+# Lesson 27: math, args, env, stdin - libraries that come with Niv.
+# Bring them in with one line. Only the ones you write are loaded.
+import { math, args, env, stdin }
+
+# 1. math: sin cos tan asin acos atan atan2 exp ln log log10 log2 sqrt cbrt pow hypot
+#          floor ceil round trunc to_radians to_degrees gcd lcm factorial is_prime
+#    and three fixed numbers: math.pi  math.e  math.tau
+print("circle of radius 2:", math.pi * math.pow(2, 2))
+print("gcd of 12 and 18:", math.gcd(12, 18), " lcm:", math.lcm(4, 6))
+print("5 factorial:", math.factorial(5))
+print("is 97 prime?", math.is_prime(97))
+print("90 degrees in radians:", math.to_radians(90))
+
+# 2. args: what the user typed after the program name  (niv run hello.niv one two)
+print("typed:", args.count(), args.list())
+print("first:", args.get(0).otherwise("nothing"))
+
+# 3. env: the computer's settings
+print("os:", env.os(), " folder:", env.folder())
+print("HOME is set?", env.has("HOME"))
+print("SHELL:", env.get("SHELL").otherwise("(not set)"))
+
+# 4. stdin: text sent into the program  (echo hi | niv run lesson.niv)
+let first = stdin.read_line()
+print("first line:", first.otherwise("(nothing was sent)"))
+let rest = stdin.lines()
+print("the other lines:", rest)

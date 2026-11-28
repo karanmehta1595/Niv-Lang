@@ -1,0 +1,24 @@
+# Lesson 5 - Decisions
+# if / elif / else choose what to do. The lines inside are pushed to the right (indented).
+
+let marks = 72
+
+if marks >= 90 {
+    print("Excellent")
+} elif marks >= 60 {
+    print("Good")
+} else {
+    print("Keep trying")
+}
+
+# Compare with:  ==  !=  <  >  <=  >=
+# Join conditions with:  and  or  not
+let age = 20
+let has_id = true
+if age >= 18 and has_id {
+    print("You can enter")
+}
+
+if not (age > 60) {
+    print("Not a senior")
+}

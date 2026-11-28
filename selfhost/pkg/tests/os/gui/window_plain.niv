@@ -1,0 +1,2 @@
+# By hand on a Mac: the smallest window (all defaults).  Time it:  bash selfhost/pkg/tools/timed.sh "empty window" -- nivc run window_plain.niv
+window { }

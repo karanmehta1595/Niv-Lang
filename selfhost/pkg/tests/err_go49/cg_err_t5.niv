@@ -1,0 +1,4 @@
+import { threads }
+fn w(&x: Int) { x = 1 }
+let n = 0
+let t = threads.spawn(w, n)

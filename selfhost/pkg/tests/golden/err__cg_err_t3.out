@@ -1,0 +1,1 @@
+cannot build: a channel needs its kind written, for example:  box: Chan of Int = threads.channel()   [in main, near line 2]

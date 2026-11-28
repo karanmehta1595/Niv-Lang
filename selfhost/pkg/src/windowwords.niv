@@ -1,0 +1,1093 @@
+# Niv compiler written in Niv - window words (B1): the  window { ... }  block of src/main.niv.
+# It runs on the tokens of a file BEFORE the parser (like detach) and writes the block as plain calls of the ui package
+# (pkg/libs/ui/window.niv), which call the OS layer (runtime_os/nvwin*, linked only into programs that have a window):
+#
+#   window {                          let __window = win_new()
+#       title "Calc"                  win_title(__window, "Calc")
+#       size 800 600          ==>     win_size(__window, float(800), float(600))
+#       blur                          win_blur_material(__window)      (blur 40  =  win_blur(__window, 40.0), the gaussian one)
+#   }                                 win_run(__window)
+#
+# nivui { ... } (Karan, 26 Nov: the old  Ui { } ) is only recognised here: B1 takes the block away, the widgets come with B2/B3.
+
+struct WwResult {
+    found: Bool
+    toks: List of Token
+    err: String
+    line: Int
+    window: Bool
+}
+
+struct WwClause {
+    toks: List of Token
+    key: String
+    err: String
+}
+
+struct WwArgs {
+    items: List of List of Token
+    err: String
+}
+
+fn ww_w(text: String, line: Int) -> Token { Token("Word", text, line) }
+
+fn ww_y(text: String, line: Int) -> Token { Token("Sym", text, line) }
+
+fn ww_sym(t: Token, s: String) -> Bool { t.kind == "Sym" and t.text == s }
+
+fn ww_opens(t: Token) -> Bool { t.kind == "Sym" and (t.text == "(" or t.text == "[" or t.text == lb()) }
+
+fn ww_closes(t: Token) -> Bool { t.kind == "Sym" and (t.text == ")" or t.text == "]" or t.text == rb()) }
+
+# the place of the token that closes the group opened at i  ( ( [ { ),  -1 when it never closes
+fn ww_close(toks: List of Token, i: Int) -> Int {
+    let depth = 0
+    let k = i
+    while k < len(toks) {
+        if ww_opens(toks[k]) { depth += 1 }
+        if ww_closes(toks[k]) {
+            depth -= 1
+            if depth == 0 { return k }
+        }
+        k += 1
+    }
+    -1
+}
+
+# how many single-letter changes turn a into b (for "did you mean ...")
+fn ww_dist(a: String, b: String) -> Int {
+    let n = len(a)
+    let m = len(b)
+    let prev: List of Int = []
+    for j in 0..(m + 1) { prev.add(j) }
+    for i in 1..(n + 1) {
+        let cur: List of Int = [i]
+        for j in 1..(m + 1) {
+            let cost = 1
+            if slice(a, i - 1, i) == slice(b, j - 1, j) { cost = 0 }
+            let best = prev[j - 1] + cost
+            if prev[j] + 1 < best { best = prev[j] + 1 }
+            if cur[j - 1] + 1 < best { best = cur[j - 1] + 1 }
+            cur.add(best)
+        }
+        prev = cur
+    }
+    prev[m]
+}
+
+# the three window buttons that can be hidden one by one:  !minimise_button  !maximise_button  !close_button
+fn ww_button_words() -> List of String {
+    ["minimise_button", "maximise_button", "close_button", "minimise_button_disappear", "maximise_button_disappear", "close_button_disappear"]
+}
+
+# American spelling of the same words: !minimize_button !maximize_button (and _disappear) work too
+fn ww_button_words_us() -> List of String {
+    ["minimize_button", "maximize_button", "minimize_button_disappear", "maximize_button_disappear"]
+}
+
+# American spelling -> the British word (all other words stay as they are)
+fn ww_uk(key: String) -> String {
+    if key in ww_button_words_us() {
+        return key.replace("minimize", "minimise").replace("maximize", "maximise")
+    }
+    key
+}
+
+# the closest of the button words (either spelling) to a mistyped one ("" = nothing close)
+fn ww_button_guess(key: String) -> String {
+    let best = ""
+    let bd = 4
+    let all = ww_button_words()
+    all.extend(ww_button_words_us())
+    for w in all {
+        let d = ww_dist(key, w)
+        if d < bd {
+            bd = d
+            best = w
+        }
+    }
+    best
+}
+
+fn ww_words_list() -> String {
+    "title, titlebar, size, min size, max size, window buttons, !minimise_button (or !minimize_button), !maximise_button (or !maximize_button), !close_button, !minimise_button_disappear, !maximise_button_disappear, !close_button_disappear, opacity, blur, theme, radius, border, border color, appicon(..), keep running, drag, remember size, remember position, float, quit when closed, quit when last window closes, only one window, on screen N, nivui"
+}
+
+# one value: the tokens of one place (a number, a name, a ( ) group ...)  ->  float(..)
+fn ww_float(a: List of Token, line: Int) -> List of Token {
+    let out: List of Token = [ww_w("float", line), ww_y("(", line)]
+    out.extend(a)
+    out.add(ww_y(")", line))
+    out
+}
+
+# the statement  fname(__window, args...)
+fn ww_call(fname: String, args: List of List of Token, line: Int) -> List of Token {
+    let out: List of Token = [ww_w(fname, line), ww_y("(", line), ww_w("__window", line)]
+    for a in args {
+        out.add(ww_y(",", line))
+        out.extend(a)
+    }
+    out.add(ww_y(")", line))
+    out
+}
+
+fn ww_hex_ok(s: String) -> Bool {
+    let h = s
+    if h.starts_with("#") { h = slice(h, 1, len(h)) }
+    if len(h) != 3 and len(h) != 6 { return false }
+    for ch in letter_list(h) {
+        if not "0123456789abcdefABCDEF".contains(ch) { return false }
+    }
+    true
+}
+
+# the places of a value list:  400, 300  (commas: each part is a whole expression)  or  400 300  (one name / number / ( ) group each)
+fn ww_atoms(rest: List of Token) -> WwArgs {
+    let items: List of List of Token = []
+    let none_item: List of Token = []
+    let n = len(rest)
+    let has_comma = false
+    let depth = 0
+    for t in rest {
+        if ww_opens(t) { depth += 1 }
+        if ww_closes(t) { depth -= 1 }
+        if depth == 0 and ww_sym(t, ",") { has_comma = true }
+    }
+    if has_comma {
+        let cur: List of Token = []
+        depth = 0
+        for t in rest {
+            if ww_opens(t) { depth += 1 }
+            if ww_closes(t) { depth -= 1 }
+            if depth == 0 and ww_sym(t, ",") {
+                if len(cur) == 0 { return WwArgs(items, "a value is missing before a comma") }
+                items.add(cur)
+                cur = []
+            } else {
+                cur.add(t)
+            }
+        }
+        if len(cur) == 0 { return WwArgs(items, "a value is missing after the comma") }
+        items.add(cur)
+        return WwArgs(items, "")
+    }
+    let i = 0
+    while i < n {
+        let t = rest[i]
+        let cur: List of Token = []
+        if ww_sym(t, "-") and i + 1 < n and (rest[i + 1].kind == "Int" or rest[i + 1].kind == "Float") {
+            cur.add(t)
+            cur.add(rest[i + 1])
+            i += 2
+        } else if t.kind == "Int" or t.kind == "Float" or t.kind == "Str" {
+            cur.add(t)
+            i += 1
+        } else if ww_opens(t) {
+            let c = ww_close(rest, i)
+            if c < 0 { return WwArgs(items, "a bracket is not closed") }
+            for k in i..(c + 1) { cur.add(rest[k]) }
+            i = c + 1
+        } else if t.kind == "Word" {
+            cur.add(t)
+            i += 1
+            let going = true
+            while going and i < n {
+                going = false
+                if ww_sym(rest[i], ".") and i + 1 < n and rest[i + 1].kind == "Word" {
+                    cur.add(rest[i])
+                    cur.add(rest[i + 1])
+                    i += 2
+                    going = true
+                } else if ww_sym(rest[i], "(") or ww_sym(rest[i], "[") {
+                    let c2 = ww_close(rest, i)
+                    if c2 < 0 { return WwArgs(items, "a bracket is not closed") }
+                    for k in i..(c2 + 1) { cur.add(rest[k]) }
+                    i = c2 + 1
+                    going = true
+                }
+            }
+        } else {
+            return WwArgs(items, "write one value for each place; a calculation goes in ( ), like  (a + 10)")
+        }
+        items.add(cur)
+    }
+    WwArgs(items, "")
+}
+
+fn ww_is_number_lit(a: List of Token) -> Bool {
+    if len(a) == 1 { return a[0].kind == "Int" or a[0].kind == "Float" }
+    if len(a) == 2 { return ww_sym(a[0], "-") and (a[1].kind == "Int" or a[1].kind == "Float") }
+    false
+}
+
+# the tokens of a ( ... ) group without the brackets, cut at the commas of the top level
+fn ww_split_commas(a: List of Token) -> List of List of Token {
+    let items: List of List of Token = []
+    let cur: List of Token = []
+    let depth = 0
+    for t in a {
+        if ww_opens(t) { depth += 1 }
+        if ww_closes(t) { depth -= 1 }
+        if depth == 0 and ww_sym(t, ",") {
+            items.add(cur)
+            cur = []
+        } else {
+            cur.add(t)
+        }
+    }
+    if len(cur) > 0 { items.add(cur) }
+    items
+}
+
+fn ww_is_side(a: List of Token) -> Bool {
+    len(a) >= 2 and a[0].kind == "Word" and (a[0].text == "light" or a[0].text == "dark") and ww_sym(a[1], "(")
+}
+
+# appicon(..) light(..) dark(..) written inside a window block (also in its let lines) -> the functions of the ui package
+fn ww_icons(c: List of Token) -> List of Token {
+    let out: List of Token = []
+    let n = len(c)
+    let i = 0
+    while i < n {
+        let t = c[i]
+        let calls = t.kind == "Word" and i + 1 < n and ww_sym(c[i + 1], "(") and (i == 0 or not ww_sym(c[i - 1], "."))
+        if calls and t.text == "light" {
+            out.add(ww_w("icon_light", t.line))
+            i += 1
+            continue
+        }
+        if calls and t.text == "dark" {
+            out.add(ww_w("icon_dark", t.line))
+            i += 1
+            continue
+        }
+        if calls and t.text == "appicon" {
+            let close = ww_close(c, i + 1)
+            let name = "icon_pair"
+            if close > 0 {
+                let args = ww_split_commas(slice(c, i + 2, close))
+                if len(args) == 1 {
+                    if ww_is_side(args[0]) { name = "icon_one" } else { name = "icon_path" }
+                }
+            }
+            out.add(ww_w(name, t.line))
+            i += 1
+            continue
+        }
+        out.add(t)
+        i += 1
+    }
+    out
+}
+
+# ---- theme (window { theme ... }) ---------------------------------------------------------------------------------------
+# theme "1C1C1E" | "#1C1C1E" | "rgb(r, g, b)" | "rgba(r, g, b, a)" | rgb(r, g, b) | rgba(r, g, b, a) | default | invert | light(..) dark(..)
+# a = 0..100 (not 255).  A colour written in the file is checked here (a mistake stops the build with a plain message); numbers that are
+# only known when the program runs (a variable, a calculation) are checked by the ui package when the window is made.
+
+fn ww_theme_example() -> String {
+    "theme " + dq() + "#1C1C1E" + dq() + "   theme rgba(28, 28, 30, 100)   theme default   theme invert   theme light(" + dq() + "FFFFFF" + dq() + ") dark(" + dq() + "1C1C1E" + dq() + ")"
+}
+
+# "" = this channel is fine;  k: 0 red, 1 green, 2 blue, 3 alpha
+fn ww_channel_err(k: Int, n: Int) -> String {
+    if k == 3 {
+        if n < 0 or n > 100 { return "alpha " + text(n) + " is not between 0 and 100 (alpha is 0 to 100, not 255)" }
+        return ""
+    }
+    let names = ["red", "green", "blue"]
+    if n < 0 or n > 255 { return names[k] + " " + text(n) + " is not between 0 and 255" }
+    ""
+}
+
+# a colour written as text:  "" = fine, otherwise what is wrong
+fn ww_color_text_err(s: String) -> String {
+    let t = s.trim().lower()
+    if t.starts_with("rgb(") or t.starts_with("rgba(") {
+        let name = "rgb"
+        let want = 3
+        if t.starts_with("rgba(") {
+            name = "rgba"
+            want = 4
+        }
+        if not t.ends_with(")") { return name + "( is not closed - write ) at its end" }
+        let open = t.find("(")
+        let parts = slice(t, open + 1, len(t) - 1).split(",")
+        if len(parts) != want {
+            let which = "red, green, blue"
+            if want == 4 { which = "red, green, blue, alpha" }
+            return name + " needs " + text(want) + " numbers (" + which + "), not " + text(len(parts))
+        }
+        let k = 0
+        for part in parts {
+            let v = part.trim().parse_int()
+            if v.is_none() { return "'" + part.trim() + "' is not a whole number" }
+            let bad = ww_channel_err(k, v.otherwise(0))
+            if bad != "" { return bad }
+            k += 1
+        }
+        return ""
+    }
+    if ww_hex_ok(t) { return "" }
+    "write # and 3 or 6 hex digits, or rgb(r, g, b), or rgba(r, g, b, a)"
+}
+
+fn ww_is_rgb(a: List of Token) -> Bool {
+    len(a) >= 2 and a[0].kind == "Word" and (a[0].text == "rgb" or a[0].text == "rgba") and ww_sym(a[1], "(")
+}
+
+# rgb(..) / rgba(..) written as a function: "" = fine, otherwise what is wrong (numbers written in the file are checked; variables later)
+fn ww_rgb_err(a: List of Token) -> String {
+    let name = a[0].text
+    let want = 3
+    if name == "rgba" { want = 4 }
+    let close = ww_close(a, 1)
+    if close < 0 { return name + "( is not closed - write ) at its end" }
+    if close != len(a) - 1 { return "write nothing after " + name + "(..) here" }
+    let args = ww_split_commas(slice(a, 2, close))
+    if len(args) != want {
+        let which = "red, green, blue"
+        if want == 4 { which = "red, green, blue, alpha" }
+        return name + " needs " + text(want) + " numbers (" + which + "), not " + text(len(args))
+    }
+    for k in 0..len(args) {
+        let x = args[k]
+        if len(x) == 0 { return "a number is missing in " + name + "(..)" }
+        if len(x) == 1 and x[0].kind == "Int" {
+            let bad = ww_channel_err(k, x[0].text.parse_int().otherwise(0))
+            if bad != "" { return bad }
+        } else if len(x) == 1 and x[0].kind == "Float" {
+            return "'" + x[0].text + "' is not a whole number - " + name + " takes whole numbers"
+        } else if len(x) == 1 and x[0].kind == "Str" {
+            return name + " takes numbers, but this is text"
+        } else if len(x) == 2 and ww_sym(x[0], "-") and (x[1].kind == "Int" or x[1].kind == "Float") {
+            return "-" + x[1].text + " is below 0 - colours are 0 and up"
+        }
+    }
+    ""
+}
+
+# the tokens that make a UiColor from  rgb(..) / rgba(..)
+fn ww_rgb_value(a: List of Token) -> List of Token {
+    let out: List of Token = [ww_w("ui_" + a[0].text, a[0].line)]
+    for k in 1..len(a) { out.add(a[k]) }
+    out
+}
+
+# the value inside light( ) or dark( ): a text, rgb(..), rgba(..) or the name of a variable that holds a colour text  ->  tokens of a UiColor
+fn ww_side_value(a: List of Token, line: Int) -> WwClause {
+    let none: List of Token = []
+    if len(a) == 0 { return ww_clause_fail("theme", "a colour is missing inside the brackets, like  light(" + dq() + "FFFFFF" + dq() + ")") }
+    if ww_is_rgb(a) {
+        let bad = ww_rgb_err(a)
+        if bad != "" { return ww_clause_fail("theme", bad) }
+        return WwClause(ww_rgb_value(a), "theme", "")
+    }
+    if len(a) == 1 and a[0].kind == "Str" {
+        let bad = ww_color_text_err(a[0].text)
+        if bad != "" { return ww_clause_fail("theme", dq() + a[0].text + dq() + " is not a colour: " + bad) }
+    }
+    if len(a) == 1 and (a[0].kind == "Str" or a[0].kind == "Word") {
+        let v: List of Token = [ww_w("win_color", line), ww_y("(", line), a[0], ww_y(")", line)]
+        return WwClause(v, "theme", "")
+    }
+    ww_clause_fail("theme", "a colour is a text like " + dq() + "#1C1C1E" + dq() + ", or rgb(r, g, b), or rgba(r, g, b, a) (a is 0 to 100)")
+}
+
+# the line  theme ...
+fn ww_theme(rest: List of Token, line: Int) -> WwClause {
+    let key = "theme"
+    let n = len(rest)
+    let noargs: List of List of Token = []
+    if n == 0 { return ww_clause_fail(key, "theme needs a colour, like  " + ww_theme_example()) }
+    if n == 1 and rest[0].kind == "Word" and rest[0].text == "default" { return WwClause(ww_call("win_theme_default", noargs, line), key, "") }
+    if n == 1 and rest[0].kind == "Word" and rest[0].text == "invert" { return WwClause(ww_call("win_theme_invert", noargs, line), key, "") }
+    if rest[0].kind == "Word" and rest[0].text == "reverse" { return ww_clause_fail(key, "the word is  invert  (theme invert), not reverse") }
+    # theme light(..) dark(..)  (either first)
+    if rest[0].kind == "Word" and (rest[0].text == "light" or rest[0].text == "dark") {
+        let sides: List of List of Token = []
+        let names: List of String = []
+        let j = 0
+        while j < n {
+            let t = rest[j]
+            if ww_sym(t, ",") and len(names) == 1 {
+                j += 1
+                continue
+            }
+            if not (t.kind == "Word" and (t.text == "light" or t.text == "dark") and j + 1 < n and ww_sym(rest[j + 1], "(")) {
+                return ww_clause_fail(key, "after light(..) write dark(..) (and the other way round), like  theme light(" + dq() + "FFFFFF" + dq() + ") dark(" + dq() + "1C1C1E" + dq() + ")")
+            }
+            let close = ww_close(rest, j + 1)
+            if close < 0 { return ww_clause_fail(key, t.text + "( is not closed - write ) at its end") }
+            if t.text in names { return ww_clause_fail(key, t.text + "(..) is written twice - one light(..) and one dark(..)") }
+            let v = ww_side_value(slice(rest, j + 2, close), line)
+            if v.err != "" { return ww_clause_fail(key, t.text + ": " + v.err) }
+            let side: List of Token = [ww_w("win_side_" + t.text, line), ww_y("(", line)]
+            side.extend(v.toks)
+            side.add(ww_y(")", line))
+            sides.add(side)
+            names.add(t.text)
+            j = close + 1
+        }
+        if len(sides) != 2 { return ww_clause_fail(key, "theme needs both  light(..)  and  dark(..)  - for one colour in both modes write  theme " + dq() + "1C1C1E" + dq()) }
+        let arg: List of Token = [ww_w("win_sides", line), ww_y("(", line)]
+        arg.extend(sides[0])
+        arg.add(ww_y(",", line))
+        arg.extend(sides[1])
+        arg.add(ww_y(")", line))
+        return WwClause(ww_call("win_theme_pair", [arg], line), key, "")
+    }
+    if ww_is_rgb(rest) {
+        let bad = ww_rgb_err(rest)
+        if bad != "" { return ww_clause_fail(key, bad) }
+        return WwClause(ww_call("win_theme_color", [ww_rgb_value(rest)], line), key, "")
+    }
+    if n == 1 and rest[0].kind == "Str" {
+        let bad = ww_color_text_err(rest[0].text)
+        if bad != "" { return ww_clause_fail(key, key + " " + dq() + rest[0].text + dq() + " is not a colour: " + bad) }
+        return WwClause(ww_call("win_theme", [rest], line), key, "")
+    }
+    if n == 1 and rest[0].kind == "Word" { return WwClause(ww_call("win_theme", [rest], line), key, "") }
+    ww_clause_fail(key, "theme is a colour in quotes, or rgb(..) / rgba(..), or default, invert, light(..) dark(..) - like  " + ww_theme_example())
+}
+
+# the line  appicon(..)  of a window block:  appicon("a.png")  appicon(light("a.png"))  appicon(light("a.png"), dark("b.png"))  appicon(name of a let)
+fn ww_appicon_call(c: List of Token) -> WwClause {
+    let line = c[0].line
+    let key = "appicon"
+    let close = ww_close(c, 1)
+    if close < 0 { return ww_clause_fail(key, "appicon( is not closed - write ) at its end") }
+    if close != len(c) - 1 { return ww_clause_fail(key, "write nothing after appicon(..) on its line") }
+    let args = ww_split_commas(slice(c, 2, close))
+    let ex = "appicon(" + dq() + "a.png" + dq() + ")   or   appicon(light(" + dq() + "a.png" + dq() + "), dark(" + dq() + "b.png" + dq() + "))"
+    if len(args) == 0 { return ww_clause_fail(key, "appicon needs the picture, like  " + ex) }
+    if len(args) > 2 { return ww_clause_fail(key, "appicon takes one picture for both themes, or light(..) and dark(..), like  " + ex) }
+    let value: List of Token = []
+    if len(args) == 2 {
+        if not ww_is_side(args[0]) or not ww_is_side(args[1]) {
+            return ww_clause_fail(key, "with two pictures write each as light(..) or dark(..), like  appicon(light(" + dq() + "a.png" + dq() + "), dark(" + dq() + "b.png" + dq() + "))")
+        }
+        value = ww_icons(c)
+        value = slice(value, 0, len(value))
+        let inner: List of Token = [ww_w("icon_pair", line), ww_y("(", line)]
+        inner.extend(ww_icons(args[0]))
+        inner.add(ww_y(",", line))
+        inner.extend(ww_icons(args[1]))
+        inner.add(ww_y(")", line))
+        value = inner
+    } else {
+        let a = args[0]
+        if len(a) == 1 and a[0].kind == "Word" {
+            value = a
+        } else if ww_is_side(a) {
+            value = ww_icons(a)
+        } else {
+            if ww_is_number_lit(a) { return ww_clause_fail(key, "appicon is the name of a picture file in quotes, not a number") }
+            value = [ww_w("icon_path", line), ww_y("(", line)]
+            value.extend(a)
+            value.add(ww_y(")", line))
+        }
+    }
+    WwClause(ww_call("win_appicon_v", [value], line), key, "")
+}
+
+fn ww_clause_fail(key: String, err: String) -> WwClause {
+    let none: List of Token = []
+    WwClause(none, key, err)
+}
+
+# ---- B9: words of more windows (written in window { } and in Window("name", ..) ) ------------------------------------------------------------------
+# float, quit when closed, quit when last window closes, on screen N   : both;   only one window : the main window;   modal, child of "name", closes with parent,
+# starts open, many windows : Window(..) only.  key "" = this is not one of these words.
+fn ww_phrase_words() -> String {
+    "float, modal, child of " + dq() + "name" + dq() + ", closes with parent, quit when closed, quit when last window closes, starts open, many windows, only one window, on screen N"
+}
+
+fn ww_phrase(c: List of Token, extra: Bool) -> WwClause {
+    let line = c[0].line
+    let none: List of Token = []
+    let no: List of List of Token = []
+    let w: List of String = []
+    for k in 0..4 {
+        if k < len(c) and c[k].kind == "Word" { w.add(c[k].text) } else { w.add("") }
+    }
+    let phrase = ""
+    let used = 0
+    if w[0] == "float" { phrase = "float" used = 1 }
+    else if w[0] == "modal" { phrase = "modal" used = 1 }
+    else if w[0] == "child" and w[1] == "of" { phrase = "child of" used = 2 }
+    else if w[0] == "closes" and w[1] == "with" and w[2] == "parent" { phrase = "closes with parent" used = 3 }
+    else if w[0] == "quit" and w[1] == "when" and w[2] == "last" and w[3] == "window" and len(c) > 4 and c[4].kind == "Word" and c[4].text == "closes" { phrase = "quit when last window closes" used = 5 }
+    else if w[0] == "quit" and w[1] == "when" and w[2] == "closed" { phrase = "quit when closed" used = 3 }
+    else if w[0] == "starts" and w[1] == "open" { phrase = "starts open" used = 2 }
+    else if w[0] == "many" and w[1] == "windows" { phrase = "many windows" used = 2 }
+    else if w[0] == "only" and w[1] == "one" and w[2] == "window" { phrase = "only one window" used = 3 }
+    else if w[0] == "on" and w[1] == "screen" { phrase = "on screen" used = 2 }
+    if phrase == "" { return WwClause(none, "", "") }
+    let rest: List of Token = slice(c, used, len(c))
+    if phrase == "on screen" {
+        if len(rest) == 0 { return ww_clause_fail(phrase, "on screen needs the number of the screen, like  on screen 2  (1 = the first screen)") }
+        if len(rest) == 1 and rest[0].kind == "Str" { return ww_clause_fail(phrase, "on screen wants a number, but this is text") }
+        return WwClause(ww_call("win_on_screen", [rest], line), phrase, "")
+    }
+    if phrase == "child of" {
+        if not extra { return ww_clause_fail(phrase, "child of is for Window(\"name\", ..) (the main window has no parent)") }
+        if len(rest) != 1 or rest[0].kind != "Str" { return ww_clause_fail(phrase, "child of needs the name of the parent window in quotes, like  child of " + dq() + "main" + dq()) }
+        return WwClause(ww_call("win_child_of", [rest], line), phrase, "")
+    }
+    if len(rest) > 0 { return ww_clause_fail(phrase, phrase + " takes nothing after it") }
+    if phrase == "only one window" {
+        if extra { return ww_clause_fail(phrase, "a Window(..) is one window already (write  many windows  for one that opens again and again); only one window is for the main window") }
+        return WwClause(ww_call("win_only_one_window", no, line), phrase, "")
+    }
+    if phrase in ["modal", "closes with parent", "starts open", "many windows"] and not extra {
+        let what = "this word is for Window(\"name\", ..), not for the main window { }"
+        if phrase == "many windows" { what = "the main window already opens again with New Window (write  only one window  to stop that)" }
+        return ww_clause_fail(phrase, phrase + ": " + what)
+    }
+    let fname = "win_" + ww_underscore(phrase)
+    WwClause(ww_call(fname, no, line), phrase, "")
+}
+
+fn ww_underscore(s: String) -> String {
+    s.replace(" ", "_")
+}
+
+# one line of the window block  ->  one statement
+fn ww_clause(c: List of Token) -> WwClause {
+    let ph = ww_phrase(c, false)
+    if ph.key != "" { return ph }
+    let line = c[0].line
+    let none: List of Token = []
+    let i = 0
+    let neg = false
+    if ww_sym(c[0], "!") {
+        neg = true
+        i = 1
+    }
+    if i >= len(c) or c[i].kind != "Word" {
+        return ww_clause_fail("", "write a window word here (" + ww_words_list() + ")")
+    }
+    let typed = c[i].text
+    let key = ww_uk(typed)
+    let skip = 1
+    if i + 1 < len(c) and c[i + 1].kind == "Word" {
+        let pair = key + " " + c[i + 1].text
+        if pair in ["min size", "max size", "window buttons", "border color", "keep running", "remember size", "remember position"] {
+            key = pair
+            skip = 2
+        }
+    }
+    let rest: List of Token = []
+    for k in (i + skip)..len(c) { rest.add(c[k]) }
+    let nrest = len(rest)
+
+    if neg {
+        if key == "title" or key == "titlebar" or key == "border" or key == "window buttons" {
+            if nrest > 0 { return ww_clause_fail(key, "!" + key + " takes nothing after it - write just  !" + key) }
+            let noargs: List of List of Token = []
+            if key == "title" { return WwClause(ww_call("win_title", [[Token("Str", "", line)]], line), key, "") }
+            if key == "titlebar" { return WwClause(ww_call("win_titlebar", [[ww_w("false", line)]], line), key, "") }
+            if key == "border" { return WwClause(ww_call("win_border_off", noargs, line), key, "") }
+            return WwClause(ww_call("win_buttons_off", noargs, line), key, "")
+        }
+        if key in ww_button_words() {
+            if nrest > 0 { return ww_clause_fail(key, "!" + key + " takes nothing after it - write just  !" + key) }
+            let noargs2: List of List of Token = []
+            return WwClause(ww_call("win_" + key + "_off", noargs2, line), key, "")
+        }
+        let guess = ww_button_guess(key)
+        let hint = ""
+        if guess != "" { hint = " - did you mean  !" + guess + " ?" }
+        return ww_clause_fail(key, "!" + key + " is not a window word" + hint + "  Only  !title  !titlebar  !border  !window buttons  !minimise_button  !maximise_button  !close_button  (and the same with _disappear; American spelling minimize / maximize works too)  exist (the others are written without !)")
+    }
+
+    if key == "title" {
+        if nrest == 0 { return ww_clause_fail(key, "title needs the text in quotes, like  title " + dq() + "Calc" + dq() + "   (no title at all:  !title)") }
+        if nrest == 1 and rest[0].kind != "Str" and rest[0].kind != "Word" {
+            return ww_clause_fail(key, "title is text - write it in quotes, like  title " + dq() + "Calc" + dq())
+        }
+        return WwClause(ww_call("win_title", [rest], line), key, "")
+    }
+    if key == "titlebar" {
+        if nrest > 0 { return ww_clause_fail(key, "titlebar takes nothing after it (it is on by default; hide it with  !titlebar)") }
+        return WwClause(ww_call("win_titlebar", [[ww_w("true", line)]], line), key, "")
+    }
+    if key == "appicon" {
+        return ww_clause_fail(key, "write the icon as a call:  appicon(" + dq() + "a.png" + dq() + ")   or   let appicon = appicon(light(" + dq() + "a.png" + dq() + "), dark(" + dq() + "b.png" + dq() + "))  and then  appicon(appicon)")
+    }
+    if key == "keep running" {
+        if nrest > 0 { return ww_clause_fail(key, "keep running takes nothing after it") }
+        return WwClause(ww_call("win_keep_running", [[ww_w("true", line)]], line), key, "")
+    }
+    if key == "size" or key == "min size" or key == "max size" {
+        let fname = "win_size"
+        if key == "min size" { fname = "win_min_size" }
+        if key == "max size" { fname = "win_max_size" }
+        if nrest == 0 { return ww_clause_fail(key, key + " needs the width and the height, like  " + key + " 800 600   (or one value made with vec2)") }
+        let at = ww_atoms(rest)
+        if at.err != "" { return ww_clause_fail(key, key + ": " + at.err) }
+        for a in at.items {
+            if len(a) == 1 and a[0].kind == "Str" { return ww_clause_fail(key, key + " wants numbers, but this is text") }
+        }
+        if len(at.items) == 2 {
+            return WwClause(ww_call(fname, [ww_float(at.items[0], line), ww_float(at.items[1], line)], line), key, "")
+        }
+        if len(at.items) == 1 {
+            if ww_is_number_lit(at.items[0]) { return ww_clause_fail(key, key + " needs the width AND the height, like  " + key + " 800 600") }
+            return WwClause(ww_call(fname + "_v", [at.items[0]], line), key, "")
+        }
+        return ww_clause_fail(key, key + " takes two numbers (width height) or one vec2 value, not " + text(len(at.items)) + " things (a calculation goes in ( ))")
+    }
+    if key == "window buttons" {
+        let top: List of Token = []
+        let left: List of Token = []
+        let j = 0
+        while j < nrest {
+            let t = rest[j]
+            if t.kind == "Word" and (t.text == "top" or t.text == "left") {
+                let part: List of Token = []
+                let at1 = ww_atoms(slice(rest, j + 1, nrest))
+                if at1.err != "" and len(at1.items) == 0 { return ww_clause_fail(key, "window buttons " + t.text + ": " + at1.err) }
+                if len(at1.items) == 0 { return ww_clause_fail(key, "window buttons " + t.text + " needs a number, like  window buttons " + t.text + " 12") }
+                part = at1.items[0]
+                if part[0].kind == "Str" { return ww_clause_fail(key, "window buttons " + t.text + " wants a number, but this is text") }
+                if t.text == "top" { top = part } else { left = part }
+                j += 1 + len(part)
+                # a ( ) group or a spaced name was cut by ww_atoms the same way, so the length is right
+            } else {
+                return ww_clause_fail(key, "window buttons knows only  top  and  left  (like  window buttons top 12 left 14), not '" + t.text + "'")
+            }
+        }
+        let tv: List of Token = [ww_y("-", line), Token("Float", "1.0", line)]
+        let lv: List of Token = [ww_y("-", line), Token("Float", "1.0", line)]
+        if len(top) > 0 { tv = ww_float(top, line) }
+        if len(left) > 0 { lv = ww_float(left, line) }
+        return WwClause(ww_call("win_buttons", [tv, lv], line), key, "")
+    }
+    if key == "remember size" or key == "remember position" {
+        if nrest > 0 { return ww_clause_fail(key, key + " takes nothing after it (size and position are two separate words: remember size   remember position)") }
+        let fname = "win_remember_size"
+        if key == "remember position" { fname = "win_remember_position" }
+        let noargs3: List of List of Token = []
+        return WwClause(ww_call(fname, noargs3, line), key, "")
+    }
+    if key == "remember" {
+        return ww_clause_fail(key, "write  remember size  and/or  remember position  (two separate words)")
+    }
+    if key == "drag" {
+        # drag = the top 28 (like a title bar);  drag top N / left N / right N / bottom N = a zone along that edge (several together);  drag all = the whole window
+        let dt: List of Token = [ww_y("-", line), Token("Float", "1.0", line)]
+        let dl: List of Token = [ww_y("-", line), Token("Float", "1.0", line)]
+        let dr: List of Token = [ww_y("-", line), Token("Float", "1.0", line)]
+        let db: List of Token = [ww_y("-", line), Token("Float", "1.0", line)]
+        let all_on = "false"
+        if nrest == 0 {
+            dt = [Token("Float", "28.0", line)]
+        } else if nrest == 1 and rest[0].kind == "Word" and rest[0].text == "all" {
+            all_on = "true"
+        } else {
+            let seen: List of String = []
+            let j = 0
+            while j < nrest {
+                let t = rest[j]
+                if t.kind == "Word" and t.text == "all" { return ww_clause_fail(key, "drag all stands alone (the whole window); it cannot go with top / left / right / bottom") }
+                if not (t.kind == "Word" and (t.text == "top" or t.text == "left" or t.text == "right" or t.text == "bottom")) {
+                    return ww_clause_fail(key, "drag knows  all  and  top  left  right  bottom  with a number each (like  drag top 40 left 10), not '" + t.text + "'")
+                }
+                if t.text in seen { return ww_clause_fail(key, "drag " + t.text + " is written twice") }
+                seen.add(t.text)
+                let at1 = ww_atoms(slice(rest, j + 1, nrest))
+                if at1.err != "" and len(at1.items) == 0 { return ww_clause_fail(key, "drag " + t.text + ": " + at1.err) }
+                if len(at1.items) == 0 { return ww_clause_fail(key, "drag " + t.text + " needs a number (the width of the zone), like  drag " + t.text + " 28") }
+                let part = at1.items[0]
+                if part[0].kind == "Str" { return ww_clause_fail(key, "drag " + t.text + " wants a number, but this is text") }
+                let fl = ww_float(part, line)
+                if t.text == "top" { dt = fl }
+                if t.text == "left" { dl = fl }
+                if t.text == "right" { dr = fl }
+                if t.text == "bottom" { db = fl }
+                j += 1 + len(part)
+            }
+        }
+        return WwClause(ww_call("win_drag", [dt, dl, dr, db, [ww_w(all_on, line)]], line), key, "")
+    }
+    if key == "opacity" or key == "blur" {
+        let fname = "win_" + key
+        if nrest == 0 and key == "blur" {
+            # blur alone = the material blur of the system;  blur N = the gaussian blur (Karan, Nov 26)
+            let none: List of List of Token = []
+            return WwClause(ww_call("win_blur_material", none, line), key, "")
+        }
+        if nrest == 0 {
+            return WwClause(ww_call(fname, [[Token("Float", "80.0", line)]], line), key, "")
+        }
+        if nrest == 1 and rest[0].kind == "Str" { return ww_clause_fail(key, key + " wants a number from 0 to 100, but this is text") }
+        return WwClause(ww_call(fname, [ww_float(rest, line)], line), key, "")
+    }
+    if key == "theme" { return ww_theme(rest, line) }
+    if key == "border color" {
+        let fname = "win_border_color"
+        if nrest == 0 { return ww_clause_fail(key, key + " needs a colour in quotes, like  " + key + " " + dq() + "#1C1C1E" + dq()) }
+        if nrest == 1 and rest[0].kind == "Str" and not ww_hex_ok(rest[0].text) {
+            return ww_clause_fail(key, key + " " + dq() + rest[0].text + dq() + " is not a colour: write # and 3 or 6 hex digits, like  " + dq() + "#1C1C1E" + dq())
+        }
+        if nrest == 1 and rest[0].kind != "Str" and rest[0].kind != "Word" { return ww_clause_fail(key, key + " is a colour in quotes, like  " + key + " " + dq() + "#1C1C1E" + dq()) }
+        return WwClause(ww_call(fname, [rest], line), key, "")
+    }
+    if key == "radius" {
+        let rx = "radius needs 1 number (all corners), or 4 numbers (top-left top-right bottom-left bottom-right: tl tr bl br), or corner words like  radius tl 12 br 4  (a corner not written is 0)"
+        if nrest == 0 { return ww_clause_fail(key, rx) }
+        let corners = ["tl", "tr", "bl", "br"]
+        let longs = ["topleft", "topright", "bottomleft", "bottomright"]
+        if rest[0].kind == "Word" and (rest[0].text in corners or rest[0].text in longs) {
+            let vals: List of List of Token = [[Token("Float", "0.0", line)], [Token("Float", "0.0", line)], [Token("Float", "0.0", line)], [Token("Float", "0.0", line)]]
+            let got: List of Int = []
+            let j = 0
+            while j < nrest {
+                let t = rest[j]
+                let ci = -1
+                for k in 0..4 {
+                    if t.kind == "Word" and (t.text == corners[k] or t.text == longs[k]) { ci = k }
+                }
+                if ci < 0 { return ww_clause_fail(key, "radius corner words are  tl tr bl br  (or topleft topright bottomleft bottomright), not '" + t.text + "'") }
+                if ci in got { return ww_clause_fail(key, "the corner " + corners[ci] + " is written twice in radius") }
+                got.add(ci)
+                let at3 = ww_atoms(slice(rest, j + 1, nrest))
+                if at3.err != "" and len(at3.items) == 0 { return ww_clause_fail(key, "radius " + t.text + ": " + at3.err) }
+                if len(at3.items) == 0 { return ww_clause_fail(key, "radius " + t.text + " needs a number, like  radius " + t.text + " 12") }
+                let part = at3.items[0]
+                if part[0].kind == "Str" { return ww_clause_fail(key, "radius " + t.text + " wants a number, but this is text") }
+                vals[ci] = ww_float(part, line)
+                j += 1 + len(part)
+            }
+            return WwClause(ww_call("win_radius4", vals, line), key, "")
+        }
+        let at2 = ww_atoms(rest)
+        if at2.err != "" { return ww_clause_fail(key, "radius: " + at2.err) }
+        for a in at2.items {
+            if len(a) == 1 and a[0].kind == "Str" { return ww_clause_fail(key, "radius wants numbers, but this is text") }
+        }
+        if len(at2.items) == 1 { return WwClause(ww_call("win_radius", [ww_float(at2.items[0], line)], line), key, "") }
+        if len(at2.items) == 4 {
+            let four: List of List of Token = []
+            for a in at2.items { four.add(ww_float(a, line)) }
+            return WwClause(ww_call("win_radius4", four, line), key, "")
+        }
+        return ww_clause_fail(key, "radius takes 1 number (all four corners) or 4 numbers (tl tr bl br), not " + text(len(at2.items)) + " (a calculation goes in ( )); or corner words like  radius tl 12 br 4")
+    }
+    if key == "border" {
+        if nrest == 0 { return ww_clause_fail(key, "border needs a width, like  border 2   (no border:  !border,  colour:  border color " + dq() + "#FF0000" + dq() + ")") }
+        if nrest == 1 and rest[0].kind == "Str" { return ww_clause_fail(key, "border wants a width (a number), but this is text - the colour is  border color " + dq() + "#FF0000" + dq()) }
+        return WwClause(ww_call("win_border", [ww_float(rest, line)], line), key, "")
+    }
+    if key == "transparent" { return ww_clause_fail(key, "there is no 'transparent' window word - the see-through look is  opacity  (0 to 100), with  blur  for the blur") }
+    if key in ww_button_words() {
+        return ww_clause_fail(key, "'" + typed + "' is written with a !  - like  !" + typed + "  (it greys that window button out; with _disappear it is hidden; the buttons you do not write stay)")
+    }
+    let guess2 = ww_button_guess(key)
+    let hint2 = ""
+    if guess2 != "" { hint2 = " Did you mean  !" + guess2 + " ?" }
+    ww_clause_fail(key, "'" + key + "' is not a window word." + hint2 + " The window words are: " + ww_words_list())
+}
+
+# if __ran { panic("..") }: a file before this one already ran the frame loop of a show { } (one window has one frame loop)
+fn ww_ran_guard(line: Int, msg: String) -> List of Token {
+    let o: List of Token = []
+    o.add(ww_w("if", line))
+    o.add(ww_w("__ran", line))
+    o.add(ww_y(lb(), line))
+    o.add(ww_w("panic", line))
+    o.add(ww_y("(", line))
+    o.add(Token("Str", msg, line))
+    o.add(ww_y(")", line))
+    o.add(ww_y(rb(), line))
+    o
+}
+
+fn ww_show_twice(line: Int) -> List of Token {
+    ww_ran_guard(line, "show " + lb() + " " + rb() + " is written in two files: Karan will say how two files share one window")
+}
+
+# does this file hold a  nivui { }  block (B3: a file can be changed by Button( .. ) alone, without one)
+fn ww_has_nivui(toks: List of Token) -> Bool {
+    let n = len(toks)
+    let i = 0
+    while i + 1 < n {
+        if toks[i].kind == "Word" and toks[i].text == "nivui" and ww_sym(toks[i + 1], lb()) { return true }
+        i += 1
+    }
+    false
+}
+
+# window { ... } and nivui { ... } of one file.  is_main: this file may hold the window block (src/main.niv, or the one file that is run)
+fn ww_desugar(toks_in: List of Token, is_main: Bool, tag: String, prev: String) -> WwResult {
+    let toks0 = pw_space_pre(toks_in)
+    let kp = kw_pre(toks0)
+    let kp_none: List of Token = []
+    if kp.err != "" { return WwResult(true, kp_none, kp.err, kp.line, false) }
+    let toks = kp.toks
+    let out: List of Token = []
+    let n = len(toks)
+    let depth = 0
+    let i = 0
+    let found = len(toks0) != len(toks_in) or kp.found
+    let seen_window = false
+    let ui_here = false
+    # the panels of the nivui blocks (src/uiwords.niv): written just before win_run, whatever the order of the two blocks in the file
+    let nvc = pw_collect(toks, is_main)
+    if nvc.err != "" { return WwResult(true, out, nvc.err, nvc.line, false) }
+    let reline_old = -1
+    let reline_new = 0
+    let lay_closes: List of Int = []
+    while i < n {
+        let t = toks[i]
+        if reline_old >= 0 and t.line == reline_old { t = Token(t.kind, t.text, reline_new) }
+        # Layout(..).show { } and  available_width .. frame_height  in a fn (B3): the same words as in a show { }
+        if len(lay_closes) > 0 and i == lay_closes[len(lay_closes) - 1] {
+            out.extend(pw_lay_end(t.line, len(lay_closes)))
+            lay_closes = slice(lay_closes, 0, len(lay_closes) - 1)
+        }
+        if t.kind == "Word" and (t.text == "Hold" or t.text == "Scroll") and i + 1 < n and ww_sym(toks[i + 1], "(") and not (i > 0 and (ww_sym(toks[i - 1], ".") or (toks[i - 1].kind == "Word" and (toks[i - 1].text == "fn" or toks[i - 1].text == "struct")))) {
+            return WwResult(true, out, t.text + "(..) goes straight in the show " + lb() + " " + rb() + " of a Panel in nivui " + lb() + " " + rb() + " - not in a fn (Karan will say if a fn may hold it)", t.line, false)
+        }
+        if t.kind == "Word" and t.text in ["Layout", "GroupButtons", "SGroup"] {
+            let lh = pw_lay_head(toks, i)
+            if lh.hit {
+                if lh.err != "" { return WwResult(true, out, lh.err, lh.line, false) }
+                out.extend(lh.toks)
+                lay_closes.add(lh.close)
+                found = true
+                depth += 1
+                i = lh.body
+                continue
+            }
+        }
+        if pw_space_word(toks, i) {
+            out.add(t)
+            out.add(ww_y("(", t.line))
+            out.add(ww_y(")", t.line))
+            found = true
+            i += 1
+            continue
+        }
+        if t.kind == "Word" and t.text in ["sbutton", "group_buttons"] and i + 1 < n and ww_sym(toks[i + 1], "(") and not (i > 0 and (ww_sym(toks[i - 1], ".") or (toks[i - 1].kind == "Word" and toks[i - 1].text == "fn"))) {
+            return WwResult(true, out, pw_old_name(t.text), t.line, false)
+        }
+        # Button( .. ) outside nivui (B3, BOARD cf): in a fn of this file (or any file); it must be called from a show { } at run time
+        if t.kind == "Word" and (t.text == "Button" or t.text == "SButton") and i + 1 < n and ww_sym(toks[i + 1], "(") and not (i > 0 and (ww_sym(toks[i - 1], ".") or (toks[i - 1].kind == "Word" and toks[i - 1].text == "fn"))) {
+            let bclose = ww_close(toks, i + 1)
+            if bclose < 0 { return WwResult(true, out, t.text + "( is not closed - write ) at its end", t.line, false) }
+            let bt = pw_button(ww_split_commas(slice(toks, i + 2, bclose)), t.line, t.text == "SButton")
+            if bt.err != "" { return WwResult(true, out, bt.err, t.line, false) }
+            out.extend(bt.toks)
+            found = true
+            if toks[bclose].line != t.line {
+                reline_old = toks[bclose].line
+                reline_new = t.line
+            }
+            i = bclose + 1
+            continue
+        }
+        if t.kind == "Word" and (t.text == "TextBox" or t.text == "Search") and i + 1 < n and ww_sym(toks[i + 1], "(") and not (i > 0 and (ww_sym(toks[i - 1], ".") or (toks[i - 1].kind == "Word" and (toks[i - 1].text == "fn" or toks[i - 1].text == "struct")))) {
+            let tclose = ww_close(toks, i + 1)
+            if tclose < 0 { return WwResult(true, out, "TextBox( is not closed - write ) at its end", t.line, false) }
+            let tb = pw_textbox(ww_split_commas(slice(toks, i + 2, tclose)), t.line, t.text == "Search")
+            if tb.err != "" { return WwResult(true, out, tb.err, t.line, false) }
+            out.extend(tb.toks)
+            found = true
+            if toks[tclose].line != t.line {
+                reline_old = toks[tclose].line
+                reline_new = t.line
+            }
+            i = tclose + 1
+            continue
+        }
+        if t.kind == "Word" and t.text == "Terminal" and i + 1 < n and ww_sym(toks[i + 1], "(") and not (i > 0 and (ww_sym(toks[i - 1], ".") or (toks[i - 1].kind == "Word" and (toks[i - 1].text == "fn" or toks[i - 1].text == "struct")))) {
+            let tclose = ww_close(toks, i + 1)
+            if tclose < 0 { return WwResult(true, out, "Terminal( is not closed - write ) at its end", t.line, false) }
+            let tm = pw_terminal(ww_split_commas(slice(toks, i + 2, tclose)), t.line)
+            if tm.err != "" { return WwResult(true, out, tm.err, t.line, false) }
+            out.extend(tm.toks)
+            found = true
+            if toks[tclose].line != t.line {
+                reline_old = toks[tclose].line
+                reline_new = t.line
+            }
+            i = tclose + 1
+            continue
+        }
+        if t.kind == "Word" and pw_sh_index(t.text) >= 0 {
+            let sh = pw_shape_at(toks, i)
+            if sh.hit {
+                if sh.err != "" { return WwResult(true, out, sh.err, sh.line, false) }
+                out.extend(sh.toks)
+                found = true
+                if toks[sh.close].line != t.line {
+                    reline_old = toks[sh.close].line
+                    reline_new = t.line
+                }
+                i = sh.body
+                continue
+            }
+        }
+        if t.kind == "Word" and (t.text == "Text" or t.text == "Link") {
+            let tx = pw_text_at(toks, i)
+            if tx.hit {
+                if tx.err != "" { return WwResult(true, out, tx.err, tx.line, false) }
+                out.extend(tx.toks)
+                found = true
+                if toks[tx.close].line != t.line {
+                    reline_old = toks[tx.close].line
+                    reline_new = t.line
+                }
+                i = tx.body
+                continue
+            }
+        }
+        let starts_line = i == 0 or toks[i - 1].line != t.line
+        if depth == 0 and starts_line and t.kind == "Word" and (t.text == "window" or t.text == "nivui" or t.text == "Ui") and i + 1 < n and ww_sym(toks[i + 1], lb()) {
+            let close = ww_close(toks, i + 1)
+            if close < 0 { return WwResult(true, out, t.text + " is not closed - write " + rb() + " at its end", t.line, false) }
+            if t.text == "Ui" {
+                return WwResult(true, out, "the block 'Ui { }' is now called 'nivui { }' (Karan, 26 Nov)", t.line, false)
+            }
+            if t.text == "nivui" {
+                # recognised; the block is taken away here: its panels are written as calls (in main.niv just before win_run, in another file inside a function of its own)
+                found = true
+                ui_here = true
+                i = close + 1
+                continue
+            }
+            # window { ... }
+            if not is_main { return WwResult(true, out, "window " + lb() + " ... " + rb() + " is written in src/main.niv (the file where the program starts), not in this file", t.line, false) }
+            if seen_window { return WwResult(true, out, "window " + lb() + " ... " + rb() + " is written twice - one program has one window block (more windows: New Window in the Dock menu)", t.line, false) }
+            seen_window = true
+            found = true
+            # the lines of the block
+            let clauses: List of List of Token = []
+            let cur: List of Token = []
+            let cdepth = 0
+            let k = i + 2
+            while k < close {
+                let u = toks[k]
+                if u.kind == "Word" and u.text == "nivui" and k + 1 < close and ww_sym(toks[k + 1], lb()) and cdepth == 0 {
+                    if len(cur) > 0 {
+                        clauses.add(cur)
+                        cur = []
+                    }
+                    let c2 = ww_close(toks, k + 1)
+                    k = c2 + 1
+                    continue
+                }
+                if len(cur) > 0 and cdepth == 0 and u.line != cur[0].line {
+                    clauses.add(cur)
+                    cur = []
+                }
+                if ww_opens(u) { cdepth += 1 }
+                if ww_closes(u) { cdepth -= 1 }
+                cur.add(u)
+                k += 1
+            }
+            if len(cur) > 0 { clauses.add(cur) }
+            let line = t.line
+            out.add(ww_w("let", line))
+            out.add(ww_w("__window", line))
+            out.add(ww_y("=", line))
+            out.add(ww_w("win_new", line))
+            out.add(ww_y("(", line))
+            out.add(ww_y(")", line))
+            let keys: List of String = []
+            let tb_off_line = 0
+            for c in clauses {
+                if len(c) > 1 and ww_sym(c[0], "!") and c[1].kind == "Word" and c[1].text == "titlebar" { tb_off_line = c[0].line }
+                if c[0].kind == "Word" and c[0].text == "let" {
+                    out.extend(ww_icons(c))
+                    continue
+                }
+                let cl = ww_clause(c)
+                if len(c) > 1 and c[0].kind == "Word" and c[0].text == "appicon" and ww_sym(c[1], "(") { cl = ww_appicon_call(c) }
+                if cl.err != "" { return WwResult(true, out, cl.err, c[0].line, false) }
+                if cl.key in keys { return WwResult(true, out, "'" + cl.key + "' is written twice in this window", c[0].line, false) }
+                keys.add(cl.key)
+                out.extend(cl.toks)
+            }
+            if tb_off_line > 0 and not ("drag" in keys) {
+                return WwResult(true, out, "!titlebar takes the title bar away, so nothing can move the window - also write  drag  (the top 28, like a title bar), or  drag top 40,  drag all  ...", tb_off_line, false)
+            }
+            let endl = toks[close].line
+            if prev != "" {
+                # the nivui of another file (ui.niv ...): its function gets the window and says if it already ran the frame loop of a show { }
+                let cl = toks[n - 1].line + 1
+                out.add(ww_w("let", cl))
+                out.add(ww_w("__ran", cl))
+                out.add(ww_y("=", cl))
+                out.add(ww_w("__nivui_" + prev, cl))
+                out.add(ww_y("(", cl))
+                out.add(ww_w("__window", cl))
+                out.add(ww_y(")", cl))
+                if nvc.window { out.extend(ww_show_twice(cl + 1)) }
+                else if nvc.found { out.extend(ww_ran_guard(cl + 1, "nivui " + lb() + " " + rb() + " of main.niv runs after the show " + lb() + " " + rb() + " of another file: write these panels in that file (main.niv holds only the window)")) }
+            }
+            out.extend(nvc.toks)
+            # a show { } of a panel (B3) is a frame loop that runs the window: no win_run after it (also not when the show is in another file)
+            if not nvc.window {
+                if prev != "" {
+                    out.add(ww_w("if", endl))
+                    out.add(ww_w("not", endl))
+                    out.add(ww_w("__ran", endl))
+                    out.add(ww_y(lb(), endl))
+                }
+                out.add(ww_w("win_run", endl))
+                out.add(ww_y("(", endl))
+                out.add(ww_w("__window", endl))
+                out.add(ww_y(")", endl))
+                if prev != "" { out.add(ww_y(rb(), endl)) }
+            }
+            i = close + 1
+            continue
+        }
+        # the old form  window "name" {  /  window !"" {
+        if depth == 0 and starts_line and t.kind == "Word" and t.text == "window" and i + 1 < n and (toks[i + 1].kind == "Str" or ww_sym(toks[i + 1], "!") or ww_sym(toks[i + 1], ":")) {
+            return WwResult(true, out, "write the window as  window " + lb() + " ... " + rb() + "  and the title inside it:  title " + dq() + "name" + dq() + "  (no title:  !title)", t.line, false)
+        }
+        if ww_sym(t, lb()) { depth += 1 }
+        if ww_sym(t, rb()) { depth -= 1 }
+        out.add(t)
+        i += 1
+    }
+    if is_main and (nvc.found or prev != "") and not seen_window { return WwResult(true, out, "nivui " + lb() + " ... " + rb() + " has panels, but there is no window " + lb() + " ... " + rb() + " in this file to hold them - write  window " + lb() + " " + rb() + "  too", nvc.line, false) }
+    if not is_main and ui_here {
+        # another file than main.niv: its nivui panels live in  fn __nivui_<tag>()  (it first calls the function of the file before it);
+        # main.niv calls the last one just before win_run, so the panels run in the order of the files, main.niv last
+        let base = toks[n - 1].line + 1
+        # fn __nivui_<tag>(__window: Int) -> Bool: true = this function ran the frame loop of a show { } (then main.niv must not call win_run)
+        out.add(ww_w("fn", base))
+        out.add(ww_w("__nivui_" + tag, base))
+        out.add(ww_y("(", base))
+        out.add(ww_w("__window", base))
+        out.add(ww_y(":", base))
+        out.add(ww_w("Int", base))
+        out.add(ww_y(")", base))
+        out.add(ww_y("->", base))
+        out.add(ww_w("Bool", base))
+        out.add(ww_y(lb(), base))
+        if prev != "" {
+            out.add(ww_w("let", base + 1))
+            out.add(ww_w("__ran", base + 1))
+            out.add(ww_y("=", base + 1))
+            out.add(ww_w("__nivui_" + prev, base + 1))
+            out.add(ww_y("(", base + 1))
+            out.add(ww_w("__window", base + 1))
+            out.add(ww_y(")", base + 1))
+            if nvc.window { out.extend(ww_show_twice(base + 1)) }
+        }
+        out.extend(nvc.toks)
+        if nvc.window { out.add(ww_w("true", base + 2)) }
+        else if prev != "" { out.add(ww_w("__ran", base + 2)) }
+        else { out.add(ww_w("false", base + 2)) }
+        out.add(ww_y(rb(), base + 3))
+    }
+    WwResult(found, out, "", 0, seen_window)
+}
