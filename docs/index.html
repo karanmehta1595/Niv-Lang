@@ -106,6 +106,7 @@ textarea.in{min-height:110px;resize:vertical}
 @media(max-width:520px){.glow{font-size:52px}.cmdrow{flex-direction:column}.copy{padding:12px}}
 @media(prefers-reduced-motion:reduce){.glow,.bt{animation:none}.book{transition:none}}
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "Niv-Lang (command: niv) is a simple programming language for real apps. It aims for short code, clear error messages and no boilerplate, with a built-in native UI library. Its compiler, nivc, is written in Niv-Lang itself and uses LLVM."}}, {"@type": "Question", "name": "What is Nivos?", "acceptedAnswer": {"@type": "Answer", "text": "Nivos is the name of this website (nivos.co.in). The language itself is called Niv-Lang. If you searched for Nivos or Niv, this is the page for the Niv-Lang programming language."}}, {"@type": "Question", "name": "Who made Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "Niv-Lang is created and maintained by Karan Mehta."}}, {"@type": "Question", "name": "How do I install Niv-Lang?", "acceptedAnswer": {"@type": "Answer", "text": "On macOS: git clone https://github.com/karanmehta1595/Niv-Lang ~/niv, then run bash ~/niv/selfhost/pkg/install.sh and bash ~/niv/selfhost/pkg/tools/build_os.sh, and add export PATH=\"$HOME/.niv:$PATH\" to your shell. Xcode command line tools are needed. The install steps are still being tested on clean machines."}}, {"@type": "Question", "name": "Which systems does Niv-Lang run on?", "acceptedAnswer": {"@type": "Answer", "text": "macOS only for now. Windows and Linux are planned."}}, {"@type": "Question", "name": "Is Niv-Lang ready for production?", "acceptedAnswer": {"@type": "Answer", "text": "No. The project is early. Some code samples in the guide come from tests and the spec but have not each been run on their own yet."}}, {"@type": "Question", "name": "Can an AI assistant write Niv-Lang code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if it reads the guide first. Give it https://nivos.co.in/guide.html. Niv-Lang is not in AI training data, so the assistant must follow the guide and not guess syntax."}}]}</script>
 </head>
 <body>
 <div class="wrap">
@@ -161,6 +162,27 @@ print("Hello {name}", double(21))</pre>
       <li>Mistakes give a clear message, or an automatic fix with a warning. Nothing fails silently.</li>
     </ul>
     <button class="btn" id="learnMid">Open the book</button>
+  </div>
+</section>
+
+<section id="about">
+  <h2>About Niv-Lang</h2>
+  <div class="card">
+    <p style="margin-top:0"><b>Niv-Lang</b> (command <code>niv</code>; website <b>nivos.co.in</b>) is a simple programming language for real apps: short to write, clear errors, no boilerplate, and a built-in native UI. Its compiler is written in Niv-Lang itself.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">What is Niv-Lang?</h3>
+    <p style="margin:0;color:var(--dim)">Niv-Lang (command: niv) is a simple programming language for real apps. It aims for short code, clear error messages and no boilerplate, with a built-in native UI library. Its compiler, nivc, is written in Niv-Lang itself and uses LLVM.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">What is Nivos?</h3>
+    <p style="margin:0;color:var(--dim)">Nivos is the name of this website (nivos.co.in). The language itself is called Niv-Lang. If you searched for Nivos or Niv, this is the page for the Niv-Lang programming language.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">Who made Niv-Lang?</h3>
+    <p style="margin:0;color:var(--dim)">Niv-Lang is created and maintained by Karan Mehta.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">How do I install Niv-Lang?</h3>
+    <p style="margin:0;color:var(--dim)">On macOS: git clone https://github.com/karanmehta1595/Niv-Lang ~/niv, then run bash ~/niv/selfhost/pkg/install.sh and bash ~/niv/selfhost/pkg/tools/build_os.sh, and add export PATH="$HOME/.niv:$PATH" to your shell. Xcode command line tools are needed. The install steps are still being tested on clean machines.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">Which systems does Niv-Lang run on?</h3>
+    <p style="margin:0;color:var(--dim)">macOS only for now. Windows and Linux are planned.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">Is Niv-Lang ready for production?</h3>
+    <p style="margin:0;color:var(--dim)">No. The project is early. Some code samples in the guide come from tests and the spec but have not each been run on their own yet.</p>
+    <h3 style="margin:18px 0 4px;font-size:1.05rem">Can an AI assistant write Niv-Lang code?</h3>
+    <p style="margin:0;color:var(--dim)">Yes, if it reads the guide first. Give it https://nivos.co.in/guide.html. Niv-Lang is not in AI training data, so the assistant must follow the guide and not guess syntax.</p>
   </div>
 </section>
 
@@ -294,7 +316,7 @@ book.onclick=()=>{book.classList.toggle("back");hint.textContent=book.classList.
 if(location.protocol.startsWith("http")) fetch(SITE.PDF,{method:"HEAD"}).then(r=>{if(!r.ok)throw 0}).catch(()=>{
   $("pdfOpen").textContent="PDF coming soon"; ["pdfOpen","pdfDl"].forEach(id=>$(id).classList.add("off"));
 });
-const aiUrl=(location.protocol.startsWith("http")?location.origin+location.pathname.replace(/[^/]*$/,""):"https://YOUR-SITE/")+"llms-full.txt";
+const aiUrl=(location.protocol.startsWith("http")?location.origin+location.pathname.replace(/[^/]*$/,""):"https://YOUR-SITE/")+"guide.html";
 const aiText="Read "+aiUrl+" completely. It is the guide of Niv-Lang, a new programming language you do not know yet. Then write Niv-Lang code for: <what I want>. Use only what the guide shows, and say so if something is not in it.";
 $("aiPrompt").textContent=aiText;
 $("aiCopy").onclick=()=>navigator.clipboard.writeText(aiText).then(()=>{$("aiCopy").textContent="Copied";setTimeout(()=>$("aiCopy").textContent="Copy",1500)});
